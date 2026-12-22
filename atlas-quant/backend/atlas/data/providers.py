@@ -6,6 +6,7 @@ import hashlib
 import io
 import re
 import time
+import zipfile
 from calendar import timegm
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -72,9 +73,15 @@ def _day(s: str) -> int:
 ECB_CCY = ["USD", "GBP", "JPY", "CHF", "AUD", "CAD", "NZD"]
 
 
-def parse_ecb(text: str) -> pd.DataFrame:
-    f = pd.read_csv(io.StringIO(text), usecols=["CURRENCY", "TIME_PERIOD", "OBS_VALUE"])
-    return f.pivot(index="TIME_PERIOD", columns="CURRENCY", values="OBS_VALUE").sort_index()
+def parse_ecb(raw: bytes) -> pd.DataFrame:
+    """Archivo histórico oficial (eurofxref-hist.zip): una fila por día y una columna por divisa, por euro."""
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        info = z.infolist()[0]
+        if info.file_size > 50_000_000:
+            raise ProviderError("ecb: archivo demasiado grande.")
+        f = pd.read_csv(io.BytesIO(z.read(info)), na_values=["N/A"], skipinitialspace=True)
+    f.columns = [c.strip() for c in f.columns]
+    return f.set_index("Date")[ECB_CCY].apply(pd.to_numeric, errors="coerce").sort_index()
 
 
 def ecb_pairs(eur: pd.DataFrame) -> dict[str, pd.Series]:
@@ -90,10 +97,10 @@ def ecb_pairs(eur: pd.DataFrame) -> dict[str, pd.Series]:
 def sync_ecb() -> dict:
     last = db.one(sa.select(sa.func.max(db.bars.c.ts).label("t")).where(db.bars.c.source == "ecb"))["t"]
     start = "1999-01-04" if not last else time.strftime("%Y-%m-%d", time.gmtime(last - 10 * 86400))
-    r = _get("ecb", f"https://data-api.ecb.europa.eu/service/data/EXR/D.{'+'.join(ECB_CCY)}.EUR.SP00.A",
-             {"format": "csvdata", "startPeriod": start}, timeout=120)
+    r = _get("ecb", "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip")
+    f = parse_ecb(r.content)
     n = 0
-    for sym, p in ecb_pairs(parse_ecb(r.text)).items():
+    for sym, p in ecb_pairs(f[f.index >= start]).items():
         ts = [_day(d) for d in p.index]
         n += store.save_bars(sym, "1d", "ecb", pd.DataFrame({"ts": ts, "o": p.values, "h": p.values, "l": p.values, "c": p.values}),
                              "reference_close", note="Tipo de referencia del BCE (≈14:15 CET). Cruces derivados vía EUR. No es un precio negociable.")

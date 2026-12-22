@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -194,11 +195,18 @@ def macro(series_id: str) -> tuple[dict, np.ndarray, np.ndarray]:
     m = db.one(sa.select(db.macro_series).where(db.macro_series.c.id == series_id))
     if not m:
         raise NoData(f"No hay datos de la serie {series_id}. Actualice FRED en Integraciones.")
+    return m, *_macro_obs(str(db.engine().url), series_id, m["updated_at"])
+
+
+@lru_cache(maxsize=256)
+def _macro_obs(url: str, series_id: str, version: float) -> tuple[np.ndarray, np.ndarray]:
+    """La fecha de actualización forma parte de la clave: al guardar datos nuevos, la copia anterior deja de usarse."""
     o = db.macro_obs
     with db.engine().connect() as cx:
         d = cx.execute(sa.select(o.c.ts, o.c.value).where(o.c.series_id == series_id).order_by(o.c.ts)).fetchall()
-    a = np.array(d, float).reshape(-1, 2)
-    return m, a[:, 0].astype(np.int64), a[:, 1]
+    ts, v = np.fromiter((r[0] for r in d), np.int64, len(d)), np.fromiter((r[1] for r in d), float, len(d))
+    ts.flags.writeable = v.flags.writeable = False  # se comparten entre peticiones
+    return ts, v
 
 
 def save_macro(series_id: str, source: str, title: str, units: str, freq: str, grp: str, ts, values) -> int:

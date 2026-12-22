@@ -127,6 +127,9 @@ def test_keys_never_leak(c):
 
 def test_backup(c):
     b = c.get("/api/backup")
+    if db.engine().dialect.name != "sqlite":  # con PostgreSQL la copia se hace con pg_dump y la API lo dice
+        assert b.status_code == 422 and "pg_dump" in b.text
+        return
     assert b.status_code == 200 and b.content.startswith(b"SQLite format 3")
 
 

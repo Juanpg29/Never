@@ -26,7 +26,8 @@ export function ChartPane({ st, active, focus, tool, onDraw, drawings, replay, p
     const c = createChart(host.current, { autoSize: true, layout: { background: { color: css("--panel") }, textColor: css("--mute"), fontFamily: "Archivo Variable, sans-serif", fontSize: 12, panes: { separatorColor: css("--line2") } }, grid: { vertLines: { color: css("--line") }, horzLines: { color: css("--line") } }, rightPriceScale: { borderColor: css("--line2") }, timeScale: { borderColor: css("--line2"), timeVisible: !["1d", "1w"].includes(st.tf), rightOffset: 6 }, crosshair: { mode: 0 }, localization: { locale: "es" } });
     const pf = { type: "price" as const, precision: digits, minMove: 10 ** -digits }, up = css("--up"), dn = css("--down");
     const candle = { upColor: up, downColor: dn, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn };
-    const isLine = st.style === "line";
+    // Con un solo precio por vela no hay cuerpo ni mechas que dibujar.
+    const isLine = st.style === "line" || ((st.style === "candles" || st.style === "bars") && d!.meta.quality !== "ohlc");
     const main: ISeriesApi<Any> = isLine ? c.addSeries(LineSeries, { color: line(0), lineWidth: 2, priceFormat: pf }) : st.style === "bars" ? c.addSeries(BarSeries, { upColor: up, downColor: dn, priceFormat: pf }) : c.addSeries(CandlestickSeries, { ...candle, priceFormat: pf });
     main.setData(ts.map((_, i) => (isLine ? { time: T(i), value: d.c[i] } : { time: T(i), open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i] })));
     if (d.v) { const v = c.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, color: css("--line2"), lastValueVisible: false, priceLineVisible: false }); v.setData(ts.map((_, i) => ({ time: T(i), value: d.v[i] }))); c.priceScale("vol").applyOptions({ scaleMargins: { top: .85, bottom: 0 } }); }

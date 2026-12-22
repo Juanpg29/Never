@@ -1,4 +1,6 @@
 """Capa operativa con datos simulados: órdenes, riesgo, predicciones, agentes y seguridad."""
+import io
+import zipfile
 import time
 
 import numpy as np
@@ -124,7 +126,11 @@ def test_security(fresh):
 
 
 def test_parsers(fresh):
-    f = providers.parse_ecb("KEY,CURRENCY,TIME_PERIOD,OBS_VALUE\na,USD,2024-01-02,1.0956\nb,JPY,2024-01-02,155.74\nc,GBP,2024-01-02,0.86645\n")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("eurofxref-hist.csv", "Date,USD,JPY,GBP,CHF,AUD,CAD,NZD,CYP,\n2024-01-03,1.09,155.0,0.86,0.93,1.62,1.45,1.74,N/A,\n2024-01-02,1.0956,155.74,0.86645,0.9305,1.6147,1.4565,1.7497,N/A,\n")
+    f = providers.parse_ecb(buf.getvalue())
+    assert list(f.index) == ["2024-01-02", "2024-01-03"]
     p = providers.ecb_pairs(f)
     assert p["USDJPY"].iloc[0] == pytest.approx(155.74 / 1.0956) and p["GBPUSD"].iloc[0] == pytest.approx(1.0956 / .86645)
     assert providers.parse_fred_csv("observation_date,DFF\n2024-01-01,5.33\n2024-01-02,.\n") == ([1704067200], [5.33])
