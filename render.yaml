@@ -1,0 +1,25 @@
+# Publica ATLAS QUANT en Render. Solo despliega la carpeta atlas-quant.
+services:
+  - type: web
+    name: atlas-quant
+    runtime: docker
+    plan: starter
+    region: virginia
+    dockerfilePath: ./atlas-quant/Dockerfile
+    dockerContext: ./atlas-quant
+    healthCheckPath: /api/session
+    buildFilter:
+      paths: [atlas-quant/**]
+    disk:
+      name: datos
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: ATLAS_HTTPS
+        value: "1"
+      - key: ATLAS_WORKERS
+        value: "1"
+      - key: ATLAS_IP_HEADER
+        value: x-forwarded-for
+      - key: ATLAS_SETUP_CODE  # lo elige usted al publicar: 8 caracteres o más
+        sync: false
