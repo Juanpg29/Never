@@ -10,8 +10,8 @@ import { GUIA } from './aprende/guia.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MARCA = JSON.parse(readFileSync(join(RAIZ, 'marca.json'), 'utf8'));
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
-const ESTATICOS = { '/': 'index.html', '/app.js': 'app.js', '/estilos.css': 'estilos.css', '/logo.png': 'logo.png', '/icono.png': 'icono.png' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const ESTATICOS = { '/': 'index.html', '/app.js': 'app.js', '/estilos.css': 'estilos.css', '/logo.png': 'logo.png', '/icono.png': 'icono.png', '/iconos.js': 'iconos.js', '/manos.svg': 'manos.svg', '/mona-sans.woff2': 'mona-sans.woff2' };
 const INACTIVIDAD = 20 * 60_000;
 const DURACION = 12 * 3600_000;
 const ESTADOS = ['programada', 'confirmada', 'asistio', 'no_asistio', 'cancelada'];
@@ -383,7 +383,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
   const servidor = createServer(async (req, res) => {
     const cab = {
       'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
       ...(cookieSegura ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
     };
     for (const [k, v] of Object.entries(cab)) res.setHeader(k, v);

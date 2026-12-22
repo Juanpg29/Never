@@ -23,12 +23,15 @@ const a = app.indexOf('async function pedir('); const z = app.indexOf('// ------
 app = `${app.slice(0, a)}const pedir = servidorDemo;\n\n${app.slice(z)}`;
 const c = app.indexOf('let ultimoLatido'); const d = app.indexOf('// ---------- marco');
 app = app.slice(0, c) + app.slice(d); // sin bloqueo por inactividad: aquí no hay contraseña
-app = app.replaceAll('/logo.png', img('public/logo.png').replace(/\$/g, '')).replaceAll(`src="data:`, 'src="data:');
-app = cambiar(app, '>Salir</button>', ">Ver como ${yo.rol === 'psicologo' ? 'recepción' : 'psicólogo'}</button>");
+app = app.replace(/^import .*$/gm, '').replaceAll('/logo.png', img('public/logo.png'));
+app = cambiar(app, "const textoSalir = () => 'Salir';", "const textoSalir = () => `Ver como ${yo.rol === 'psicologo' ? 'recepción' : 'psicólogo'}`;");
 app = cambiar(app, "borradores = {}; location.hash = ''; location.reload(); };", "borradores = {}; if ($('#dialogo').open) cerrar(); location.hash = ''; await iniciar(); };");
-app = cambiar(app, '<main><p class="cargando">Cargando…</p></main>', '<p class="demo">Demostración con pacientes ficticios. No escriba datos reales: todo se borra al cerrar o recargar.</p><main><p class="cargando">Cargando…</p></main>');
+app = cambiar(app, '<main id="main"', '<p class="demo">Demostración con pacientes ficticios. No escriba datos reales: todo se borra al cerrar o recargar. <button class="t" data-a="salir">${textoSalir()}</button></p><main id="main"');
+// Dentro de un marco, los enlaces «#…» pueden resolverse contra la página que lo contiene.
+app += "\ndocument.addEventListener('click', (e) => { const a = e.target.closest('a[href^=\"#\"]'); if (a) { e.preventDefault(); location.hash = a.getAttribute('href'); } });";
+const css = leer('public/estilos.css').replace('/mona-sans.woff2', `data:font/woff2;base64,${readFileSync(new URL('../public/mona-sans.woff2', import.meta.url)).toString('base64')}`).replace('/icono.png', img('public/icono.png'));
 
-const js = [modulo('server/aprende/texto.js'), modulo('server/aprende/guia.js'), modulo('server/aprende/motor.js'), modulo('scripts/casos.js'),
+const js = [modulo('public/iconos.js'), modulo('server/aprende/texto.js'), modulo('server/aprende/guia.js'), modulo('server/aprende/motor.js'), modulo('scripts/casos.js'),
   `const MARCA = ${leer('marca.json')};`, leer('scripts/web/servidor.js').replace('/*FUENTES*/null', () => JSON.stringify(fuentes)),
   `{\n${app}\n}`].join('\n').replace(/<\/script/gi, '<\\/script');
 writeFileSync('demo-web.html', `<!DOCTYPE html>
@@ -37,15 +40,16 @@ writeFileSync('demo-web.html', `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Servicios Psicológicos, demostración</title>
-<meta name="claude:search" content="Demostración de una aplicación para consultorios de psicología, con pacientes ficticios. Se agendan citas, se escriben notas de sesión y se reciben sugerencias de diagnóstico para confirmar o descartar. Muestra una agenda semanal en azul gris y rosa. También: expediente clínico, gestión de pacientes.">
+<meta name="claude:search" content="Demostración de una aplicación para consultorios de psicología, con pacientes ficticios. Se agendan citas, se escriben notas de sesión y se reciben sugerencias de diagnóstico para confirmar o descartar. Muestra una agenda semanal en blanco, tinta azul y carmín. También: expediente clínico, gestión de pacientes.">
 <style>
-${leer('public/estilos.css')}
-.demo{background:var(--rosa2);color:#7e2531;text-align:center;padding:9px 16px;font-size:14px}
+${css}
+:root{--demo:36px}.demo{background:var(--tinta);color:#dfe4ec;padding:8px var(--orilla);font-size:13px}.demo .t{color:#fff}
 </style>
 </head>
 <body>
-<div id="app"><p class="cargando">Cargando…</p></div>
+<div id="app"></div>
 <dialog id="dialogo"></dialog>
+<dialog id="paleta" aria-label="Búsqueda rápida"></dialog>
 <dialog id="candado"></dialog>
 <div id="aviso" role="status" aria-live="polite"></div>
 <script type="module">
