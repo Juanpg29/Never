@@ -6,3 +6,4 @@ respaldos/
 *.db-wal
 *.db-shm
 .env
+demo-web.html

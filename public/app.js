@@ -81,25 +81,21 @@ setInterval(async () => {
 
 // ---------- marco ----------
 const VISTAS = { agenda: verAgenda, pacientes: verPacientes, paciente: verPaciente, aprendizaje: verAprendizaje, ajustes: verAjustes };
-let borrador = null; // { id, texto, fecha } nota sin guardar
+// Notas sin guardar por paciente: se conservan al cambiar de pantalla.
+let borradores = {};
+const hayBorrador = () => Object.values(borradores).some((b) => b.texto.trim());
 let turno = 0;
 async function navegar() {
   if (!yo) return;
-  const [v = 'agenda', id] = location.hash.slice(2).split('/');
+  const [v, id] = location.hash.slice(1).split('-');
   const nombre = VISTAS[v] ? v : 'agenda';
   const menu = [['agenda', 'Agenda'], ['pacientes', 'Pacientes'], ...(yo.rol === 'psicologo' ? [['aprendizaje', 'Aprendizaje']] : []), ['ajustes', 'Ajustes']];
-  pon($('#app'), h`<header><a href="#/agenda"><img src="/logo.png" alt="${marca.nombre}"></a><nav aria-label="Principal">${menu.map(([k, t]) => h`<a href="#/${k}" ${new Html(k === nombre || (k === 'pacientes' && nombre === 'paciente') ? 'aria-current="page"' : '')}>${t}</a>`)}</nav><div class="quien"><span>${yo.nombre}</span><button class="b sec min" data-a="salir">Salir</button></div></header><main><p class="cargando">Cargando…</p></main>`);
+  pon($('#app'), h`<header><a href="#agenda"><img src="/logo.png" alt="${marca.nombre}"></a><nav aria-label="Principal">${menu.map(([k, t]) => h`<a href="#${k}" ${new Html(k === nombre || (k === 'pacientes' && nombre === 'paciente') ? 'aria-current="page"' : '')}>${t}</a>`)}</nav><div class="quien"><span>${yo.nombre}</span><button class="b sec min" data-a="salir">Salir</button></div></header><main><p class="cargando">Cargando…</p></main>`);
   const t = ++turno; const m = $('main');
   try { const x = await VISTAS[nombre](id, m); if (t === turno && x) pon(m, x); } catch (e) { if (t === turno) pon(m, h`<p class="error">${e.message}</p>`); }
 }
-addEventListener('hashchange', () => {
-  if (borrador?.texto && !location.hash.includes(borrador.id)) {
-    if (!confirm('Hay una nota sin guardar. ¿Salir y perderla?')) { location.hash = `#/paciente/${borrador.id}`; return; }
-    borrador = null;
-  }
-  navegar();
-});
-addEventListener('beforeunload', (e) => { if (borrador?.texto) e.preventDefault(); });
+addEventListener('hashchange', navegar);
+addEventListener('beforeunload', (e) => { if (hayBorrador()) e.preventDefault(); });
 
 // ---------- agenda ----------
 let lunes = null; let citas = []; let completa = false;
@@ -141,7 +137,7 @@ function dialogoCitaExistente(c) {
   abrir(c.nombre, h`<p>${fmt(c.inicio, { weekday: 'long', day: 'numeric', month: 'long' })}, ${hora(c.inicio)} a ${hora(c.fin)}</p>
     <label>Estado<select name="estado">${opciones(Object.entries(ESTADOS), c.estado)}</select></label>
     <div class="dos">${campo('Fecha', 'dia', c.inicio.slice(0, 10), 'type="date" required')}${campo('Hora', 'hora', c.inicio.slice(11), 'type="time" required')}<label>Modalidad<select name="modalidad">${opciones([['presencial', 'Presencial'], ['virtual', 'Virtual']], c.modalidad)}</select></label></div>
-    <p class="fila"><a href="#/paciente/${c.paciente}" data-a="cerrar">Abrir expediente</a>${wa.length >= 10 && h`<a href="https://wa.me/${wa}?text=${encodeURIComponent(msj)}" target="_blank" rel="noopener noreferrer">Recordar por WhatsApp</a>`}</p>`,
+    <p class="fila"><a href="#paciente-${c.paciente}" data-a="cerrar">Abrir expediente</a>${wa.length >= 10 && h`<a href="https://wa.me/${wa}?text=${encodeURIComponent(msj)}" target="_blank" rel="noopener noreferrer">Recordar por WhatsApp</a>`}</p>`,
   async ({ dia, hora: hr, ...d }) => { await pedir('PUT', `citas/${c.id}`, { ...d, inicio: `${dia}T${hr}` }); cerrar(); avisar('Cita actualizada'); navegar(); });
 }
 
@@ -157,7 +153,7 @@ const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerC
 function tablaPacientes(q, arch) {
   const f = lista.filter((p) => (arch || !p.archivado) && (llano(p.nombre).includes(llano(q)) || (q.replace(/\D/g, '') && p.telefono.replace(/\D/g, '').includes(q.replace(/\D/g, '')))));
   if (!f.length) return h`<p class="suave">Ningún paciente coincide.</p>`;
-  return h`<table class="pacientes"><thead><tr><th>Nombre</th><th class="oculta">Teléfono</th><th>Próxima cita</th></tr></thead><tbody>${f.map((p) => h`<tr><td><a href="#/paciente/${p.id}">${p.nombre}</a>${p.archivado && h` <span class="suave peq">(archivado)</span>`}</td><td class="oculta">${p.telefono || '—'}</td><td>${p.proxima ? `${fmt(p.proxima, { day: 'numeric', month: 'short' })}, ${hora(p.proxima)}` : h`<span class="suave">Sin cita</span>`}</td></tr>`)}</tbody></table>`;
+  return h`<table class="pacientes"><thead><tr><th>Nombre</th><th class="oculta">Teléfono</th><th>Próxima cita</th></tr></thead><tbody>${f.map((p) => h`<tr><td><a href="#paciente-${p.id}">${p.nombre}</a>${p.archivado && h` <span class="suave peq">(archivado)</span>`}</td><td class="oculta">${p.telefono || '—'}</td><td>${p.proxima ? `${fmt(p.proxima, { day: 'numeric', month: 'short' })}, ${hora(p.proxima)}` : h`<span class="suave">Sin cita</span>`}</td></tr>`)}</tbody></table>`;
 }
 async function dialogoPaciente(p) {
   const clin = yo.rol === 'psicologo';
@@ -168,7 +164,7 @@ async function dialogoPaciente(p) {
     ${clin && h`${area('Motivo de consulta', 'motivo', p?.motivo)}${area('Antecedentes', 'antecedentes', p?.antecedentes)}${area('Medicamentos', 'medicamentos', p?.medicamentos)}${area('Fe y comunidad (opcional)', 'fe', p?.fe)}
     <label class="check"><input type="checkbox" name="consiente" ${p?.consiente ? 'checked' : ''}><span>El paciente (o su encargado, si es menor) autoriza que el sistema analice sus notas para sugerir diagnósticos y aprender de su caso. Puede retirarlo cuando quiera.</span></label>`}
     ${p && h`<label class="check"><input type="checkbox" name="archivado" ${p.archivado ? 'checked' : ''}><span>Archivar expediente (se conserva, pero sale de la lista)</span></label>`}`,
-  async (d) => { const r = await pedir(p ? 'PUT' : 'POST', p ? `pacientes/${p.id}` : 'pacientes', d); cerrar(); avisar('Expediente guardado'); if (p) navegar(); else location.hash = `#/paciente/${r.id}`; });
+  async (d) => { const r = await pedir(p ? 'PUT' : 'POST', p ? `pacientes/${p.id}` : 'pacientes', d); cerrar(); avisar('Expediente guardado'); if (p) navegar(); else location.hash = `#paciente-${r.id}`; });
 }
 
 // ---------- expediente ----------
@@ -184,7 +180,7 @@ async function verPaciente(id) {
     <section class="bloque"><h2>Citas</h2>${p.citas.length ? h`<div class="tabla"><table><tbody>${p.citas.slice(0, 12).map((c) => h`<tr><td>${fechaL(c.inicio)}, ${hora(c.inicio)}</td><td>${ESTADOS[c.estado]}</td></tr>`)}</tbody></table></div>` : h`<p class="suave">Sin citas todavía.</p>`}</section>`;
   const cab = h`<div class="cab"><h1>${p.nombre}</h1>${p.nacimiento && h`<span class="suave">${edad} años</span>`}<div class="fila der"><button class="b sec" data-a="editar-paciente">Editar datos</button><button class="b ${clin ? 'sec' : ''}" data-a="cita-de">Agendar cita</button></div></div>`;
   if (!clin) return h`${cab}<div style="max-width:760px">${datos}</div>`;
-  const b = borrador?.id === id ? borrador : null;
+  const b = borradores[id];
   const dx = (e) => p.diagnosticos.filter((d) => d.estado === e);
   return h`${cab}<div class="exp"><div>
     <section class="bloque"><form id="nota" class="pila"><div class="fila"><h2>Nueva nota de sesión</h2><label class="der"><input name="fecha" type="date" aria-label="Fecha de la sesión" value="${b?.fecha || hoy()}" max="${hoy()}" required></label></div><textarea name="contenido" id="nota-texto" aria-label="Nota de sesión" rows="7" placeholder="Escriba lo observado y lo que refiere el paciente…">${b?.texto}</textarea><p class="error" role="alert"></p><div><button class="b">Guardar y analizar</button></div></form></section>
@@ -251,8 +247,12 @@ const claveNueva = (n) => campo('Contraseña (mínimo 12 caracteres)', n, '', 't
 
 // ---------- acciones ----------
 const ACCIONES = {
-  cerrar, recargar: () => { borrador = null; location.reload(); },
-  salir: async () => { if (borrador?.texto && !confirm('Hay una nota sin guardar. ¿Salir y perderla?')) return; borrador = null; await pedir('POST', 'salir'); location.hash = ''; location.reload(); },
+  cerrar, recargar: () => { borradores = {}; location.reload(); },
+  salir: () => {
+    const fin = async () => { await pedir('POST', 'salir'); borradores = {}; location.hash = ''; location.reload(); };
+    if (!hayBorrador()) return fin();
+    abrir('Hay una nota sin guardar', h`<p>Si sale ahora, se perderá lo que escribió.</p>`, fin, 'Salir sin guardar');
+  },
   semana: (d) => { lunes = +d.n ? mas(lunes, +d.n) : lunesDe(hoy()); navegar(); },
   completa: () => { completa = !completa; navegar(); },
   'nueva-cita': () => dialogoCita(),
@@ -267,7 +267,7 @@ const ACCIONES = {
   retirar: async (d) => { await pedir('POST', `diagnosticos/${d.id}/retirar`); avisar('Listo'); navegar(); },
   leer: async () => {
     await pedir('POST', 'cerebro/leer'); avisar('Leyendo fuentes. Tarda cerca de un minuto.'); await navegar();
-    const v = setInterval(async () => { if (!location.hash.startsWith('#/aprendizaje') || candado) return clearInterval(v); try { if (!(await pedir('GET', 'cerebro')).leyendo) { clearInterval(v); navegar(); } } catch { clearInterval(v); } }, 4000);
+    const v = setInterval(async () => { if (!location.hash.startsWith('#aprendizaje') || candado) return clearInterval(v); try { if (!(await pedir('GET', 'cerebro')).leyendo) { clearInterval(v); navegar(); } } catch { clearInterval(v); } }, 4000);
   },
   senal: async (d) => {
     const fin = async (x) => { await pedir('POST', `propuestas/${d.id}`, x); if ($('#dialogo').open) cerrar(); const y = scrollY; await navegar(); scrollTo(0, y); };
@@ -285,12 +285,12 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('input', (e) => {
   if (['buscar', 'archivados'].includes(e.target.id)) pon($('#tabla'), tablaPacientes($('#buscar').value, $('#archivados').checked));
-  const f = e.target.closest('#nota'); if (f) borrador = { id: actual.id, texto: f.contenido.value, fecha: f.fecha.value };
+  const f = e.target.closest('#nota'); if (f) borradores[actual.id] = { texto: f.contenido.value, fecha: f.fecha.value };
 });
 document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'nota') return;
   e.preventDefault(); const f = e.target; const b = $('button', f); if (b.disabled) return; b.disabled = true;
-  try { await pedir('POST', `pacientes/${actual.id}/notas`, { fecha: f.fecha.value, contenido: f.contenido.value }); borrador = null; avisar('Nota guardada'); await navegar(); } catch (x) { $('.error', f).textContent = x.message; } finally { b.disabled = false; }
+  try { await pedir('POST', `pacientes/${actual.id}/notas`, { fecha: f.fecha.value, contenido: f.contenido.value }); delete borradores[actual.id]; avisar('Nota guardada'); await navegar(); } catch (x) { $('.error', f).textContent = x.message; } finally { b.disabled = false; }
 });
 
 // ---------- inicio ----------

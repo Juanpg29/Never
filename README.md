@@ -8,6 +8,8 @@ Expedientes de pacientes, agenda y apoyo diagnóstico que aprende de los casos q
 
 Abra http://127.0.0.1:3000. Usuario `psicologo@demo.pr`, contraseña `demostracion-2026`. La demostración se reinicia cada vez y no toca los datos reales.
 
+`npm run demo-web` genera `demo-web.html`, la misma aplicación en un solo archivo con datos ficticios en memoria (requiere haber dejado leer las fuentes a la demostración una vez).
+
 ## Usarlo
 
     npm start

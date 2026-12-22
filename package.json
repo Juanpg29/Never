@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
+    "demo-web": "node --disable-warning=ExperimentalWarning scripts/demo-web.js",
     "respaldo": "node --disable-warning=ExperimentalWarning scripts/respaldo.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
   }
