@@ -47,11 +47,11 @@ Plataforma cuantitativa real para Forex y futuros, con una IA central (Atlas) y 
 | 9. Oficina virtual | Agentes y herramientas probados; el razonamiento con IA depende de la fase 8 |
 | 10. Economía | Parcial: falta el consenso de analistas (de pago) y el calendario pide la clave gratuita de FRED |
 | 11. Paper Trading, diario e informes | Probada |
-| 12. Despliegue | Imagen construida y probada en GitHub Actions con 512 MB y medio procesador (pico de 456 MB). **Falta** que el propietario cree el servicio en Render con `render.yaml` |
+| 12. Despliegue | Imagen probada en GitHub Actions con los límites de un plan gratuito (0,1 de procesador, 512 MB, sin disco) y PostgreSQL. **Falta** que el propietario cree las cuentas de Neon y Render y publique con `render.yaml` |
 
 ## Pruebas del 22-dic-2026
 
-- 42 pruebas del servidor en SQLite y las mismas 42 en PostgreSQL 16.
+- 45 pruebas del servidor en SQLite y las mismas 45 en PostgreSQL 16.
 - 68 comprobaciones en navegador: flujos, terminal, 22 secciones en escritorio y móvil.
 - Con datos reales de EURUSD a 5 días, el consenso respondió «evidencia insuficiente» (p = 0,70).
 
@@ -81,6 +81,6 @@ Consultados el 22-dic-2026 en buscador, con fuentes que a veces no coinciden. Co
 
 1. Poner la clave de Anthropic y probar conversación, PDF e imágenes.
 2. Poner claves de FRED y de OANDA o Twelve Data y probarlas en vivo.
-3. Publicar en Render con `render.yaml` (Starter, unos 7,25 USD al mes con disco de 1 GB). Si se reinicia por memoria, pasar a Standard (2 GB, unos 25 USD).
+3. Publicar gratis: base en Neon (1 GB) y app en Render con `render.yaml`. Se duerme tras 15 minutos sin visitas; no se borra nada. Alternativas descartadas: Hugging Face exige plan de pago para Docker; el disco de Render es de pago.
 4. Conector de futuros (Databento), si se autoriza el gasto.
 5. Acumular 30 predicciones resueltas antes de juzgar el consenso.
