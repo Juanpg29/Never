@@ -110,8 +110,8 @@ export const GUIA = [
     ['Pérdida de control o abstinencia', 2.5, 'recaida en (?:el consumo|las drogas)|no (?:puede|logra) dejar de (?:consumir|usar)|abstinencia'],
   ] },
   { codigo: 'F51.01', nombre: 'Trastorno de insomnio', s: [
-    ['Dificultad para dormir', 3, SUENO],
-    ['Persistente (3 meses o más)', 2, 'insomnio cronico|(?:insomnio|sin dormir bien|duerme mal) (?:desde hace|por|hace) (?:varios |muchos |mas de )?(?:\\w+ )?(?:meses|anos)'],
+    ['Dificultad para dormir', 2, SUENO],
+    ['Persistente (3 meses o más)', 3, 'insomnio cronico|(?:insomnio|sin dormir bien|duerme mal) (?:desde hace|por|hace) (?:varios |muchos |mas de )?(?:\\w+ )?(?:meses|anos)'],
     ['Preocupación por el sueño', 1.5, 'miedo a no dormir|preocupad[oa] por (?:no )?dormir|depende de pastillas para dormir'],
   ] },
   { codigo: 'F60.3', nombre: 'Trastorno límite de la personalidad', s: [

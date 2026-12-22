@@ -3,7 +3,7 @@
 //  2) Aprendizaje: compara con los casos que el consultorio ya CONFIRMÓ.
 //  3) Lo descartado baja la confianza en la guía para ese diagnóstico.
 import { GUIA, RIESGOS } from './guia.js';
-import { normalizar, buscar, citar, terminos } from './texto.js';
+import { normalizar, buscar, citar, terminos, riesgoNegado } from './texto.js';
 
 export const MIN_CASOS = 3; // pacientes confirmados antes de que un diagnóstico "aprenda"
 const SENALES_PLENAS = 0.75;
@@ -16,7 +16,7 @@ export function analizarRiesgos(notas) {
     for (const n of notas) {
       const norm = normalizar(n.texto);
       const texto = n.texto.normalize('NFC');
-      for (const h of buscar(norm, exp)) citas.push({ fecha: n.fecha, texto: citar(texto, h.pos, h.fin), negado: h.negado });
+      for (const h of buscar(norm, exp, riesgoNegado)) citas.push({ fecha: n.fecha, texto: citar(texto, h.pos, h.fin), negado: h.negado });
     }
     if (!citas.length) continue;
     const activas = citas.filter((c) => !c.negado);

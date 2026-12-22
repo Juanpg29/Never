@@ -27,12 +27,26 @@ export function estaNegado(norm, pos) {
   if (NEGADOR_LISTA.test(previo) || /\b(no|tampoco) (refiere|reporta|presenta|expresa|admite|manifiesta|indica|describe|informa)\b/.test(previo)) return true;
   const clausula = previo.slice(previo.lastIndexOf(',') + 1);
   if (NEGADOR_CORTO.test(clausula.split(/\s+/).slice(-6).join(' '))) return true;
-  return NO.test(clausula.trim().split(/\s+/).slice(-4).join(' ') + ' ' + norm.slice(pos, pos + 12));
+  // El "no" debe estar ANTES del hallazgo: "no quiere vivir" no se niega a sí mismo.
+  const antes = clausula.trim().split(/\s+/).slice(-4).join(' ') + ' ';
+  const m = NO.exec(antes + norm.slice(pos, pos + 12));
+  return !!m && m.index < antes.length;
 }
 
-export function buscar(norm, expresion) {
+const NEUTRAS = 'tiene|tenido|tener|ha|han|hay|hubo|existe|existen|se|observa|observan|evidencia|detecta|refiere|reporta|presenta|expresa|admite|manifiesta|indica|describe|informa|ideas?|ideacion|pensamientos?|intencion|intenciones|plan|planes|intentos?|historial|antecedentes|deseos?|conductas?|signos?|senales|riesgo|actual|actuales|activ[oa]s?|pasiv[oa]s?|previ[oa]s?|ningun|ninguna|de|del|ni|o|y|en|el|la|los|las|un|una|este|momento';
+const NIEGA_DIRECTO = new RegExp(`\\b(?:no|sin|tampoco|nunca|ni|ausencia de|descarta|descartad[oa])(?:[\\s,]+(?:${NEUTRAS}))*[\\s,]*$`);
+const NIEGA_LISTA = /\b(?:niega|nego)\b(?!.*\b(?:pero|aunque|sin embargo|sino|excepto|salvo|refiere|reporta|presenta|expresa|admite|reconoce|manifiesta|indica|describe|informa|tiene|piensa|quiere|dice|siente|verbaliza|ayer|hoy)\b)/;
+
+/** Versión estricta para riesgos: ante la duda NO se da por negado. */
+export function riesgoNegado(norm, pos) {
+  const inicio = Math.max(...['.', ';', '\n', '?', '!', ':'].map((s) => norm.lastIndexOf(s, pos - 1))) + 1;
+  const previo = norm.slice(inicio, pos);
+  return NIEGA_DIRECTO.test(previo) || NIEGA_LISTA.test(previo);
+}
+
+export function buscar(norm, expresion, negado = estaNegado) {
   const re = new RegExp(`(?<![a-z0-9])(?:${expresion})`, 'g');
-  return [...norm.matchAll(re)].map((m) => ({ pos: m.index, fin: m.index + m[0].length, negado: estaNegado(norm, m.index) }));
+  return [...norm.matchAll(re)].map((m) => ({ pos: m.index, fin: m.index + m[0].length, negado: negado(norm, m.index) }));
 }
 
 /** Fragmento original alrededor de un hallazgo. */
