@@ -2,6 +2,7 @@ node_modules/
 datos/
 datos-demo/
 datos-voz/
+modelos/
 respaldos/
 *.db
 *.db-wal

@@ -1,6 +1,6 @@
 // Alba: conversación, acciones pendientes, memoria supervisada y simulador.
 // Sin dependencias de Node: `ctx` da los datos y `ia` da el modelo (servidor o demostración).
-import { falla, texto, uno_ } from '../validar.js';
+import { falla, texto, uno_, sumarDias } from '../validar.js';
 import { PSICOLOGO, RECEPCION, SIMULADOR, ANALISTA, ESQUEMA_CONSULTAS, ESQUEMA_ANALISIS } from './textos.js';
 import { herramientasDe, esPropuesta, revisar, leer, preparar, expediente, id_ } from './herramientas.js';
 
@@ -11,7 +11,7 @@ export const ACTITUDES = { colaborador: 'Colaborador: responde y se interesa', a
 const MAX_TURNOS = 60;
 
 export function rutasAlba(ctx, ia) {
-  const { docs, registrar, nuevoId } = ctx;
+  const { docs, registrar, nuevoId } = ctx; ctx.breve = !!ia.local; // el modelo local lee menos de una vez
   const ocupadas = new Set();
   const esPsicologo = (u) => u.rol === 'psicologo' || falla(403, 'Solo el psicólogo tratante puede usar esto.');
   const mio = (u, clase, id) => { const d = docs.uno(id); return d?.clase === clase && d.usuario === u.id ? d : falla(404, 'No encontrado.'); };
@@ -23,17 +23,19 @@ export function rutasAlba(ctx, ia) {
   // Un registro por persona y mes.
   const mesDe = () => ctx.ahora().slice(0, 7);
   const gastoMes = () => docs.lista('uso').filter((x) => x.mes === mesDe()).reduce((s, x) => s + x.costo, 0);
-  const estado = (u) => { const a = ajustes(); return { conectada: ia.conectada, activa: a.activa, lista: ia.conectada && a.activa, tope: a.tope, ...(u.admin ? { gasto: gastoMes(), modelo: ia.modelo } : {}), demo: !!ctx.demo, actitudes: ACTITUDES }; };
+  const estado = (u) => { const a = ajustes(); return { conectada: ia.conectada, activa: a.activa, lista: ia.conectada && a.activa, tope: a.tope, local: !!ia.local, ...(ia.local ? { gigas: ia.gigas, descarga: ia.descarga } : {}), ...(u.admin ? { gasto: gastoMes(), modelo: ia.modelo } : {}), demo: !!ctx.demo, actitudes: ACTITUDES }; };
   function disponible(u) {
     const e = estado(u);
-    if (!e.conectada) falla(503, 'Alba no está conectada: falta la clave del servicio de inteligencia artificial en el servidor.');
+    if (!e.conectada) falla(503, ia.local ? 'Alba no está instalada. Un administrador la instala en Ajustes.' : 'Alba no está conectada: falta la clave del servicio de inteligencia artificial en el servidor.');
     if (!e.activa) falla(503, 'Alba está apagada. Un administrador la activa en Ajustes.');
-    if (gastoMes() >= e.tope) falla(402, `Alba alcanzó el límite de gasto de este mes ($${e.tope}). Un administrador puede cambiarlo en Ajustes.`);
+    if (!ia.local && gastoMes() >= e.tope) falla(402, `Alba alcanzó el límite de gasto de este mes ($${e.tope}). Un administrador puede cambiarlo en Ajustes.`);
   }
   function anotarUso(u, usos) {
     if (!usos.length) return; const x = lista(u, 'uso').find((k) => k.mes === mesDe()) ?? { id: nuevoId(), clase: 'uso', psicologo: u.id, mes: mesDe(), consultas: 0, entrada: 0, salida: 0, cacheLee: 0, cacheEscribe: 0, costo: 0 };
     for (const k of usos) { x.consultas++; for (const c of ['entrada', 'salida', 'cacheLee', 'cacheEscribe', 'costo']) x[c] += k[c] ?? 0; } docs.poner(x);
   }
+
+  if (ia.local) { ia.alInstalar = () => ia.calentar(PSICOLOGO, herramientasDe('psicologo')); if (ia.conectada && ajustes().activa) ia.alInstalar(); }
 
   // ---------- conversación ----------
   const verAccion = (a) => ({ id: a.id, titulo: a.titulo, filas: a.filas, texto: a.texto, estado: a.estado, error: a.error, whatsapp: a.estado === 'pendiente' || a.estado === 'confirmada' ? a.whatsapp : undefined, paciente: a.paciente });
@@ -44,6 +46,7 @@ export function rutasAlba(ctx, ia) {
 
   function contexto(u, c) {
     const l = [`Fecha y hora: ${ctx.ahora()} (${new Date(`${ctx.ahora()}:00Z`).toLocaleDateString('es-PR', { weekday: 'long', timeZone: 'UTC' })}).`];
+    if (ia.local) { const dias = (...n) => n.map((d) => { const f = sumarDias(ctx.ahora().slice(0, 10), d); return `${new Date(`${f}T00:00:00Z`).toLocaleDateString('es-PR', { weekday: 'long', timeZone: 'UTC' })} ${f}`; }).join('; '); l.push(`Hoy: ${dias(0)}. Mañana: ${dias(1)}. Próximos días: ${dias(2, 3, 4, 5, 6, 7, 8, 9, 10)}. Días que ya pasaron: ayer ${dias(-1, -2, -3, -4, -5, -6, -7)}.`); }
     if (!c.vista.length) {
       l.push(`Habla ${u.nombre}, ${u.rol === 'psicologo' ? 'psicología' : 'recepción'}. Consultorio: ${ctx.marca.nombre}.`);
       if (c.paciente) l.push(`Abrió esta conversación desde la ficha de ${ctx.nombre(c.paciente)} (paciente ${c.paciente}).`);
@@ -115,7 +118,7 @@ export function rutasAlba(ctx, ia) {
       const fuentes = []; let falloFuentes = '';
       for (const consulta of q.dato.consultas.slice(0, 3)) try { await leer('buscar_evidencia', { consulta: String(consulta).slice(0, 160) }, { ctx, u, conv: { fuentes } }).then((r) => r.publicaciones.forEach((p) => { fuentes[p.n - 1].resumen = p.resumen; })); } catch (e) { falloFuentes = e.message; }
       emitir({ t: 'paso', d: 'Analizando sus intervenciones' });
-      const r = await ia.json({ sistema: ANALISTA, texto: `${base}\n<publicaciones>\n${fuentes.map((f) => `[${f.n}] ${f.titulo}. ${f.revista}, ${f.anio}. ${f.tipo}. ${f.resumen}`).join('\n\n') || 'Ninguna disponible.'}\n</publicaciones>\n\nEscribe el análisis.`, esquema: ESQUEMA_ANALISIS, esfuerzo: 'high', senal }); usos.push(...r.usos);
+      const r = await ia.json({ sistema: ANALISTA, texto: `${base}\n<publicaciones>\n${fuentes.map((f) => `[${f.n}] ${f.titulo}. ${f.revista}, ${f.anio}. ${f.tipo}. ${ia.local ? f.resumen.slice(0, 500) : f.resumen}`).join('\n\n') || 'Ninguna disponible.'}\n</publicaciones>\n\nEscribe el análisis.`, esquema: ESQUEMA_ANALISIS, esfuerzo: 'high', senal }); usos.push(...r.usos);
       const a = verificar(r.dato, h, fuentes); a.falloFuentes = fuentes.length ? '' : falloFuentes; a.momento = ahoraISO();
       docs.poner({ ...c, analisis: a, fuentes: fuentes.map(({ resumen, ...f }) => f), usada: a.momento }); registrar(u.id, 'analizar simulación', id);
       emitir({ t: 'fin', d: { charla: verCharla(docs.uno(id)) } });
@@ -134,10 +137,11 @@ export function rutasAlba(ctx, ia) {
     ['GET', '/api/alba/estado', ({ u }) => estado(u)],
     ['PUT', '/api/alba/estado', ({ u, b }) => {
       if (!u.admin) falla(403, 'Solo para administradores.'); if (typeof b.activa !== 'boolean') falla(400, 'Falta la decisión.');
-      if (b.activa && b.contrato !== true) falla(400, 'Confirme que existe el acuerdo HIPAA con el proveedor.');
-      const tope = Number(b.tope); if (!(tope >= 1 && tope <= 5000)) falla(400, 'El límite mensual debe estar entre $1 y $5,000.');
-      docs.poner({ ...ajustes(), activa: b.activa, tope }); registrar(u.id, b.activa ? 'activar Alba: declara acuerdo HIPAA firmado' : 'apagar Alba'); return {};
+      if (b.activa && !ia.local && b.contrato !== true) falla(400, 'Confirme que existe el acuerdo HIPAA con el proveedor.');
+      const tope = ia.local ? ajustes().tope : Number(b.tope); if (!(tope >= 1 && tope <= 5000)) falla(400, 'El límite mensual debe estar entre $1 y $5,000.');
+      docs.poner({ ...ajustes(), activa: b.activa, tope }); registrar(u.id, b.activa ? (ia.local ? 'activar Alba: modelo dentro del equipo' : 'activar Alba: declara acuerdo HIPAA firmado') : 'apagar Alba'); return {};
     }],
+    ['POST', '/api/alba/modelo', ({ u }) => { if (!u.admin) falla(403, 'Solo para administradores.'); if (!ia.local) falla(400, 'Este servidor usa un servicio externo.'); ia.preparar(); registrar(u.id, 'instalar el modelo de Alba'); return estado(u); }],
     ['GET', '/api/alba/charlas', ({ u }) => lista(u, 'charla').sort((a, z) => z.usada.localeCompare(a.usada)).slice(0, 100).map((c) => ({ id: c.id, titulo: c.titulo, tipo: c.tipo, usada: c.usada, analizada: !!c.analisis, nombre: c.paciente ? ctx.nombre(c.paciente) : null }))],
     ['POST', '/api/alba/charlas', ({ u, b }) => {
       disponible(u); const p = b.paciente ? ctx.paciente(u, id_(b.paciente, 'paciente')).id : null;

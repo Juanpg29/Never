@@ -271,8 +271,8 @@ async function dialogoPaciente(p) {
     <div class="par">${campo('Teléfono', 'telefono', p?.telefono, 'type="tel"')}${campo('Nacimiento', 'nacimiento', p?.nacimiento, `type="date" max="${hoy()}"`)}</div>
     ${campo('Correo', 'correo', p?.correo, 'type="email"')}${campo('Encargado, si es menor de edad', 'encargado', p?.encargado)}${campo('Contacto de emergencia', 'emergencia', p?.emergencia)}
     ${clin && h`${area('Motivo de consulta', 'motivo', p?.motivo)}${area('Antecedentes', 'antecedentes', p?.antecedentes)}${area('Medicamentos', 'medicamentos', p?.medicamentos)}${area('Fe y comunidad', 'fe', p?.fe)}
-    ${casilla('consiente', p?.consiente, 'El paciente (o su encargado, si es menor) autoriza que el sistema analice sus notas para sugerir diagnósticos y aprender de su caso. Puede retirarlo cuando quiera.')}
-    ${casilla('ia', p?.ia, 'Autoriza además que Alba, que usa un servicio externo de inteligencia artificial, lea su expediente para ayudar a su psicólogo. No se usa para entrenar modelos. Puede retirarlo cuando quiera.')}`}
+    ${casilla('consiente', p?.consiente, 'El paciente (o su encargado, si es menor) autoriza que el sistema analice sus notas para sugerir diagnósticos y aprender de su caso. El consultorio le informa si Alba funciona en su propio equipo o con un servicio externo. Puede retirarlo cuando quiera.')}
+    ${casilla('ia', p?.ia, 'Autoriza además que Alba, una asistente con inteligencia artificial, lea su expediente para ayudar a su psicólogo. No se usa para entrenar modelos. El consultorio le informa si Alba funciona en su propio equipo o con un servicio externo. Puede retirarlo cuando quiera.')}`}
     ${p && casilla('archivado', p.archivado, 'Archivar expediente. Se conserva, pero sale de la lista.')}`,
   async (d) => { const r = await pedir(p ? 'PUT' : 'POST', p ? `pacientes/${p.id}` : 'pacientes', d); cerrar(); avisar('Expediente guardado'); if (p) navegar(); else location.hash = `paciente-${r.id}`; });
 }

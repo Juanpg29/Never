@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { abrirBase } from '../server/base.js';
 import { crearApp, ahoraLocal } from '../server/app.js';
 import { CASOS, SOFIA, CITAS, CON_ALBA, sembrar } from './casos.js';
+import { crearLocal } from '../server/alba/local.js';
 import { crearModelo } from '../server/alba/modelo.js';
 import { crearOido } from '../server/voz.js';
 import { hashContrasena, nuevoId } from '../server/cifrado.js';
@@ -40,7 +41,8 @@ const cita = (id, d, hora, estado = 'programada', mod = 'presencial') => b.ejecu
 for (const [n, ...c] of CITAS) cita(de(n), ...c);
 sembrar({ docs: b.docs, nuevoId, de, dia, psi, autor: 'Dra. Demo', cita });
 
+const ia = process.env.IA === 'nube' ? crearModelo() : crearLocal(resolve(process.env.MODELOS || 'modelos'));
 const puerto = Number(process.env.PUERTO || 3000);
-const servidor = crearApp(b, { ia: crearModelo(), oido: crearOido(resolve('datos-voz')) });
+const servidor = crearApp(b, { ia, oido: crearOido(resolve('datos-voz')) });
 if (process.env.CEREBRO !== '0') servidor.cerebro.iniciar();
 servidor.listen(puerto, '127.0.0.1', () => console.log(`DEMOSTRACIÓN (datos ficticios): http://127.0.0.1:${puerto}\n  psicologo@demo.pr / ${CLAVE}\n  recepcion@demo.pr / ${CLAVE}`));

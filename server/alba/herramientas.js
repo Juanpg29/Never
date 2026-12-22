@@ -93,7 +93,7 @@ export function expediente(ctx, u, id, { desde, conv } = {}) {
   if (u.rol !== 'psicologo') falla(403, 'Solo el psicólogo tratante puede ver información clínica.');
   const p = ctx.paciente(u, id); if (!p.ia) falla(403, 'Este paciente no ha autorizado que Alba lea su expediente. Se activa en «Editar datos», con su consentimiento.');
   const x = ctx.expediente(id); ctx.registrar(u.id, 'Alba leyó el expediente', id); if (conv && !conv.leidos.includes(id)) conv.leidos.push(id);
-  let espacio = 60_000; const notas = [];
+  let espacio = ctx.breve ? 14_000 : 60_000; const notas = [];
   for (const k of x.notas.filter((k) => !desde || k.fecha >= desde)) { if ((espacio -= k.texto.length) < 0) break; notas.push(k); }
   const f = Object.keys(SEGUIMIENTO).flatMap((k) => ctx.docs.lista(k, { paciente: id })); const cuenta = (z) => x.citas.filter((c) => c.estado === z).length;
   return {
@@ -101,7 +101,7 @@ export function expediente(ctx, u, id, { desde, conv } = {}) {
     diagnosticos_confirmados: x.diagnosticos.filter((d) => d.estado === 'confirmado').map((d) => `${d.nombre} (${d.codigo}), ${d.creado.slice(0, 10)}`), diagnosticos_descartados: x.diagnosticos.filter((d) => d.estado === 'descartado').map((d) => d.nombre),
     alertas_de_riesgo: ctx.riesgos(id).map((r) => ({ tipo: r.nombre, activa: r.activo, citas: r.citas })),
     asistencia: { asistio: cuenta('asistio'), no_asistio: cuenta('no_asistio'), canceladas: cuenta('cancelada'), ultima: x.citas.filter((c) => c.estado === 'asistio').at(-1)?.inicio.slice(0, 10) ?? null },
-    seguimiento: f.map((d) => ({ registro: d.id, tipo: d.clase, titulo: d.titulo, detalle: d.detalle, fecha: d.fecha, estado: d.estado, avance: d.avance, historial: d.historial.slice(-6).map((z) => ({ fecha: z.fecha, estado: z.estado, avance: z.avance, comentario: z.comentario })) })),
+    seguimiento: f.map((d) => ({ registro: d.id, tipo: d.clase, titulo: d.titulo, detalle: d.detalle, [SEGUIMIENTO[d.clase].fecha.toLowerCase()]: d.fecha, estado: d.estado, avance: d.avance, historial: d.historial.slice(-6).map((z) => ({ fecha: z.fecha, estado: z.estado, avance: z.avance, comentario: z.comentario })) })),
     memorias_del_caso: ctx.docs.lista('memoria', { paciente: id }).map((m) => ({ tipo: m.tipo, texto: m.texto })),
     notas: notas.map((k) => ({ fecha: k.fecha, texto: k.texto })), notas_omitidas: x.notas.length - notas.length,
   };
@@ -117,7 +117,7 @@ export function preparar(nombre, x, { ctx, u }) {
   switch (nombre) {
     case 'proponer_cita': { const [id, nom] = pac(x.paciente); const b = { paciente: id, inicio: x.inicio, duracion: x.duracion ?? 50, modalidad: x.modalidad ?? 'presencial', repetir: x.repetir ?? 1, cada: x.cada ?? 7 }; return { paciente: id, titulo: b.repetir > 1 ? `Agendar ${b.repetir} citas` : 'Agendar cita', filas: [['Paciente', nom], ['Cuándo', b.inicio, 'momento'], ['Duración', `${b.duracion} minutos, ${b.modalidad}`], ...(b.repetir > 1 ? [['Se repite', `Cada ${b.cada} días`]] : [])], pasos: [['POST', 'citas', b]] }; }
     case 'proponer_cambio_cita': {
-      const c = cita(); if (!x.inicio && !x.estado) falla(400, 'Indique la nueva hora o el nuevo estado.');
+      const c = cita(); if (!x.inicio && !x.estado) falla(400, 'Indique la nueva hora o el nuevo estado.'); if (x.inicio === c.inicio && (!x.estado || x.estado === c.estado)) falla(400, `La cita ya está a esa hora (${c.inicio}). Indique la hora nueva que pidió la persona.`);
       const estado = x.estado ?? (x.inicio && c.estado === 'cancelada' ? 'programada' : c.estado);
       return { paciente: c.paciente, titulo: x.estado === 'cancelada' ? 'Cancelar cita' : x.inicio ? 'Reprogramar cita' : 'Actualizar cita', filas: [['Paciente', c.nombre], ['Cita', c.inicio, 'momento'], ...(x.inicio ? [['Nueva hora', x.inicio, 'momento']] : []), ...(estado !== c.estado ? [['Estado', `${E_CITA[c.estado]} → ${E_CITA[estado]}`]] : [])], pasos: [['PUT', `citas/${c.id}`, { inicio: x.inicio ?? c.inicio, estado }]] };
     }
