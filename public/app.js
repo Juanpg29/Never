@@ -1,6 +1,7 @@
 import { ICONOS } from './iconos.js';
 import { crearCuentas } from './cuentas.js';
 import { crearAlba } from './alba.js';
+import { crearHola } from './hola.js';
 import { crearVoz } from './voz.js';
 
 // ---------- utilidades ----------
@@ -90,14 +91,14 @@ const MOD = [['presencial', 'Presencial'], ['virtual', 'Virtual']];
 let candado = null;
 function bloquear() {
   return candado ??= new Promise((listo) => {
-    const d = $('#candado');
+    const d = $('#candado'); hola.cesar();
     pon(d, h`<form><img src="/logo.png" alt="${marca.nombre}"><h1>Sesión en pausa</h1><p class="g">Escriba su contraseña para continuar donde estaba.</p>${campo('Correo', 'correo', yo.correo, 'type="email" autocomplete="username" readonly')}${campo('Contraseña', 'clave', '', 'type="password" autocomplete="current-password" required autofocus')}<p class="error" role="alert"></p><button class="b p">Continuar</button><button type="button" class="t" data-a="recargar">Entrar con otra cuenta</button></form>`);
     d.oncancel = (e) => e.preventDefault();
     if (!d.open) d.showModal();
     formulario($('form', d), async (x) => {
       const r = await fetch('/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error);
-      actividad = Date.now(); d.close(); pon(d, ''); candado = null; listo();
+      actividad = Date.now(); d.close(); pon(d, ''); candado = null; listo(); hola.revisar();
     });
   });
 }
@@ -122,7 +123,7 @@ function armarMarco() {
   pon($('#app'), h`<div class="carga"></div><div class="marco"><aside class="barra"><a class="logo" href="#agenda"><img src="/logo.png" alt="${marca.nombre}"></a>
     <button class="ir" data-a="paleta" aria-label="Buscar">${ico('buscar')}<span>Buscar</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>
     <nav class="menu" aria-label="Principal">${menu.map(([k, t]) => h`<a href="#${k}" data-v="${k}">${ico(k)}<span>${t}</span></a>`)}</nav>
-    <div class="cuenta"><div><b>${yo.nombre}</b><span class="g">${yo.rol === 'psicologo' ? 'Psicología' : 'Recepción'}</span></div><button class="k" data-a="salir" aria-label="${textoSalir()}" title="${textoSalir()}">${ico('salir')}</button></div></aside>
+    ${hola.boton()}<div class="cuenta"><div><b>${yo.nombre}</b><span class="g">${yo.rol === 'psicologo' ? 'Psicología' : 'Recepción'}</span></div><button class="k" data-a="salir" aria-label="${textoSalir()}" title="${textoSalir()}">${ico('salir')}</button></div></aside>
     <div class="cuerpo"><main id="main" tabindex="-1"></main></div></div>`);
 }
 let turno = 0; let rutaVista = null;
@@ -141,7 +142,7 @@ async function navegar() {
     const c = $('.cuerpo'); const y = c.scrollTop;
     pon($('#main'), x); c.scrollTop = cambia ? 0 : y; rutaVista = ruta;
     document.title = `${nombre === 'paciente' ? actual?.nombre ?? 'Paciente' : NOMBRES[nombre]} · ${marca.nombre}`;
-    if (nombre === 'alba') alba.prepararVoz();
+    if (nombre === 'alba') alba.prepararVoz(); hola.revisar();
     if (nombre === 'agenda' && cambia) $('.dia-foco')?.scrollIntoView({ block: 'center' });
   };
   // Al cambiar de pantalla hay un fundido breve; al refrescar la misma, no se mueve nada.
@@ -390,11 +391,13 @@ const claveNueva = (n) => campo('Contraseña (mínimo 12 caracteres)', n, '', 't
 let practica = null; // paciente elegido al venir de su expediente
 const comun = { h, pon, $, ico, pedir, flujo, abrir, cerrar, avisar, campo, area, lista_, segmento, casilla, navegar, fmt, hora, may, mas, hoy, ahora, cuando, enlaceWa, movil, yo: () => yo, marca: () => marca, paciente: () => actual, recordado: () => practica, ruta: (r) => { rutaVista = r; } };
 const cuentas = crearCuentas(comun);
-const alba = crearAlba({ ...comun, cuentas, voz: crearVoz() });
+const voz = crearVoz({ pedir });
+const alba = crearAlba({ ...comun, cuentas, voz });
+const hola = crearHola({ ...comun, voz, bloqueada: () => !!candado, activo: () => { actividad = Date.now(); }, preguntar: alba.preguntar, ocupada: alba.ocupada });
 
 // ---------- acciones ----------
 const ACCIONES = {
-  ...cuentas.acciones, ...alba.acciones, practicar: (d) => { practica = d.id; location.hash = 'alba-simulador'; },
+  ...cuentas.acciones, ...alba.acciones, ...hola.acciones, practicar: (d) => { practica = d.id; location.hash = 'alba-simulador'; },
   cerrar, reintentar: () => navegar(), recargar: () => { borradores = {}; location.reload(); },
   paleta: abrirPaleta, elegir: (d) => elegir(+d.n),
   salir: () => {

@@ -5,6 +5,7 @@ import { PSICOLOGO, RECEPCION, SIMULADOR, ANALISTA, ESQUEMA_CONSULTAS, ESQUEMA_A
 import { herramientasDe, esPropuesta, revisar, leer, preparar, expediente, id_ } from './herramientas.js';
 
 const PASOS = { buscar_pacientes: 'Buscando pacientes', ver_agenda: 'Revisando la agenda', buscar_huecos: 'Buscando horas libres', ver_cuentas: 'Revisando las cuentas', ver_informe: 'Preparando el informe', ver_panel: 'Revisando el estado de la consulta', leer_expediente: 'Leyendo el expediente', buscar_evidencia: 'Buscando publicaciones' };
+const DE_VOZ = 'El mensaje siguiente se dictó y puede tener palabras mal reconocidas. Interprete lo más probable. Si un nombre, una fecha o un importe es dudoso, diga cómo lo entendió o pregunte antes de preparar una acción.';
 const TIPOS = ['preferencia', 'correccion', 'resultado', 'investigacion'];
 export const ACTITUDES = { colaborador: 'Colaborador: responde y se interesa', ambivalente: 'Ambivalente: duda del cambio', reservado: 'Reservado: contesta poco', resistente: 'A la defensiva: cuestiona la terapia' };
 const MAX_TURNOS = 60;
@@ -65,7 +66,7 @@ export function rutasAlba(ctx, ia) {
       const [ctxt, avisadas] = sim ? [c.vista.length ? '' : c.base, []] : contexto(u, c);
       const defs = sim ? [] : herramientasDe(u.rol);
       const r = await ia.turno({
-        sistema: sim ? SIMULADOR : u.rol === 'psicologo' ? PSICOLOGO : RECEPCION, herramientas: defs, historia: c.historia, texto: t, contexto: ctxt, esfuerzo: sim ? 'low' : 'medium', senal,
+        sistema: sim ? SIMULADOR : u.rol === 'psicologo' ? PSICOLOGO : RECEPCION, herramientas: defs, historia: c.historia, texto: t, contexto: [ctxt, b.voz === true && !sim ? DE_VOZ : ''].filter(Boolean).join('\n\n'), esfuerzo: sim ? 'low' : 'medium', senal,
         alTexto: (d) => emitir({ t: 'texto', d }),
         ejecutar: async (nombre, entrada) => {
           const def = defs.find((x) => x.name === nombre) ?? falla(404, 'Esa herramienta no existe.'); const x = revisar(def, entrada);

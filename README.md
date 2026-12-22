@@ -81,7 +81,16 @@ La aplicación solo se conecta con `ANTHROPIC_API_KEY`: es un servidor y no usa 
 - En el simulador se quita el nombre del paciente, y cada frase «documentada» se busca en el expediente; si no aparece, pasa a hipótesis.
 - A PubMed solo sale el tema. Se rechaza una búsqueda con el nombre completo de un paciente, aunque ningún filtro sustituye la revisión.
 
-**Lo que no está conectado.** Recordatorios automáticos (SMS, correo o WhatsApp Business), cobro con tarjeta o ATH Móvil, reclamaciones a planes médicos, videollamadas y calendarios externos. Los recordatorios se abren en WhatsApp y los envía la persona; los pagos solo se anotan. El dictado aparece únicamente en navegadores con reconocimiento dentro del equipo, para no enviar audio a terceros.
+**«Hola Alba».** Se enciende en el botón del micrófono, en cada equipo. Desde cualquier pantalla se dice «Hola Alba» y la petición.
+
+- El reconocimiento (Vosk, licencia Apache 2.0) corre dentro del navegador. El audio no se guarda ni se envía; a Alba le llega solo el texto de la petición.
+- Mientras espera, el motor solo conoce «Hola Alba» y palabras parecidas, así que no transcribe conversaciones. Guarda en memoria los últimos 2,4 segundos para comprobar que de verdad la llamaron.
+- La primera persona que lo enciende hace que el servidor descargue el modelo (40 MB) de `huggingface.co` y compruebe su huella. Después cada navegador lo conserva.
+- El navegador exige HTTPS para usar el micrófono, salvo en `localhost`.
+- El micrófono se cierra al ocultar la pantalla o bloquearse la sesión. Apáguelo durante las sesiones, salvo autorización del paciente.
+- El mismo motor da dictado privado donde el navegador no lo tiene, como en iPhone.
+
+**Lo que no está conectado.** Recordatorios automáticos (SMS, correo o WhatsApp Business), cobro con tarjeta o ATH Móvil, reclamaciones a planes médicos, videollamadas y calendarios externos. Los recordatorios se abren en WhatsApp y los envía la persona; los pagos solo se anotan. «Hola Alba» solo funciona con la aplicación abierta y a la vista: una página web no puede escuchar con el teléfono bloqueado.
 
 ## Antes de usar datos reales
 
@@ -93,7 +102,7 @@ La aplicación solo se conecta con `ANTHROPIC_API_KEY`: es un servidor y no usa 
 - [ ] Respaldos automáticos probados y clave guardada aparte.
 - [ ] Revisión de seguridad independiente. No hay verificación en dos pasos todavía.
 
-El servidor debe poder conectarse a `wsearch.nlm.nih.gov` y `eutils.ncbi.nlm.nih.gov`, y a `api.anthropic.com` si usa Alba. El nombre, teléfono y horario se cambian en `marca.json`.
+El servidor debe poder conectarse a `wsearch.nlm.nih.gov` y `eutils.ncbi.nlm.nih.gov`, y a `api.anthropic.com` si usa Alba. Para «Hola Alba», también a `huggingface.co` y sus servidores de descarga, una sola vez. El nombre, teléfono y horario se cambian en `marca.json`.
 
 ## Seguridad incluida
 

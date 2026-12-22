@@ -120,6 +120,10 @@ test('simulador: sin nombre, comprueba lo documentado y las citas', async () => 
   const texto = (o) => [{ type: 'text', text: JSON.stringify(o) }]; guion = [texto({ consultas: ['behavioral activation depression'] }), Object.assign([], { fin: 'schema_enforcement_failed' }), texto(an)];
   const f = (await ana('POST', `alba/charlas/${s.id}/analizar`, {})).d.at(-1).d.charla.analisis; assert.equal(f.documentado.length, 1); assert.match(f.hipotesis[1], /no se halló/); assert.deepEqual(f.estrategias[0].fuentes, [1]); assert.equal((await habla(ana, s.id, 'más')).c, 409);
 });
+test('lo pedido por voz avisa de posibles errores del dictado', async () => {
+  const id = await charla(ana); guion = [dice('Ok.'), dice('Ok.')]; await ana('POST', `alba/charlas/${id}/mensaje`, { texto: 'Viper mi día', voz: true }); assert.match(JSON.stringify(vistas.at(-1).messages), /mal reconocidas/);
+  await ana('POST', `alba/charlas/${await charla(ana)}/mensaje`, { texto: 'Prepare mi día' }); assert.doesNotMatch(JSON.stringify(vistas.at(-1).messages), /mal reconocidas/);
+});
 test('fallos del modelo: mensaje claro, turno sin guardar y límite de gasto', async () => {
   const id = await charla(ana); const x = await habla(ana, id, 'Hola', Object.assign([], { fin: 'refusal' })); assert.equal(x.c, 422); assert.equal((await ana('GET', `alba/charlas/${id}`)).d.vista.length, 0);
   const y = await habla(ana, id, 'Hola', Object.assign([...dice('a medias'), ...usa(['proponer_factura', { paciente: si, monto: 1 }])], { fin: 'max_tokens' })); assert.match(y.d.at(-1).d, /cortada/);

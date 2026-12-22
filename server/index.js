@@ -3,16 +3,19 @@ import { resolve } from 'node:path';
 import { abrirBase } from './base.js';
 import { crearApp } from './app.js';
 import { crearModelo } from './alba/modelo.js';
+import { crearOido } from './voz.js';
 
 const puerto = Number(process.env.PUERTO || process.env.PORT || 3000);
 const host = process.env.HOST || '127.0.0.1';
-const base = abrirBase(resolve(process.env.DATOS || 'datos'));
+const carpeta = resolve(process.env.DATOS || 'datos');
+const base = abrirBase(carpeta);
 const nuevo = !base.uno('SELECT 1 AS x FROM usuarios LIMIT 1');
 const codigoInstalacion = nuevo ? process.env.CODIGO_INSTALACION || randomBytes(4).toString('hex') : null;
 
 const ia = crearModelo();
 const servidor = crearApp(base, {
   ia,
+  oido: crearOido(carpeta),
   codigoInstalacion,
   cookieSegura: process.env.HTTPS === '1',
   detrasDeProxy: process.env.PROXY === '1',

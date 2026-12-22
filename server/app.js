@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { pipeline } from 'node:stream';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashContrasena, verificarContrasena, nuevoToken, huella, nuevoId } from './cifrado.js';
@@ -15,7 +16,7 @@ import { crearEvidencia } from './alba/evidencia.js';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MARCA = JSON.parse(readFileSync(join(RAIZ, 'marca.json'), 'utf8'));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const ESTATICOS = { '/': 'index.html', '/app.js': 'app.js', '/estilos.css': 'estilos.css', '/logo.png': 'logo.png', '/icono.png': 'icono.png', '/iconos.js': 'iconos.js', '/alba.js': 'alba.js', '/cuentas.js': 'cuentas.js', '/voz.js': 'voz.js', '/manos.svg': 'manos.svg', '/mona-sans.woff2': 'mona-sans.woff2' };
+const ESTATICOS = { '/': 'index.html', '/app.js': 'app.js', '/estilos.css': 'estilos.css', '/logo.png': 'logo.png', '/icono.png': 'icono.png', '/iconos.js': 'iconos.js', '/alba.js': 'alba.js', '/cuentas.js': 'cuentas.js', '/voz.js': 'voz.js', '/hola.js': 'hola.js', '/oido.js': 'oido.js', '/manos.svg': 'manos.svg', '/mona-sans.woff2': 'mona-sans.woff2' };
 const INACTIVIDAD = 20 * 60_000;
 const DURACION = 12 * 3600_000;
 const ESTADOS = ['programada', 'confirmada', 'asistio', 'no_asistio', 'cancelada'];
@@ -33,7 +34,7 @@ const contrasena = (v) => {
   return v;
 };
 
-export function crearApp(base, { codigoInstalacion = null, cookieSegura = false, detrasDeProxy = false, cerebro: opcionesCerebro, ia = { conectada: false }, evidencia = crearEvidencia() } = {}) {
+export function crearApp(base, { codigoInstalacion = null, cookieSegura = false, detrasDeProxy = false, cerebro: opcionesCerebro, ia = { conectada: false }, evidencia = crearEvidencia(), oido = null } = {}) {
   const { uno, todos, ejecutar, cifrar, descifrar, transaccion, docs } = base;
   const registrar = (usuario, accion, objeto = null) =>
     ejecutar('INSERT INTO auditoria (momento, usuario, accion, objeto) VALUES (?,?,?,?)', new Date().toISOString(), usuario, accion, objeto);
@@ -168,6 +169,8 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
   // ---------- rutas: [método, patrón, función, «pública» o «flujo»] ----------
   const rutas = [
     ...rutasModulos(ctx), ...rutasAlba(ctx, ia),
+    ['GET', '/api/voz', () => ({ posible: !!oido, lista: !!oido?.lista() })],
+    ['POST', '/api/voz', async () => { if (!oido) falla(503, 'Este servidor no tiene activado el motor de voz.'); await oido.preparar(); return { posible: true, lista: true }; }],
     ['GET', '/api/estado', ({ u }) => ({ marca: MARCA, instalar: sinUsuarios(), usuario: u && yo(u), ahora: ahoraLocal() }), true],
     ['POST', '/api/instalar', async ({ b, ip, res }) => {
       if (!sinUsuarios()) falla(409, 'El sistema ya está configurado.');
@@ -411,6 +414,12 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
     try {
       const url = new URL(req.url, 'http://local');
       if (!url.pathname.startsWith('/api/')) {
+        const v = req.method === 'GET' && oido?.archivos[url.pathname];
+        if (v && existsSync(v[0])) {
+          // El motor compila código (lo exige su WebAssembly), aislado en su propio hilo: sin acceso a la página y sin red externa.
+          res.writeHead(200, { 'Content-Type': v[1], 'Content-Length': statSync(v[0]).size, 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'" });
+          return pipeline(createReadStream(v[0]), res, () => {});
+        }
         const f = ESTATICOS[url.pathname];
         const ruta = f && join(RAIZ, 'public', f);
         if (req.method !== 'GET' || !f || !existsSync(ruta)) { res.writeHead(404); return res.end('No encontrado'); }

@@ -59,7 +59,7 @@ export function crearAlba(d) {
   const turno = (v) => (v.de === 'u' ? pregunta(v.texto, v.momento) : h`<article class="dice"><span class="quien">${ico('alba')}</span><div>${v.pasos?.length > 0 && h`<p class="consulto">Consultó: ${v.pasos.map((p) => PASO[p]).filter(Boolean).join(', ')}</p>`}<div class="prosa">${prosa(v.texto, charla?.fuentes)}</div>${v.corte && h`<p class="error">La respuesta quedó cortada por su largo.</p>`}${v.acciones.map(accion)}<div class="pie"><button class="t" data-a="oir" data-id="${v.id}" hidden>Escuchar</button><button class="t" data-a="copiar" data-id="${v.id}">Copiar</button>${psi() && h`<button class="t" data-a="corregir" data-id="${v.id}">Corregir</button>`}</div></div></article>`);
 
   // ---------- enviar ----------
-  async function enviar(texto) {
+  async function enviar(texto, deVoz = false) {
     if (viva || !texto.trim()) return; const sim = charla?.tipo === 'simulacion'; let c = charla;
     const f = $('#alba-f'); $('.error', f).textContent = '';
     if (!c) { c = await pedir('POST', 'alba/charlas', {}); charla = c; }
@@ -69,7 +69,7 @@ export function crearAlba(d) {
     document.body.classList.add('alba-piensa'); boton(true); v.scrollIntoView({ block: 'start', behavior: 'smooth' });
     try {
       let fin = null;
-      await flujo(`alba/charlas/${c.id}/mensaje`, { texto }, (e) => {
+      await flujo(`alba/charlas/${c.id}/mensaje`, { texto, ...(deVoz ? { voz: true } : {}) }, (e) => {
         if (viva !== mia) return;
         if (e.t === 'texto') { t += e.d; pon($(sim ? '.paciente-s p' : '.prosa', v.lastElementChild ?? v), sim ? t : prosa(t, charla.fuentes)); if (!sim) $('.consulto', v).textContent = pasos.join(', ') || ''; }
         if (e.t === 'paso') { if (pasos.at(-1) !== e.d) pasos.push(e.d); $('.consulto', v).textContent = e.d; }
@@ -151,6 +151,17 @@ export function crearAlba(d) {
     voz.empezar({ texto: (t) => { a.value = base + t; borrador = a.value; crecer(); }, estado: (on) => { oyendo = on; el.setAttribute('aria-pressed', on); el.classList.toggle('oye', on); }, error: (t) => avisar(t) });
   }
 
+  /** Petición hecha de viva voz desde cualquier pantalla. Devuelve la respuesta. */
+  async function preguntar(t) {
+    const enCaso = location.hash.startsWith('#paciente-') ? d.paciente() : null; const sigue = /^#alba(-[a-f0-9]{24})?$/.test(location.hash) && charla?.tipo === 'charla';
+    est = await pedir('GET', 'alba/estado'); let ir = 'alba';
+    if (sigue) ir = `alba-${charla.id}`; else if (est.lista && enCaso?.ia && !enCaso.archivado) ir = `alba-${(await pedir('POST', 'alba/charlas', { paciente: enCaso.id })).id}`;
+    if (location.hash !== `#${ir}`) history.pushState(null, '', `#${ir}`);
+    await navegar(); if (!$('#alba-f')) { avisar('Alba no está encendida'); return null; }
+    await enviar(t, true); return charla?.vista.at(-1)?.de === 'u' || borrador ? null : limpio(charla.vista.at(-1).texto);
+  }
+  const limpio = (t) => t.replace(/[*#]|\[\d+(?:\s*,\s*\d+)*\]/g, '');
+
   // ---------- ajustes ----------
   async function ajustes() {
     const e = await pedir('GET', 'alba/estado');
@@ -159,8 +170,8 @@ export function crearAlba(d) {
   }
 
   return {
-    verAlba, ajustes, prepararVoz, dialogoMemoria,
-    escribe: (t) => { borrador = t; crecer(); }, envia: enviar,
+    verAlba, ajustes, prepararVoz, dialogoMemoria, preguntar, ocupada: () => !!viva,
+    escribe: (t) => { borrador = t; crecer(); }, envia: (t) => enviar(t),
     async simula(b) { const r = await pedir('POST', 'alba/simulaciones', b); location.hash = `alba-${r.id}`; },
     acciones: {
       idea: (x) => enviar(x.q), 'alba-parar': (x, e) => { e.preventDefault(); viva?.ctl.abort(); }, dictar: (x, e, el) => dictar(el), analizar: (x, e, el) => analizar(el),
@@ -172,7 +183,7 @@ export function crearAlba(d) {
         try { const r = await pedir('POST', `alba/acciones/${x.id}`, { confirmar: !!x.si }); const a = todas.find((y) => y.id === x.id); if (a) Object.assign(a, r); s.outerHTML = String(accion(r)); } catch (z) { for (const b of s.querySelectorAll('button')) b.disabled = false; throw z; }
       },
       copiar: async (x) => { await navigator.clipboard.writeText(charla.vista.find((v) => v.id === x.id).texto); avisar('Copiado'); },
-      oir: (x, e, el) => { if (el.dataset.on) return voz.callar(); voz.hablar(charla.vista.find((v) => v.id === x.id).texto.replace(/[*#]|\[\d+\]/g, ''), (on) => { el.textContent = on ? 'Callar' : 'Escuchar'; if (on) el.dataset.on = 1; else delete el.dataset.on; }); },
+      oir: (x, e, el) => { if (el.dataset.on) return voz.callar(); voz.hablar(limpio(charla.vista.find((v) => v.id === x.id).texto), (on) => { el.textContent = on ? 'Callar' : 'Escuchar'; if (on) el.dataset.on = 1; else delete el.dataset.on; }); },
       corregir: () => dialogoMemoria('Corregir a Alba', { tipo: 'correccion', paciente: charla.paciente ? { id: charla.paciente, nombre: charla.nombre } : null }),
       'charla-borrar': (x) => abrir('Borrar conversación', h`<p>Se borra para siempre. Lo que haya confirmado (citas, notas, facturas) no cambia.</p>`, async () => { await pedir('POST', `alba/charlas/${x.id}/borrar`); cerrar(); if (charla?.id === x.id) location.hash = 'alba'; else navegar(); }, 'Borrar'),
       'fuente-guardar': async (x) => { const f = charla.fuentes.find((y) => y.n === +x.n); await pedir('POST', 'alba/memoria', { tipo: 'investigacion', texto: `${f.titulo} (${[f.tipo, f.revista, f.anio].filter(Boolean).join(', ')})`, url: f.url }); avisar('Guardada en la memoria de Alba'); },

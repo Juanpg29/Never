@@ -130,14 +130,31 @@ const rutasM = [...rutasModulos(ctxM), ...rutasAlba(ctxM, iaDemo)].map(([m, patr
 function ruta2(m, ruta, q) { for (const r of rutasM) { const x = r.m === m && r.re.exec(`/api/${ruta}`); if (x) return { ...r, id: x.groups?.id, url: new URL(`http://demo/?${q ?? ''}`) }; } return null; }
 const flujo = async (ruta, cuerpo, alEvento, senal) => { const r = ruta2('POST', ruta); await r.fn({ u: usuario, b: structuredClone(cuerpo), id: r.id, emitir: (x) => alEvento(structuredClone(x)), senal }); };
 // Lo que ofrece el navegador llega cuando llega; la página funciona sin ello.
-for (const k of Object.keys(NAV)) window.claude?.use(k).then((x) => { NAV[k] = x; if (k === 'sample' && x) { iaDemo.conectada = true; if (location.hash.startsWith('#alba')) window.dispatchEvent(new Event('hashchange')); } }).catch(() => {});
+for (const k of Object.keys(NAV)) window.claude?.use(k).then((x) => { NAV[k] = x; if (x && k === 'dictation') window.dispatchEvent(new Event('voz-lista')); if (k === 'sample' && x) { iaDemo.conectada = true; if (location.hash.startsWith('#alba')) window.dispatchEvent(new Event('hashchange')); } }).catch(() => {});
 function crearVoz() {
-  let fijo = ''; let en = null; let puesto = false;
-  const poner = () => { if (puesto) return; puesto = true; const d = NAV.dictation; d.onPartial(({ text }) => en?.texto(fijo + text)); d.onFinal(({ text }) => { fijo += `${text.trim()} `; en?.texto(fijo); }); d.onState(({ state }) => en?.estado(state === 'listening')); };
+  // Aquí el dictado es el de Claude. En la aplicación instalada, el reconocimiento ocurre dentro del equipo.
+  let fijo = ''; let parcial = ''; let en = null; let quien = null; let despierta = false; let sordo = false; let salta = false; let puesto = false; let ultimo = '';
+  const nuevo = () => { salta = !!parcial; fijo = parcial = ''; despierta = false; };
+  function oir() {
+    const t = `${fijo}${parcial}`; if (en) return en.texto(t); if (!quien || sordo) return;
+    const x = trasLlamada(t); if (x === null) { if (fijo.length > 400) fijo = fijo.slice(-100); return; }
+    if (!despierta) { despierta = true; quien.despierta(); } if (despierta) quien.texto(x);
+  }
+  const poner = () => {
+    if (puesto) return; puesto = true; const d = NAV.dictation;
+    d.onPartial(({ text }) => { if (salta) return; parcial = text; oir(); }); d.onFinal(({ text }) => { parcial = ''; if (salta) { salta = false; return; } fijo += `${text.trim()} `; oir(); });
+    d.onState(({ state, reason }) => { ultimo = state; if (state === 'listening') { en?.estado(true); quien?.listo(); } if (state === 'idle') { en?.estado(false); en = null; const q = quien; quien = null; q?.fin(reason === 'stopped' || reason === 'viewer_stopped' ? 'Micrófono apagado' : 'La escucha se detuvo. Vuelva a encenderla cuando quiera.', true); } });
+  };
+  const abrir = (mal) => { nuevo(); salta = false; const p = NAV.dictation.start({ language: 'es' }); poner(); p.catch((e) => mal(e?.code === 'not_granted' ? 'Sin permiso para usar el micrófono.' : 'El dictado no está disponible ahora.')); };
+  const parar = () => NAV.dictation?.stop().catch(() => {});
   return {
+    manual: true, aviso: 'En esta demostración, su voz la convierte en texto el servicio de dictado de Claude. En la aplicación instalada, el audio no sale del equipo.', tono() {},
+    despertable: async () => !!NAV.dictation,
+    async vigilar(x) { quien = x; if (ultimo === 'listening') return x.listo(); abrir((m) => { if (quien === x) { quien = null; x.fin(m, true); } }); },
+    dormir: nuevo, cesar() { quien = null; nuevo(); if (!en) parar(); }, pausar(si) { sordo = si; if (!si) nuevo(); },
     disponible: async () => ({ oye: !!NAV.dictation, habla: !!NAV.tts }),
-    empezar(x) { en = x; fijo = ''; const p = NAV.dictation.start(); poner(); p.catch((e) => { x.estado(false); x.error(e?.code === 'not_granted' ? 'Sin permiso para usar el micrófono.' : 'El dictado no está disponible ahora.'); }); },
-    parar: () => NAV.dictation?.stop().catch(() => {}),
+    empezar(x) { en = x; if (quien) { nuevo(); return x.estado(true); } abrir((m) => { en = null; x.estado(false); x.error(m); }); },
+    parar() { if (quien && en) { const x = en; en = null; nuevo(); return x.estado(false); } parar(); },
     async hablar(t, estado) { estado(true); try { await NAV.tts.speak(t.match(/[\s\S]{1,1900}(?:\s|$)/g).map((x) => ({ text: x }))); } catch { /* detenida */ } estado(false); },
     callar: () => NAV.tts?.stop(),
   };

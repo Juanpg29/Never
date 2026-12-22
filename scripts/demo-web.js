@@ -44,7 +44,7 @@ const css = leer('public/estilos.css').replace('/mona-sans.woff2', `data:font/wo
 
 const js = [modulo('public/iconos.js'), modulo('server/aprende/texto.js'), modulo('server/aprende/guia.js'), modulo('server/aprende/motor.js'), modulo('scripts/casos.js'),
   `const { Fallo, falla, rutasModulos, rutasAlba } = (() => {\n${['server/validar.js', 'server/modulos.js', 'server/alba/textos.js', 'server/alba/herramientas.js', 'server/alba/nucleo.js'].map(modulo).join('\n')}\nreturn { Fallo, falla, rutasModulos, rutasAlba };\n})();`,
-  modulo('public/cuentas.js'), modulo('public/alba.js'),
+  modulo('public/cuentas.js'), modulo('public/alba.js'), modulo('public/hola.js'),
   `const MARCA = ${leer('marca.json')};`, leer('scripts/web/servidor.js').replace('/*FUENTES*/null', () => JSON.stringify(fuentes)),
   `{\n${app}\n}`].join('\n').replace(/<\/script/gi, '<\\/script');
 writeFileSync('demo-web.html', `<!DOCTYPE html>
