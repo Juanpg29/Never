@@ -4,6 +4,7 @@ import time
 
 import httpx2
 import pytest
+import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
 from atlas import config, db, security
@@ -123,6 +124,17 @@ def test_keys_never_leak(c):
     c.put("/api/keys/FRED_API_KEY", json={"value": "CLAVESECRETA99"})
     for p in ("integrations", "status", "audit", "prefs"):
         assert "CLAVESECRETA99" not in c.get("/api/" + p).text
+
+
+def test_public_setup_code(c, monkeypatch):
+    monkeypatch.setattr(config, "SETUP_CODE", "mi-código-propio")
+    monkeypatch.setattr(config, "IP_HEADER", "x-forwarded-for")
+    db.run(db.users.delete())
+    h, u = {"X-Atlas": "1", "X-Forwarded-For": "203.0.113.9, 10.0.0.1"}, {"email": "b@example.com", "password": "una-clave-larga-2", "name": "B"}
+    assert c.get("/api/session", headers=h).json()["needs_code"]
+    assert c.post("/api/setup", json={**u, "code": "otro"}, headers=h).status_code == 403
+    assert c.post("/api/setup", json={**u, "code": "mi-código-propio"}, headers=h).status_code == 200
+    assert db.one(sa.select(db.sessions).order_by(db.sessions.c.created_at.desc()))["ip"] == "203.0.113.9"
 
 
 def test_backup(c):

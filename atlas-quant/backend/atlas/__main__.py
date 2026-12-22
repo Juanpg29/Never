@@ -27,4 +27,4 @@ if __name__ == "__main__":
         logging.getLogger(n).setLevel(logging.WARNING)  # sus líneas incluyen la URL completa
     if os.environ.get("ATLAS_OPEN") == "1":
         threading.Thread(target=_open_browser, args=(int(os.environ.get("ATLAS_PORT", "8000")),), daemon=True).start()
-    uvicorn.run("atlas.api.app:app", host=os.environ.get("ATLAS_HOST", "127.0.0.1"), port=int(os.environ.get("ATLAS_PORT", "8000")), proxy_headers=False, access_log=False)
+    uvicorn.run("atlas.api.app:app", host=os.environ.get("ATLAS_HOST", "127.0.0.1"), port=int(os.environ.get("ATLAS_PORT") or os.environ.get("PORT") or "8000"), proxy_headers=False, access_log=False)

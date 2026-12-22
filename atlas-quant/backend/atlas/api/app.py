@@ -40,7 +40,7 @@ async def lifespan(_: FastAPI):
     db.engine()
     jobs.recover()
     if not db.one(sa.select(db.users.c.id).limit(1)):
-        log.warning("Primer uso. Código de configuración (solo se pide desde otro equipo): %s", setup_code())
+        log.warning("Primer uso. Código de configuración (solo se pide desde otro equipo): %s", "el de ATLAS_SETUP_CODE" if len(config.SETUP_CODE) >= 8 else setup_code())
     scheduler.start()
     yield
     scheduler.stop()
@@ -58,11 +58,16 @@ CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; 
 SANDBOX_CSP = "sandbox allow-scripts; default-src 'none'; script-src {o} https://cdn.jsdelivr.net blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src blob:; connect-src {o}/pyodide/ https://cdn.jsdelivr.net; frame-ancestors 'self'"
 
 
+def _ip(req: Request) -> str:
+    h = req.headers.get(config.IP_HEADER, "") if config.IP_HEADER else ""
+    return h.split(",")[0].strip()[:45] or (req.client.host if req.client else "?")
+
+
 @app.middleware("http")
 async def guard(req: Request, call_next):
     p = req.url.path
     if p.startswith("/api/"):
-        ip = req.client.host if req.client else "?"
+        ip = _ip(req)
         if not security.limiter.allow(f"ip:{ip}", 900, 60):
             return J({"detail": "Demasiadas solicitudes. Espere un minuto."}, 429)
         if int(req.headers.get("content-length") or 0) > 60_000_000:
@@ -135,6 +140,8 @@ OW = Annotated[dict, Depends(role("owner"))]
 
 
 def setup_code() -> str:
+    if len(config.SETUP_CODE) >= 8:
+        return config.SETUP_CODE
     f = config.DATA_DIR / "setup.code"
     if not f.exists():
         fd = os.open(f, os.O_WRONLY | os.O_CREAT, 0o600)
@@ -148,7 +155,7 @@ def _local(req: Request) -> bool:
 
 
 def _login(req: Request, res: Response, uid: str) -> None:
-    t = security.create_session(uid, req.client.host if req.client else "", req.headers.get("user-agent", ""))
+    t = security.create_session(uid, _ip(req), req.headers.get("user-agent", ""))
     res.set_cookie(COOKIE, t, max_age=config.SESSION_HOURS * 3600, httponly=True, samesite="strict", secure=config.HTTPS_ONLY, path="/")
 
 
@@ -185,8 +192,8 @@ def setup(b: NewUser, req: Request, res: Response):
         raise HTTPException(429, "Demasiados intentos.")
     if db.one(sa.select(db.users.c.id).limit(1)):
         raise HTTPException(409, "La plataforma ya está configurada.")
-    if not _local(req) and not hmac.compare_digest(b.code.strip(), setup_code()):
-        raise HTTPException(403, "El código de configuración no es correcto. Está en el registro del servidor.")
+    if not _local(req) and not hmac.compare_digest(b.code.strip().encode(), setup_code().encode()):
+        raise HTTPException(403, "El código de configuración no es correcto. Es el que eligió al publicar la app; si no eligió ninguno, está en el registro del servidor.")
     uid = _add_user(b, "owner")
     (config.DATA_DIR / "setup.code").unlink(missing_ok=True)
     security.audit("setup", {}, uid)
@@ -196,7 +203,7 @@ def setup(b: NewUser, req: Request, res: Response):
 
 @app.post("/api/login")
 def login(b: Cred, req: Request, res: Response):
-    ip, em = req.client.host if req.client else "?", b.email.strip().lower()
+    ip, em = _ip(req), b.email.strip().lower()
     if not security.limiter.allow(f"login:{ip}", 20, 900) or not security.limiter.allow(f"login:{em}", 8, 900):
         raise HTTPException(429, "Demasiados intentos. Espere 15 minutos.")
     u = db.one(sa.select(db.users).where(db.users.c.email == em, db.users.c.active.is_(True)))
