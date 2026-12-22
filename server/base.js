@@ -61,6 +61,12 @@ CREATE TABLE IF NOT EXISTS lecturas (
   momento TEXT NOT NULL, bien INTEGER NOT NULL, errores INTEGER NOT NULL,
   nuevos INTEGER NOT NULL, propuestas INTEGER NOT NULL, error TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS documentos (
+  id TEXT PRIMARY KEY, clase TEXT NOT NULL, paciente TEXT REFERENCES pacientes(id),
+  psicologo TEXT REFERENCES usuarios(id), contenido BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS doc_psicologo ON documentos(clase, psicologo);
+CREATE INDEX IF NOT EXISTS doc_paciente ON documentos(paciente, clase);
 CREATE TABLE IF NOT EXISTS auditoria (
   n INTEGER PRIMARY KEY AUTOINCREMENT, momento TEXT NOT NULL,
   usuario TEXT, accion TEXT NOT NULL, objeto TEXT
@@ -77,20 +83,36 @@ export function abrirBase(dir) {
   const cifrador = crearCifrador(cargarClave(dir, { hayDatos: existsSync(ruta) }));
   const db = new DatabaseSync(ruta);
   db.exec(ESQUEMA);
+  // Permiso aparte para que Alba (un servicio externo) lea el expediente. Apagado en todos los existentes.
+  if (!db.prepare('PRAGMA table_info(pacientes)').all().some((c) => c.name === 'ia')) db.exec('ALTER TABLE pacientes ADD COLUMN ia INTEGER NOT NULL DEFAULT 0');
   const cache = new Map();
   const q = (sql) => {
     if (!cache.has(sql)) cache.set(sql, db.prepare(sql));
     return cache.get(sql);
+  };
+  let nivel = 0;
+  // Se puede anidar: por dentro usa puntos de retorno.
+  function transaccion(fn) {
+    const n = nivel; db.exec(n ? `SAVEPOINT n${n}` : 'BEGIN IMMEDIATE'); nivel++;
+    try { const r = fn(); db.exec(n ? `RELEASE n${n}` : 'COMMIT'); return r; } catch (e) { db.exec(n ? `ROLLBACK TO n${n}; RELEASE n${n}` : 'ROLLBACK'); throw e; } finally { nivel = n; }
+  }
+  // Seguimiento, cuentas y Alba guardan documentos cifrados enteros; fuera del cifrado solo queda a quién pertenecen.
+  const abrirDoc = (f) => f && cifrador.descifrar(f.contenido, `doc:${f.clase}:${f.id}`);
+  const docs = {
+    uno: (id) => abrirDoc(q('SELECT * FROM documentos WHERE id = ?').get(id)),
+    lista(clase, { paciente, psicologo } = {}) {
+      const p = [clase, ...(paciente ? [paciente] : []), ...(psicologo ? [psicologo] : [])];
+      return q(`SELECT * FROM documentos WHERE clase = ?${paciente ? ' AND paciente = ?' : ''}${psicologo ? ' AND psicologo = ?' : ''} ORDER BY rowid`).all(...p).map(abrirDoc);
+    },
+    poner: (d) => q('INSERT INTO documentos VALUES (?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET contenido = excluded.contenido').run(d.id, d.clase, d.paciente ?? null, d.psicologo ?? null, cifrador.cifrar(d, `doc:${d.clase}:${d.id}`)),
+    quitar: (id) => q('DELETE FROM documentos WHERE id = ?').run(id),
   };
   return {
     ...cifrador,
     uno: (sql, ...p) => q(sql).get(...p),
     todos: (sql, ...p) => q(sql).all(...p),
     ejecutar: (sql, ...p) => q(sql).run(...p),
-    transaccion(fn) {
-      db.exec('BEGIN IMMEDIATE');
-      try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
-    },
+    transaccion, docs,
     cerrar: () => db.close(),
   };
 }

@@ -7,42 +7,22 @@ import { entrenar, sugerir, analizarRiesgos, evaluar, MIN_CASOS } from './aprend
 import { crearCerebro } from './aprende/cerebro.js';
 import { raicesFrase } from './aprende/texto.js';
 import { GUIA } from './aprende/guia.js';
+import { Fallo, falla, texto, fecha, momento, sumarMin as sumar } from './validar.js';
+import { rutasModulos } from './modulos.js';
+import { rutasAlba } from './alba/nucleo.js';
+import { crearEvidencia } from './alba/evidencia.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MARCA = JSON.parse(readFileSync(join(RAIZ, 'marca.json'), 'utf8'));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const ESTATICOS = { '/': 'index.html', '/app.js': 'app.js', '/estilos.css': 'estilos.css', '/logo.png': 'logo.png', '/icono.png': 'icono.png', '/iconos.js': 'iconos.js', '/manos.svg': 'manos.svg', '/mona-sans.woff2': 'mona-sans.woff2' };
+const ESTATICOS = { '/': 'index.html', '/app.js': 'app.js', '/estilos.css': 'estilos.css', '/logo.png': 'logo.png', '/icono.png': 'icono.png', '/iconos.js': 'iconos.js', '/alba.js': 'alba.js', '/cuentas.js': 'cuentas.js', '/voz.js': 'voz.js', '/manos.svg': 'manos.svg', '/mona-sans.woff2': 'mona-sans.woff2' };
 const INACTIVIDAD = 20 * 60_000;
 const DURACION = 12 * 3600_000;
 const ESTADOS = ['programada', 'confirmada', 'asistio', 'no_asistio', 'cancelada'];
 
-class Fallo extends Error { constructor(codigo, mensaje) { super(mensaje); this.codigo = codigo; } }
-const falla = (codigo, mensaje) => { throw new Fallo(codigo, mensaje); };
-
 // Las citas se guardan en hora local de Puerto Rico (sin cambio de horario).
 export const ahoraLocal = () => new Date().toLocaleString('sv-SE', { timeZone: 'America/Puerto_Rico' }).replace(' ', 'T').slice(0, 16);
 
-function texto(v, nombre, { max = 200, obligatorio = false } = {}) {
-  if (v === undefined || v === null) v = '';
-  if (typeof v !== 'string') falla(400, `${nombre}: valor no válido.`);
-  const t = v.trim();
-  if (obligatorio && !t) falla(400, `${nombre} es obligatorio.`);
-  if (t.length > max) falla(400, `${nombre} es demasiado largo.`);
-  return t;
-}
-function fecha(v, nombre) {
-  const t = texto(v, nombre, { obligatorio: true });
-  const d = new Date(`${t}T00:00:00Z`);
-  if (!/^\d{4}-\d\d-\d\d$/.test(t) || Number.isNaN(+d) || d.toISOString().slice(0, 10) !== t) falla(400, `${nombre} no es válida.`);
-  return t;
-}
-function momento(v) {
-  const t = texto(v, 'Fecha y hora', { obligatorio: true });
-  if (!/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(t)) falla(400, 'Fecha y hora no válidas.');
-  fecha(t.slice(0, 10), 'Fecha');
-  return t;
-}
-const sumar = (local, min) => new Date(Date.parse(`${local}:00Z`) + min * 60_000).toISOString().slice(0, 16);
 const correo = (v) => {
   const c = texto(v, 'Correo', { obligatorio: true }).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) falla(400, 'Correo no válido.');
@@ -53,8 +33,8 @@ const contrasena = (v) => {
   return v;
 };
 
-export function crearApp(base, { codigoInstalacion = null, cookieSegura = false, detrasDeProxy = false, cerebro: opcionesCerebro } = {}) {
-  const { uno, todos, ejecutar, cifrar, descifrar, transaccion } = base;
+export function crearApp(base, { codigoInstalacion = null, cookieSegura = false, detrasDeProxy = false, cerebro: opcionesCerebro, ia = { conectada: false }, evidencia = crearEvidencia() } = {}) {
+  const { uno, todos, ejecutar, cifrar, descifrar, transaccion, docs } = base;
   const registrar = (usuario, accion, objeto = null) =>
     ejecutar('INSERT INTO auditoria (momento, usuario, accion, objeto) VALUES (?,?,?,?)', new Date().toISOString(), usuario, accion, objeto);
 
@@ -156,8 +136,38 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
   }
   const HASH_FALSO = hashContrasena(nuevoToken());
 
-  // ---------- rutas: [método, patrón, función, pública] ----------
+  // ---------- lo que comparten los módulos y Alba ----------
+  const notasDe = (id) => todos('SELECT id, fecha, contenido FROM notas WHERE paciente = ? ORDER BY fecha DESC, creado DESC', id).map((n) => ({ fecha: n.fecha, texto: descifrar(n.contenido, `nota:${n.id}`) }));
+  const citasDe = (u, a, z) => todos(`SELECT * FROM citas WHERE inicio >= ? AND inicio < ?${u.rol === 'psicologo' ? ' AND psicologo = ?' : ''} ORDER BY inicio`, a, z, ...(u.rol === 'psicologo' ? [u.id] : []));
+  const psicologos = () => todos("SELECT id, nombre FROM usuarios WHERE rol = 'psicologo' AND activo = 1 ORDER BY nombre");
+  const ctx = {
+    docs, registrar, transaccion, nuevoId, evidencia, psicologos, marca: MARCA, ahora: ahoraLocal,
+    paciente: (u, id) => { const p = paciente(u, id); return { id: p.id, psicologo: p.psicologo, ia: !!p.ia }; },
+    nombre: (id) => descifrar(uno('SELECT contacto FROM pacientes WHERE id = ?', id).contacto, `contacto:${id}`).nombre,
+    pacientes: (u) => (u.rol === 'psicologo' ? todos('SELECT * FROM pacientes WHERE psicologo = ?', u.id) : todos('SELECT * FROM pacientes')).map((p) => ({ id: p.id, archivado: !!p.archivado, nombre: ctx.nombre(p.id), notas: uno('SELECT COUNT(*) AS n FROM notas WHERE paciente = ?', p.id).n })),
+    citas: (u, a, z) => citasDe(u, a, z).map((c) => ({ ...c, nombre: ctx.nombre(c.paciente) })),
+    cita: (u, id) => { const c = uno('SELECT * FROM citas WHERE id = ?', id) ?? falla(404, 'Cita no encontrada.'); paciente(u, c.paciente); return verCita(c); },
+    riesgos: (id) => (uno('SELECT consiente FROM pacientes WHERE id = ?', id).consiente ? analizarRiesgos(notasDe(id).reverse()) : []),
+    expediente(id) {
+      const p = uno('SELECT * FROM pacientes WHERE id = ?', id); const c = descifrar(p.contacto, `contacto:${id}`);
+      return {
+        nombre: c.nombre, edad: c.nacimiento ? Math.floor((Date.now() - Date.parse(c.nacimiento)) / 31557600000) : null, ...descifrar(p.clinico, `clinico:${id}`), notas: notasDe(id), citas: todos('SELECT inicio, estado FROM citas WHERE paciente = ? ORDER BY inicio', id),
+        diagnosticos: todos("SELECT * FROM diagnosticos WHERE paciente = ? AND estado <> 'retirado' ORDER BY creado", id).map((d) => ({ estado: d.estado, creado: d.creado, ...descifrar(d.contenido, `dx:${d.id}`) })),
+      };
+    },
+    /** Usa una ruta de la aplicación en nombre de `u`, con sus permisos. */
+    llamar(u, metodo, ruta, b = {}) {
+      const url = new URL(`/api/${ruta}`, 'http://local');
+      for (const r of rutas) { const m = r.metodo === metodo && !r.publica && r.re.exec(url.pathname); if (m) return r.fn({ u, b, url, id: m.groups?.id }); }
+      return falla(404, 'No encontrado.');
+    },
+    /** Hace todos los pasos y los deshace: así una propuesta inválida se descubre antes de mostrarla. */
+    ensayar(u, pasos) { const alto = new Error('ensayo'); try { transaccion(() => { for (const p of pasos) ctx.llamar(u, ...p); throw alto; }); } catch (e) { if (e !== alto) throw e; } finally { olvidarModelo(); } },
+  };
+
+  // ---------- rutas: [método, patrón, función, «pública» o «flujo»] ----------
   const rutas = [
+    ...rutasModulos(ctx), ...rutasAlba(ctx, ia),
     ['GET', '/api/estado', ({ u }) => ({ marca: MARCA, instalar: sinUsuarios(), usuario: u && yo(u), ahora: ahoraLocal() }), true],
     ['POST', '/api/instalar', async ({ b, ip, res }) => {
       if (!sinUsuarios()) falla(409, 'El sistema ya está configurado.');
@@ -189,19 +199,20 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
       return {};
     }],
 
-    ['GET', '/api/psicologos', () => todos("SELECT id, nombre FROM usuarios WHERE rol = 'psicologo' AND activo = 1 ORDER BY nombre")],
+    ['GET', '/api/psicologos', psicologos],
     ['GET', '/api/pacientes', ({ u }) => {
       const f = u.rol === 'psicologo' ? todos('SELECT * FROM pacientes WHERE psicologo = ?', u.id) : todos('SELECT * FROM pacientes');
       registrar(u.id, 'ver lista de pacientes');
       const t = ahoraLocal();
-      return f.map((p) => ({ ...verPaciente(p), proxima: uno("SELECT MIN(inicio) AS i FROM citas WHERE paciente = ? AND inicio >= ? AND estado IN ('programada','confirmada')", p.id, t).i }))
+      return f.map((p) => ({ ...verPaciente(p), ...(u.rol === 'psicologo' ? { ia: !!p.ia } : {}), proxima: uno("SELECT MIN(inicio) AS i FROM citas WHERE paciente = ? AND inicio >= ? AND estado IN ('programada','confirmada')", p.id, t).i }))
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     }],
     ['POST', '/api/pacientes', ({ u, b }) => {
       const id = nuevoId(); const psi = u.rol === 'psicologo' ? u.id : psicologoValido(b.psicologo);
       const contacto = cifrar(datosContacto(b), `contacto:${id}`);
       const clinico = cifrar(datosClinicos(u.rol === 'psicologo' ? b : {}), `clinico:${id}`);
-      ejecutar('INSERT INTO pacientes (id, psicologo, contacto, clinico, consiente, creado) VALUES (?,?,?,?,?,?)', id, psi, contacto, clinico, u.rol === 'psicologo' && b.consiente === true ? 1 : 0, new Date().toISOString());
+      ejecutar('INSERT INTO pacientes (id, psicologo, contacto, clinico, consiente, ia, creado) VALUES (?,?,?,?,?,?,?)', id, psi, contacto, clinico, u.rol === 'psicologo' && b.consiente === true ? 1 : 0, u.rol === 'psicologo' && b.ia === true ? 1 : 0, new Date().toISOString());
+      if (u.rol === 'psicologo' && b.ia === true) registrar(u.id, 'consentimiento de Alba: sí', id);
       registrar(u.id, 'crear paciente', id);
       return { id };
     }],
@@ -211,7 +222,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
       const r = verPaciente(p);
       r.citas = todos('SELECT * FROM citas WHERE paciente = ? ORDER BY inicio DESC', id);
       if (u.rol !== 'psicologo') return r;
-      Object.assign(r, descifrar(p.clinico, `clinico:${id}`), { consiente: !!p.consiente });
+      Object.assign(r, descifrar(p.clinico, `clinico:${id}`), { consiente: !!p.consiente, ia: !!p.ia });
       r.notas = todos('SELECT n.id, n.fecha, n.contenido, n.creado, n.editado, u.nombre AS autor FROM notas n JOIN usuarios u ON u.id = n.autor WHERE paciente = ? ORDER BY fecha DESC, n.creado DESC', id)
         .map((n) => ({ ...n, contenido: descifrar(n.contenido, `nota:${n.id}`) }));
       r.diagnosticos = todos('SELECT * FROM diagnosticos WHERE paciente = ? ORDER BY creado DESC', id)
@@ -222,7 +233,8 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
       const p = paciente(u, id);
       ejecutar('UPDATE pacientes SET contacto = ?, archivado = ? WHERE id = ?', cifrar(datosContacto(b), `contacto:${id}`), b.archivado === true ? 1 : 0, id);
       if (u.rol === 'psicologo') {
-        ejecutar('UPDATE pacientes SET clinico = ?, consiente = ? WHERE id = ?', cifrar(datosClinicos(b), `clinico:${id}`), b.consiente === true ? 1 : 0, id);
+        ejecutar('UPDATE pacientes SET clinico = ?, consiente = ?, ia = ? WHERE id = ?', cifrar(datosClinicos(b), `clinico:${id}`), b.consiente === true ? 1 : 0, b.ia === true ? 1 : 0, id);
+        if (!!p.ia !== (b.ia === true)) registrar(u.id, `consentimiento de Alba: ${b.ia ? 'sí' : 'no'}`, id);
         if (!!p.consiente !== (b.consiente === true)) { olvidarModelo(); registrar(u.id, b.consiente ? 'consentimiento de análisis: sí' : 'consentimiento de análisis: no', id); }
       }
       registrar(u.id, 'editar paciente', id);
@@ -322,10 +334,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
 
     ['GET', '/api/citas', ({ u, url }) => {
       const a = fecha(url.searchParams.get('desde'), 'Desde'); const z = fecha(url.searchParams.get('hasta'), 'Hasta');
-      const filas = u.rol === 'psicologo'
-        ? todos('SELECT * FROM citas WHERE inicio >= ? AND inicio < ? AND psicologo = ? ORDER BY inicio', a, z, u.id)
-        : todos('SELECT * FROM citas WHERE inicio >= ? AND inicio < ? ORDER BY inicio', a, z);
-      return filas.map(verCita);
+      return citasDe(u, a, z).map(verCita);
     }],
     ['POST', '/api/citas', ({ u, b }) => {
       const p = paciente(u, texto(b.paciente, 'Paciente', { obligatorio: true }));
@@ -369,7 +378,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
       return {};
     }],
     ['GET', '/api/auditoria', ({ u }) => { esAdmin(u); return todos('SELECT a.momento, a.accion, a.objeto, u.nombre FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario ORDER BY n DESC LIMIT 200'); }],
-  ].map(([metodo, patron, fn, publica]) => ({ metodo, fn, publica, re: new RegExp(`^${patron.replace(':id', '(?<id>[a-f0-9]{24})')}$`) }));
+  ].map(([metodo, patron, fn, extra]) => ({ metodo, fn, publica: extra === true, flujo: extra === 'flujo', re: new RegExp(`^${patron.replace(':id', '(?<id>[a-f0-9]{24})')}$`) }));
 
   async function cuerpo(req) {
     // Exigir JSON impide que un formulario de otro sitio actúe con la sesión abierta.
@@ -378,6 +387,17 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
     for await (const p of req) { n += p.length; if (n > 300_000) falla(413, 'Contenido demasiado grande.'); partes.push(p); }
     let b; try { b = JSON.parse(Buffer.concat(partes).toString('utf8') || '{}'); } catch { falla(400, 'JSON no válido.'); }
     return b && typeof b === 'object' && !Array.isArray(b) ? b : falla(400, 'JSON no válido.');
+  }
+
+  /** Respuesta por líneas JSON, para ver a Alba escribir. Si la persona se va o detiene, se corta la consulta. */
+  async function enFlujo(r, d, res, enviar) {
+    const c = new AbortController(); res.on('close', () => c.abort());
+    const emitir = (x) => { if (res.destroyed) return; if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' }); res.write(`${JSON.stringify(x)}\n`); };
+    try { await r.fn({ ...d, emitir, senal: c.signal }); res.end(); } catch (e) {
+      if (!(e instanceof Fallo)) console.error('Error interno:', e.stack);
+      if (res.destroyed) return; const error = e instanceof Fallo ? e.message : 'Error interno. Intente de nuevo.';
+      if (!res.headersSent) return enviar(e.codigo ?? 500, { error }); emitir({ t: 'error', d: error }); res.end();
+    }
   }
 
   const servidor = createServer(async (req, res) => {
@@ -405,6 +425,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
         const b = req.method === 'GET' ? {} : await cuerpo(req);
         // Solo se confía en X-Forwarded-For (último valor) si hay un proxy propio delante.
         const ip = (detrasDeProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
+        if (r.flujo) return await enFlujo(r, { u, b, id: m.groups?.id }, res, enviar);
         return enviar(200, await r.fn({ u, b, url, res, ip, id: m.groups?.id }));
       }
       falla(404, 'No encontrado.');

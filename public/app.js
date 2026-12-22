@@ -1,4 +1,7 @@
 import { ICONOS } from './iconos.js';
+import { crearCuentas } from './cuentas.js';
+import { crearAlba } from './alba.js';
+import { crearVoz } from './voz.js';
 
 // ---------- utilidades ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -24,6 +27,20 @@ async function pedir(metodo, ruta, cuerpo) {
   if (r.status === 401 && yo && ruta !== 'entrar') { await bloquear(); return pedir(metodo, ruta, cuerpo); }
   if (!r.ok) throw new Error(d.error);
   return d;
+}
+
+/** Respuesta por líneas: cada evento llega en cuanto Alba lo produce. */
+async function flujo(ruta, cuerpo, alEvento, senal) {
+  let r; try { r = await fetch(`/api/${ruta}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: senal }); } catch { throw new Error('Sin conexión con el servidor. Lo que escribió sigue en pantalla.'); }
+  if (r.status === 401) { await bloquear(); return flujo(ruta, cuerpo, alEvento, senal); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Respuesta no válida.');
+  const l = r.body.pipeThrough(new TextDecoderStream()).getReader(); let resto = ''; let fin = false;
+  for (;;) {
+    const { done, value } = await l.read(); resto += value ?? ''; const p = resto.split('\n'); resto = p.pop(); actividad = Date.now();
+    for (const x of p) if (x) { const e = JSON.parse(x); if (e.t === 'error') throw new Error(e.d); if (e.t === 'fin') fin = true; alEvento(e); }
+    if (done) break;
+  }
+  if (!fin) throw new Error('Se cortó la conexión con Alba.');
 }
 
 // ---------- fechas (hora de Puerto Rico, como cadenas locales) ----------
@@ -94,8 +111,8 @@ setInterval(async () => {
 }, 15_000);
 
 // ---------- marco ----------
-const VISTAS = { agenda: verAgenda, pacientes: verPacientes, paciente: verPaciente, aprendizaje: verAprendizaje, ajustes: verAjustes };
-const NOMBRES = { agenda: 'Agenda', pacientes: 'Pacientes', aprendizaje: 'Aprendizaje', ajustes: 'Ajustes' };
+const VISTAS = { agenda: verAgenda, pacientes: verPacientes, paciente: verPaciente, alba: (id, c) => alba.verAlba(id, c), cuentas: () => cuentas.verCuentas(), aprendizaje: verAprendizaje, ajustes: verAjustes };
+const NOMBRES = { agenda: 'Agenda', pacientes: 'Pacientes', alba: 'Alba', cuentas: 'Cuentas', aprendizaje: 'Aprendizaje', ajustes: 'Ajustes' };
 // Notas sin guardar por paciente: se conservan al cambiar de pantalla.
 let borradores = {};
 const hayBorrador = () => Object.values(borradores).some((b) => b.texto.trim());
@@ -112,7 +129,7 @@ let turno = 0; let rutaVista = null;
 async function navegar() {
   if (!yo) return;
   if (!$('#main')) { armarMarco(); rutaVista = null; }
-  const ruta = location.hash.slice(1) || 'agenda'; const [v, id] = ruta.split('-');
+  const ruta = location.hash.slice(1) || 'agenda'; const [v, id] = ruta.split('-'); if ($('#main')) $('#main').dataset.v = v;
   const nombre = VISTAS[v] ? v : 'agenda'; const cambia = ruta !== rutaVista;
   const t = ++turno; $('.carga').classList.add('on');
   let x; try { x = await VISTAS[nombre](id, cambia); } catch (e) { x = h`<div class="vacio"><h1>No se pudo abrir</h1><p class="error">${e.message}</p><button class="b" data-a="reintentar">Reintentar</button></div>`; }
@@ -124,6 +141,7 @@ async function navegar() {
     const c = $('.cuerpo'); const y = c.scrollTop;
     pon($('#main'), x); c.scrollTop = cambia ? 0 : y; rutaVista = ruta;
     document.title = `${nombre === 'paciente' ? actual?.nombre ?? 'Paciente' : NOMBRES[nombre]} · ${marca.nombre}`;
+    if (nombre === 'alba') alba.prepararVoz();
     if (nombre === 'agenda' && cambia) $('.dia-foco')?.scrollIntoView({ block: 'center' });
   };
   // Al cambiar de pantalla hay un fundido breve; al refrescar la misma, no se mueve nada.
@@ -139,7 +157,7 @@ async function abrirPaleta() {
   const d = $('#paleta'); if (d.open || candado || $('#dialogo').open) return;
   pon(d, h`<label class="solo" for="paleta-q">Buscar paciente o acción</label><input id="paleta-q" type="search" placeholder="Paciente o acción" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="paleta-l"><ul id="paleta-l" role="listbox"></ul>`);
   d.showModal(); d.onclick = (e) => { if (e.target === d) d.close(); };
-  const acciones = [['mas', 'Nueva cita', () => dialogoCita()], ['persona', 'Añadir paciente', () => dialogoPaciente()], ...[...document.querySelectorAll('.menu a')].map((a) => [a.dataset.v, `Ir a ${NOMBRES[a.dataset.v]}`, () => { location.hash = a.dataset.v; }])].map(([i, t, f]) => ({ i, t, f }));
+  const acciones = [['mas', 'Nueva cita', () => dialogoCita()], ['persona', 'Añadir paciente', () => dialogoPaciente()], ['cuentas', 'Nueva factura', () => cuentas.acciones['factura-nueva']({})], ...[...document.querySelectorAll('.menu a')].map((a) => [a.dataset.v, `Ir a ${NOMBRES[a.dataset.v]}`, () => { location.hash = a.dataset.v; }])].map(([i, t, f]) => ({ i, t, f }));
   let gente = []; const q = $('#paleta-q');
   const pintar = () => {
     const s = llano(q.value.trim()); const num = s.replace(/\D/g, '');
@@ -252,7 +270,8 @@ async function dialogoPaciente(p) {
     <div class="par">${campo('Teléfono', 'telefono', p?.telefono, 'type="tel"')}${campo('Nacimiento', 'nacimiento', p?.nacimiento, `type="date" max="${hoy()}"`)}</div>
     ${campo('Correo', 'correo', p?.correo, 'type="email"')}${campo('Encargado, si es menor de edad', 'encargado', p?.encargado)}${campo('Contacto de emergencia', 'emergencia', p?.emergencia)}
     ${clin && h`${area('Motivo de consulta', 'motivo', p?.motivo)}${area('Antecedentes', 'antecedentes', p?.antecedentes)}${area('Medicamentos', 'medicamentos', p?.medicamentos)}${area('Fe y comunidad', 'fe', p?.fe)}
-    ${casilla('consiente', p?.consiente, 'El paciente (o su encargado, si es menor) autoriza que el sistema analice sus notas para sugerir diagnósticos y aprender de su caso. Puede retirarlo cuando quiera.')}`}
+    ${casilla('consiente', p?.consiente, 'El paciente (o su encargado, si es menor) autoriza que el sistema analice sus notas para sugerir diagnósticos y aprender de su caso. Puede retirarlo cuando quiera.')}
+    ${casilla('ia', p?.ia, 'Autoriza además que Alba, que usa un servicio externo de inteligencia artificial, lea su expediente para ayudar a su psicólogo. No se usa para entrenar modelos. Puede retirarlo cuando quiera.')}`}
     ${p && casilla('archivado', p.archivado, 'Archivar expediente. Se conserva, pero sale de la lista.')}`,
   async (d) => { const r = await pedir(p ? 'PUT' : 'POST', p ? `pacientes/${p.id}` : 'pacientes', d); cerrar(); avisar('Expediente guardado'); if (p) navegar(); else location.hash = `paciente-${r.id}`; });
 }
@@ -263,16 +282,18 @@ async function verPaciente(id, cambia) {
   if (!/^[a-f0-9]{24}$/.test(id || '')) throw new Error('Paciente no encontrado.');
   if (cambia) { pestana = 'notas'; abierta = 0; }
   const clin = yo.rol === 'psicologo';
-  const [p, an] = await Promise.all([pedir('GET', `pacientes/${id}`), clin ? pedir('GET', `pacientes/${id}/analisis`) : null]);
+  const [p, an, seg, fac] = await Promise.all([pedir('GET', `pacientes/${id}`), clin ? pedir('GET', `pacientes/${id}/analisis`) : null, clin ? pedir('GET', `pacientes/${id}/seguimiento`) : null, pedir('GET', `cobros?paciente=${id}`)]);
   actual = p; analisis = an;
   const edad = p.nacimiento && Math.floor((+u(hoy()) - +u(p.nacimiento)) / 31557600000);
   const prox = p.citas.filter((c) => c.inicio >= ahora() && ['programada', 'confirmada'].includes(c.estado)).at(-1);
-  const cab = h`<header class="ficha-c"><a class="volver" href="#pacientes">${ico('volver')}Pacientes</a><div class="nom"><h1>${p.nombre}</h1><div class="fin"><button class="b" data-a="editar-paciente">${ico('editar')}Editar datos</button><button class="b ${clin ? '' : 'p'}" data-a="cita-de">${ico('agenda')}Agendar</button></div></div>
+  const cab = h`<header class="ficha-c"><a class="volver" href="#pacientes">${ico('volver')}Pacientes</a><div class="nom"><h1>${p.nombre}</h1><div class="fin">${clin && p.ia && h`<button class="b" data-a="alba-sobre" data-id="${id}">${ico('alba')}Consultar a Alba</button><button class="b" data-a="practicar" data-id="${id}">${ico('practica')}Practicar</button>`}<button class="b" data-a="editar-paciente">${ico('editar')}Editar datos</button><button class="b ${clin ? '' : 'p'}" data-a="cita-de">${ico('agenda')}Agendar</button></div></div>
     <p class="meta">${p.archivado && h`<span>Archivado</span>`}${p.nacimiento && h`<span>${edad} años</span>`}${p.telefono && h`<span>${p.telefono}</span>`}<span>${prox ? `Próxima cita: ${cuando(prox.inicio).replace(/^(Hoy|Mañana)/, (x) => x.toLowerCase())}` : 'Sin próxima cita'}</span></p></header>`;
   const dato = (t, v) => v && h`<div><dt>${t}</dt><dd>${v}</dd></div>`;
   const ficha = h`<dl class="datos">${dato('Motivo de consulta', p.motivo)}${dato('Antecedentes', p.antecedentes)}${dato('Medicamentos', p.medicamentos)}${dato('Fe y comunidad', p.fe)}${dato('Teléfono', p.telefono)}${dato('Correo', p.correo)}${dato('Encargado', p.encargado)}${dato('Contacto de emergencia', p.emergencia)}</dl>
     <section><h2 style="margin-bottom:10px">Citas</h2>${p.citas.length ? h`<ul class="linea">${p.citas.slice(0, 20).map((c) => h`<li><div class="r ${c.estado}" style="grid-template-columns:1fr auto auto"><span>${may(fmt(c.inicio, { day: 'numeric', month: 'short', year: 'numeric' }))}, ${hora(c.inicio)}</span><span class="g c">${ESTADOS[c.estado]}</span>${ico(c.estado)}</div></li>`)}</ul>` : h`<p class="g">Ninguna todavía.</p>`}</section>`;
-  if (!clin) return h`${cab}<div class="una">${ficha}</div>`;
+  const debe = fac.reduce((t, c) => t + c.saldo, 0);
+  const cuenta = h`<section><header style="display:flex;justify-content:space-between"><h2>Cuenta</h2><button class="t" data-a="factura-nueva" data-paciente="${id}">Nueva factura</button></header><p class="${debe ? '' : 'g'}">${debe ? h`Debe <b>${cuentas.usd(debe)}</b>` : fac.length ? 'Al día.' : 'Sin facturas.'}</p></section>`;
+  if (!clin) return h`${cab}<div class="una">${ficha}${cuenta}</div>`;
   const b = borradores[id]; const pest = (k, t, extra = '') => h`<button role="tab" data-a="pestana" data-p="${k}" aria-selected="${k === pestana || (k === 'apoyo' && pestana === 'notas' && !movil.matches)}" class="${extra}">${t}</button>`;
   const cita_ = (c, neg) => h`<button class="t" data-a="citar" data-fecha="${c.fecha}" data-texto="${c.texto}">${c.texto}</button>${neg}`;
   return h`${cab}
@@ -282,8 +303,8 @@ async function verPaciente(id, cambia) {
     <form id="nota" class="escribe"><label class="solo" for="nota-texto">Nueva nota de sesión</label><textarea name="contenido" id="nota-texto" placeholder="Escriba la nota de hoy">${b?.texto}</textarea><p class="error" role="alert"></p><div class="pie"><input name="fecha" type="date" aria-label="Fecha de la sesión" value="${b?.fecha || hoy()}" max="${hoy()}" required><button class="b p">Guardar nota</button></div></form>
     ${p.notas.map((n) => h`<article class="nota" data-fecha="${n.fecha}"><time datetime="${n.fecha}">${fmt(n.fecha, { day: 'numeric', month: 'short' }).replace('.', '')}<small>${n.fecha.slice(0, 4)}</small></time><div><p>${n.contenido}</p><div class="pie"><span>${n.autor}</span><button class="t" data-a="editar-nota" data-id="${n.id}">Editar</button>${n.editado && h`<button class="t" data-a="versiones" data-id="${n.id}">Versiones</button>`}</div></div></article>`)}
     ${!p.notas.length && h`<p class="g" style="padding:22px 0">Aún no hay notas anteriores.</p>`}</section>
-  <aside class="lado"><div class="pest" role="tablist">${pest('notas', 'Notas', 'solo-m')}${pest('apoyo', 'Diagnóstico')}${pest('ficha', 'Datos y citas')}</div>
-    <div class="panel" data-panel="apoyo" ${pestana === 'ficha' ? 'hidden' : ''}>${panelApoyo(p, an)}</div><div class="panel" data-panel="ficha" ${pestana === 'ficha' ? '' : 'hidden'}>${ficha}</div></aside></div>`;
+  <aside class="lado"><div class="pest" role="tablist">${pest('notas', 'Notas', 'solo-m')}${pest('apoyo', 'Diagnóstico')}${pest('progreso', 'Progreso')}${pest('ficha', 'Datos')}</div>
+    <div class="panel" data-panel="apoyo" ${['ficha', 'progreso'].includes(pestana) ? 'hidden' : ''}>${panelApoyo(p, an)}</div><div class="panel" data-panel="progreso" ${pestana === 'progreso' ? '' : 'hidden'}>${cuentas.panelProgreso(seg)}</div><div class="panel" data-panel="ficha" ${pestana === 'ficha' ? '' : 'hidden'}>${ficha}${cuenta}</div></aside></div>`;
 }
 const enlaceFuente = (f) => h`<li><a href="${f.url}" target="_blank" rel="noopener noreferrer">${f.titulo}</a> <span class="g c">${f.fuente}</span></li>`;
 function panelApoyo(p, a) {
@@ -356,17 +377,24 @@ const verBiblio = (c, nombre) => h`<div class="biblio">${c.biblioteca.length ? a
 
 // ---------- ajustes ----------
 async function verAjustes() {
-  const [us, aud] = yo.admin ? await Promise.all([pedir('GET', 'usuarios'), pedir('GET', 'auditoria')]) : [];
+  const [us, aud, deAlba] = yo.admin ? await Promise.all([pedir('GET', 'usuarios'), pedir('GET', 'auditoria'), alba.ajustes()]) : [];
   const dias = yo.admin ? [...aud.reduce((m, x) => { const k = new Date(x.momento).toLocaleDateString('es-PR', { timeZone: 'America/Puerto_Rico', weekday: 'long', day: 'numeric', month: 'long' }); return m.set(k, [...(m.get(k) || []), x]); }, new Map())] : [];
   return h`<div class="titulo"><h1>Ajustes</h1></div><div class="aj">
   <section><div><h2>Su cuenta</h2></div><div class="per"><div><b>${yo.nombre}</b><div class="g">${yo.correo}</div></div><span></span><div class="acc"><button class="t" data-a="clave">Cambiar contraseña</button><button class="t" data-a="salir">${textoSalir()}</button></div></div></section>
-  ${yo.admin && h`<section><div><h2>Equipo</h2><p class="g c">Cada psicólogo ve solo a sus pacientes. Recepción ve contactos y agenda, nunca notas ni diagnósticos.</p></div><div>${us.map((x) => h`<div class="per"><div><b>${x.nombre}</b><div class="g">${x.correo}</div></div><span class="c">${x.rol === 'psicologo' ? 'Psicología' : 'Recepción'}${x.admin ? ', admin.' : ''}${!x.activo ? ', inactivo' : ''}</span><div class="acc">${x.id !== yo.id && h`<button class="t" data-a="clave-usuario" data-id="${x.id}">Contraseña</button><button class="t" data-a="alternar-usuario" data-id="${x.id}" data-activo="${x.activo}">${x.activo ? 'Desactivar' : 'Activar'}</button>`}</div></div>`)}<button class="b" data-a="nuevo-usuario">${ico('persona')}Añadir usuario</button></div></section>
+  ${yo.admin && h`${deAlba}<section><div><h2>Equipo</h2><p class="g c">Cada psicólogo ve solo a sus pacientes. Recepción ve contactos y agenda, nunca notas ni diagnósticos.</p></div><div>${us.map((x) => h`<div class="per"><div><b>${x.nombre}</b><div class="g">${x.correo}</div></div><span class="c">${x.rol === 'psicologo' ? 'Psicología' : 'Recepción'}${x.admin ? ', admin.' : ''}${!x.activo ? ', inactivo' : ''}</span><div class="acc">${x.id !== yo.id && h`<button class="t" data-a="clave-usuario" data-id="${x.id}">Contraseña</button><button class="t" data-a="alternar-usuario" data-id="${x.id}" data-activo="${x.activo}">${x.activo ? 'Desactivar' : 'Activar'}</button>`}</div></div>`)}<button class="b" data-a="nuevo-usuario">${ico('persona')}Añadir usuario</button></div></section>
   <section><div><h2>Registro de accesos</h2><p class="g c">Últimos 200 movimientos. Nadie puede modificarlo.</p></div><div class="reg" tabindex="0" aria-label="Registro de accesos">${dias.map(([d, l]) => h`<h3>${may(d)}</h3><ul>${l.map((x) => h`<li><span class="g">${new Date(x.momento).toLocaleTimeString('es-PR', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Puerto_Rico' })}</span><span class="g">${x.nombre || '—'}</span><span>${may(x.accion)}</span></li>`)}</ul>`)}</div></section>`}</div>`;
 }
 const claveNueva = (n) => campo('Contraseña (mínimo 12 caracteres)', n, '', 'type="password" autocomplete="new-password" minlength="12" required');
 
+// ---------- Alba y cuentas ----------
+let practica = null; // paciente elegido al venir de su expediente
+const comun = { h, pon, $, ico, pedir, flujo, abrir, cerrar, avisar, campo, area, lista_, segmento, casilla, navegar, fmt, hora, may, mas, hoy, ahora, cuando, enlaceWa, movil, yo: () => yo, marca: () => marca, paciente: () => actual, recordado: () => practica, ruta: (r) => { rutaVista = r; } };
+const cuentas = crearCuentas(comun);
+const alba = crearAlba({ ...comun, cuentas, voz: crearVoz() });
+
 // ---------- acciones ----------
 const ACCIONES = {
+  ...cuentas.acciones, ...alba.acciones, practicar: (d) => { practica = d.id; location.hash = 'alba-simulador'; },
   cerrar, reintentar: () => navegar(), recargar: () => { borradores = {}; location.reload(); },
   paleta: abrirPaleta, elegir: (d) => elegir(+d.n),
   salir: () => {
@@ -411,9 +439,13 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('span[data-a]')) e.target.click(); });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'buscar') { filtro = e.target.value; pon($('#tabla'), directorio()); }
+  if (e.target.id === 'alba-t') alba.escribe(e.target.value);
   const f = e.target.closest('#nota'); if (f) borradores[actual.id] = { texto: f.contenido.value, fecha: f.fecha.value };
 });
+document.addEventListener('keydown', (e) => { if (e.target.id === 'alba-t' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !movil.matches) { e.preventDefault(); e.target.form.requestSubmit(); } });
 document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'alba-f') { e.preventDefault(); return alba.envia(e.target.texto.value).catch((x) => { $('.error', e.target).textContent = x.message; }); }
+  if (e.target.id === 'sim-f') { e.preventDefault(); return alba.simula(Object.fromEntries(new FormData(e.target))).catch((x) => { $('.error', e.target).textContent = x.message; }); }
   if (e.target.id !== 'nota') return;
   e.preventDefault(); const f = e.target; const b = $('button', f); if (b.disabled) return; b.disabled = true;
   try { await pedir('POST', `pacientes/${actual.id}/notas`, { fecha: f.fecha.value, contenido: f.contenido.value }); delete borradores[actual.id]; avisar('Nota guardada'); await navegar(); } catch (x) { $('.error', f).textContent = x.message; } finally { b.disabled = false; }

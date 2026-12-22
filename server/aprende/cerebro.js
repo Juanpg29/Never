@@ -39,7 +39,7 @@ const entidades = (s) => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (t, e) => {
   const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
   return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
 });
-const limpiar = (html) => entidades(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+export const limpiar = (html) => entidades(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 
 /** Respuesta XML de MedlinePlus -> [{ titulo, url, html }] */
 export function leerMedline(xml) {
