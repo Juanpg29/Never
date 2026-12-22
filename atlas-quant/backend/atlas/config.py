@@ -6,7 +6,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("ATLAS_DATA_DIR", ROOT / "data"))
-DATABASE_URL = os.environ.get("ATLAS_DATABASE_URL", f"sqlite:///{DATA_DIR / 'atlas.db'}")
+
+
+def _db_url(u: str) -> str:
+    """Acepta la dirección tal como la copia el proveedor (Neon, Supabase, Render), aunque venga dentro de psql '...'."""
+    u = u.strip().removeprefix("psql ").strip().strip("'\"")
+    for p in ("postgres://", "postgresql://"):
+        if u.startswith(p):
+            return "postgresql+psycopg://" + u[len(p):]
+    return u or f"sqlite:///{DATA_DIR / 'atlas.db'}"
+
+
+DATABASE_URL = _db_url(os.environ.get("ATLAS_DATABASE_URL", ""))
 FRONTEND_DIST = Path(os.environ.get("ATLAS_FRONTEND_DIST", ROOT / "frontend" / "dist"))
 # Código que se pide al crear la cuenta del propietario desde internet. Si falta, se genera uno en el servidor.
 SETUP_CODE = os.environ.get("ATLAS_SETUP_CODE", "").strip()

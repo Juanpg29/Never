@@ -12,7 +12,9 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=web /w/dist /app/frontend/dist
-RUN chown -R atlas /app/backend
+# Compilación previa para procesadores genéricos: sin ella, un servidor pequeño tardaría minutos en el primer cálculo.
+ENV NUMBA_CPU_NAME=generic
+RUN python -m compileall -q atlas && ATLAS_DATA_DIR=/tmp/w python -m atlas.warm && rm -rf /tmp/w && chown -R atlas /app/backend
 ENV ATLAS_DATA_DIR=/data ATLAS_HOST=0.0.0.0 HOME=/home/atlas
 EXPOSE 8000
 # Los discos de los alojamientos se montan a nombre de root: se ceden a "atlas" y el proceso baja de privilegios.

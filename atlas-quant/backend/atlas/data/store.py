@@ -80,6 +80,11 @@ def freshness(tf: str, last: int | None, now: float) -> str:
     return "reciente" if now - last <= allow else "histórico"
 
 
+def _stored(q) -> dict[int, tuple]:
+    with db.engine().connect() as cx:
+        return {r[0]: tuple(r[1:]) for r in cx.execute(q)}
+
+
 def save_bars(symbol: str, tf: str, source: str, frame: pd.DataFrame, quality: str, volume_kind: str = "none",
               note: str = "") -> int:
     """`frame`: columnas ts (segundos UTC), o, h, l, c y opcional v. Rechaza filas incoherentes."""
@@ -98,7 +103,10 @@ def save_bars(symbol: str, tf: str, source: str, frame: pd.DataFrame, quality: s
     f = f[ok]
     recs = [{"symbol": symbol, "tf": tf, "source": source, "ts": int(r.ts), "o": float(r.o), "h": float(r.h),
              "l": float(r.l), "c": float(r.c), "v": float(r.v)} for r in f.itertuples()]
-    n = db.upsert(db.bars, recs)
+    b = db.bars
+    old = _stored(sa.select(b.c.ts, b.c.o, b.c.h, b.c.l, b.c.c, b.c.v).where(b.c.symbol == symbol, b.c.tf == tf, b.c.source == source))
+    db.upsert(b, [r for r in recs if old.get(r["ts"]) != (r["o"], r["h"], r["l"], r["c"], r["v"])])
+    n = len(recs)
     db.upsert(db.bar_sets, [{"symbol": symbol, "tf": tf, "source": source, "quality": quality,
                              "volume_kind": volume_kind, "note": note, "updated_at": time.time()}])
     return n
@@ -211,7 +219,10 @@ def _macro_obs(url: str, series_id: str, version: float) -> tuple[np.ndarray, np
 
 def save_macro(series_id: str, source: str, title: str, units: str, freq: str, grp: str, ts, values) -> int:
     recs = [{"series_id": series_id, "ts": int(t), "value": float(v)} for t, v in zip(ts, values) if v == v]
-    n = db.upsert(db.macro_obs, recs)
+    o = db.macro_obs
+    old = _stored(sa.select(o.c.ts, o.c.value).where(o.c.series_id == series_id))
+    db.upsert(o, [r for r in recs if old.get(r["ts"]) != (r["value"],)])  # solo lo nuevo o revisado
+    n = len(recs)
     db.upsert(db.macro_series, [{"id": series_id, "source": source, "title": title, "units": units, "freq": freq,
                                  "grp": grp, "updated_at": time.time()}])
     return n

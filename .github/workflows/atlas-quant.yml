@@ -43,25 +43,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t atlas atlas-quant
-      - name: Arranque con 512 MB, medio procesador y disco de root, como en el alojamiento
+      - name: Funciona en un plan gratuito (0,1 de procesador, 512 MB, sin disco) con PostgreSQL externo
         run: |
-          sudo mkdir -p /tmp/disco
-          docker run -d --name atlas --memory 512m --memory-swap 512m --cpus 0.5 -v /tmp/disco:/data -e PORT=10000 -e ATLAS_WORKERS=1 -e ATLAS_SETUP_CODE=codigo-de-prueba -p 10000:10000 atlas
-          B=http://127.0.0.1:10000
-          for i in $(seq 90); do curl -sf $B/api/session && break; sleep 1; done
-          curl -sf $B/ | grep -q "ATLAS"
+          docker network create r
+          docker run -d --name pg --network r -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+          sleep 6
+          up() { docker rm -f atlas >/dev/null 2>&1; T=$(date +%s); docker run -d --name atlas --network r --memory 512m --memory-swap 512m --cpus 0.1 -e PORT=10000 -e ATLAS_WORKERS=1 -e ATLAS_SETUP_CODE=codigo-de-prueba -e ATLAS_MASTER_KEY=$(printf 'k%.0s' {1..44}) -e ATLAS_DATABASE_URL=postgresql://postgres@pg/postgres -p 10000:10000 atlas >/dev/null; for i in $(seq 300); do curl -sf $B/api/session && break; sleep 1; done; echo " arranque: $(( $(date +%s)-T )) s"; }
+          B=http://127.0.0.1:10000; up
           q() { curl -sf -b c -c c -H "X-Atlas: 1" -H "Content-Type: application/json" "$@"; }
-          q $B/api/setup -d '{"email":"a@example.com","password":"una-clave-larga-1","name":"A","code":"codigo-de-prueba"}'
-          for i in $(seq 60); do q $B/api/watch | grep -q EURUSD && break; sleep 3; done
-          sleep 45
-          for r in 'ensemble_forecast {"symbol":"EURUSD"}' 'ml_experiment {"symbol":"EURUSD"}' 'macro_snapshot {}'; do
-            echo; date +%T; q $B/api/run/${r%% *} -d "${r#* }" | head -c 300 || echo "fallo $r"
+          t() { T=$(date +%s); "$@"; echo " -> $(( $(date +%s)-T )) s"; }
+          t q $B/api/setup -d '{"email":"a@example.com","password":"una-clave-larga-1","name":"A","code":"codigo-de-prueba"}'
+          t bash -c 'for i in $(seq 150); do docker logs atlas 2>&1 | grep -c . >/dev/null; [ "$(docker exec pg psql -U postgres -tAc "select count(distinct series_id) from macro_obs")" -gt 110 ] && [ "$(docker exec pg psql -U postgres -tAc "select count(*) from news")" -gt 0 ] && break; sleep 4; done; echo datos completos'
+          docker exec pg psql -U postgres -c "select provider,ok,detail from provider_log where not ok" -c "select pg_size_pretty(pg_database_size('postgres'))"
+          echo "reinicio (como al despertar)"; up
+          t q -o /dev/null $B/api/view/macro_snapshot
+          t q -o /dev/null $B/api/watch
+          for r in 'ensemble_forecast {"symbol":"EURUSD"}' 'ml_experiment {"symbol":"EURUSD"}'; do
+            J=$(q $B/api/run/${r%% *} -d "${r#* }" | cut -d'"' -f4); T=$(date +%s)
+            for i in $(seq 80); do S=$(q $B/api/jobs/$J | grep -oE '"status":"[a-zé ]+"' | head -1); case "$S" in *terminado*|*fallido*) break;; esac; sleep 3; done
+            echo "${r%% *} $S $(( $(date +%s)-T )) s"
           done
-          sleep 90
-          echo; q $B/api/jobs | head -c 1500; echo
-          docker exec atlas sh -c 'cat /sys/fs/cgroup/memory.peak; grep -E "VmHWM|VmRSS|Uid" /proc/1/status'
+          docker exec atlas grep -E "VmHWM|VmRSS|Uid" /proc/1/status
           docker inspect atlas --format '{{.State.Running}} {{.State.OOMKilled}} {{.RestartCount}}' | tee estado
           grep -q "true false 0" estado
-          sudo rm -f c; ls -la /tmp/disco
       - if: failure()
         run: docker logs atlas 2>&1 | tail -40

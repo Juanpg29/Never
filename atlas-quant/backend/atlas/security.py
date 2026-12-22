@@ -82,7 +82,12 @@ def _fernet() -> Fernet:
             os.write(fd, Fernet.generate_key())
             os.close(fd)
         key = path.read_text().strip()
-    return Fernet(key)
+    try:
+        return Fernet(key)
+    except ValueError:  # clave aleatoria generada por el alojamiento, con otro formato
+        if len(key) < 32:
+            raise ValueError("ATLAS_MASTER_KEY debe tener 32 caracteres o más.") from None
+        return Fernet(base64.urlsafe_b64encode(hashlib.sha256(key.encode()).digest()))
 
 
 def put_secret(name: str, value: str) -> None:

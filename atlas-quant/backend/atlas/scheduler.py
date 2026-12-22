@@ -37,6 +37,8 @@ def settle() -> dict:
 
 def tick() -> None:
     auto = db.get_setting("auto_sync", True)
+    if not state["sources"]:  # tras un reinicio no se vuelve a descargar lo que aún está vigente
+        state["sources"].update(db.get_setting("sync_state") or {})
     for name, every in EVERY.items():
         st = state["sources"].setdefault(name, {"next": 0.0})
         if not auto or time.time() < st["next"] or (name == "fred_calendar" and not security.get_secret("FRED_API_KEY")):
@@ -45,6 +47,7 @@ def tick() -> None:
             st.update(next=time.time() + every, ok=True, detail=sync(name).get("detail"), at=time.time())
         except Exception as e:  # noqa: BLE001 - se muestra en el panel de estado
             st.update(next=time.time() + 3600, ok=False, detail=str(e)[:300], at=time.time())
+        db.set_setting("sync_state", state["sources"])
     settle()
     # Solo se conservan 30 días de registro técnico de proveedores.
     db.run(sa.delete(db.provider_log).where(db.provider_log.c.ts < time.time() - 30 * 86400))

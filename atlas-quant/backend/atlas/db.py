@@ -116,6 +116,8 @@ def engine() -> sa.Engine:
         kw: dict[str, Any] = {"pool_pre_ping": True}
         if config.DATABASE_URL.startswith("sqlite"):
             kw["connect_args"] = {"check_same_thread": False, "timeout": 30}
+        else:  # los agrupadores de conexiones gratuitos no admiten sentencias preparadas y cierran las inactivas
+            kw |= {"connect_args": {"prepare_threshold": None, "connect_timeout": 30}, "pool_size": 4, "max_overflow": 4, "pool_recycle": 240}
         _engine = sa.create_engine(config.DATABASE_URL, **kw)
         if _engine.dialect.name == "sqlite":
             @sa.event.listens_for(_engine, "connect")

@@ -156,3 +156,36 @@ def test_jobs_failure_visible(fresh):
             break
         time.sleep(.05)
     assert j["status"] == "fallido" and "No hay datos" in j["error"]
+
+
+def test_free_hosting_config(fresh, monkeypatch):
+    from atlas import config
+    assert config._db_url("psql 'postgresql://u:p@h/d?sslmode=require'") == "postgresql+psycopg://u:p@h/d?sslmode=require"
+    assert config._db_url("").startswith("sqlite:///")
+    monkeypatch.setenv("ATLAS_MASTER_KEY", "x+/" * 15)  # formato que genera el alojamiento
+    security.put_secret("X", "secreto-123")
+    assert security.get_secret("X") == "secreto-123"
+    monkeypatch.setenv("ATLAS_MASTER_KEY", "corta")
+    with pytest.raises(ValueError):
+        security.get_secret("X")
+
+
+def test_only_changes_are_written(fresh, monkeypatch):
+    args = ("Z", "T", "t", "%", "diaria", "g")
+    store.save_macro(*args, [1, 2, 3], [1.0, 2.0, 3.0])
+    seen, real = [], db.upsert
+    monkeypatch.setattr(db, "upsert", lambda t, v, *k: (seen.append((t.name, len(list(v)))), real(t, v, *k))[1])
+    assert store.save_macro(*args, [1, 2, 3, 4], [1.0, 2.5, 3.0, 4.0]) == 4
+    assert ("macro_obs", 2) in seen and store.macro("Z")[2].tolist() == [1.0, 2.5, 3.0, 4.0]
+
+
+def test_restart_keeps_sync_state(fresh, monkeypatch):
+    from atlas import scheduler
+    calls = []
+    monkeypatch.setattr(scheduler, "sync", lambda n: calls.append(n) or {"detail": "ok"})
+    monkeypatch.setitem(scheduler.state, "sources", {})
+    scheduler.tick()
+    first = len(calls)
+    scheduler.state["sources"] = {}  # como si el servidor se hubiera dormido y despertado
+    scheduler.tick()
+    assert first >= 4 and len(calls) == first
