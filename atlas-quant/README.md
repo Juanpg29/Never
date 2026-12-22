@@ -6,6 +6,8 @@ Plataforma de investigación cuantitativa para Forex y futuros. No ejecuta diner
 
 ## Arrancar
 
+Con el paquete `ATLAS-QUANT.zip`: descomprímalo y abra `iniciar.bat` (Windows) o ejecute `bash iniciar.command` (Mac y Linux). Los datos quedan en la carpeta `AtlasQuant` de su usuario. Para crear el paquete desde el código: `bash empaquetar.sh`.
+
 Con Docker:
 
     docker compose up --build
