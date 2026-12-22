@@ -51,7 +51,7 @@ Plataforma cuantitativa real para Forex y futuros, con una IA central (Atlas) y 
 
 ## Pruebas del 22-dic-2026
 
-- 41 pruebas del servidor en SQLite y las mismas 42 en PostgreSQL 16.
+- 42 pruebas del servidor en SQLite y las mismas 42 en PostgreSQL 16.
 - 68 comprobaciones en navegador: flujos, terminal, 22 secciones en escritorio y móvil.
 - Con datos reales de EURUSD a 5 días, el consenso respondió «evidencia insuficiente» (p = 0,70).
 
