@@ -3,7 +3,7 @@
 //  2) Aprendizaje: compara con los casos que el consultorio ya CONFIRMÓ.
 //  3) Lo descartado baja la confianza en la guía para ese diagnóstico.
 import { GUIA, RIESGOS } from './guia.js';
-import { normalizar, buscar, citar, terminos, riesgoNegado } from './texto.js';
+import { normalizar, buscar, citar, terminos, riesgoNegado, buscarFrase } from './texto.js';
 
 export const MIN_CASOS = 3; // pacientes confirmados antes de que un diagnóstico "aprenda"
 const SENALES_PLENAS = 0.75;
@@ -26,7 +26,9 @@ export function analizarRiesgos(notas) {
   return out.sort((a, b) => b.activo - a.activo);
 }
 
-function senalesGuia(notas) {
+const TOPE_EXTRA = 2; // lo leído en internet ayuda, pero nunca basta para sugerir
+
+function senalesGuia(notas, extra) {
   const preparadas = notas.map((n) => ({ ...n, texto: n.texto.normalize('NFC'), norm: normalizar(n.texto) }));
   return GUIA.map((d) => {
     const halladas = []; const faltan = []; let suma = 0; let total = 0;
@@ -39,7 +41,17 @@ function senalesGuia(notas) {
       }
       if (cita) { suma += peso; halladas.push({ nombre, principal: i === 0, peso, ...cita }); } else faltan.push(nombre);
     });
-    return { ...d, puntos: Math.min(1, suma / (total * SENALES_PLENAS)), suma, halladas, faltan };
+    const base = suma; let ayuda = 0;
+    for (const x of extra.get(clave(d)) || []) {
+      for (const n of preparadas) {
+        const e = buscarFrase(n.norm, x.clave);
+        if (!e) continue;
+        halladas.push({ nombre: x.nombre, peso: 1, origen: x.fuente, fecha: n.fecha, texto: citar(n.texto, e.pos, e.fin) });
+        ayuda++; break;
+      }
+    }
+    if (base > 0) suma += Math.min(TOPE_EXTRA, ayuda);
+    return { ...d, base, puntos: Math.min(1, suma / (total * SENALES_PLENAS)), suma, halladas, faltan };
   });
 }
 
@@ -101,17 +113,17 @@ export function entrenar(casos) {
 
 const nivel = (p) => (p >= 0.6 ? 'alta' : p >= 0.35 ? 'media' : 'baja');
 
-export function sugerir(notas, modelo, { excluir = [], max = 5 } = {}) {
+export function sugerir(notas, modelo, { excluir = [], max = 5, extra = new Map() } = {}) {
   const fuera = new Set(excluir.map((c) => c.toUpperCase().trim()));
   const mapa = new Map();
-  for (const g of senalesGuia(notas)) {
+  for (const g of senalesGuia(notas, extra)) {
     const r = modelo.reacciones.get(clave(g)) || { si: 0, no: 0 };
     const confianza = (r.si + 4) / (r.si + r.no + 4);
     mapa.set(clave(g), {
       codigo: g.codigo, nombre: g.nombre, guia: g.puntos * confianza, aprendido: 0,
       // Sin una señal específica del diagnóstico, varios síntomas comunes no bastan.
-      suficiente: g.suma >= 3 && g.halladas.some((h) => h.peso >= 2.5),
-      senales: g.halladas.map(({ nombre, fecha, texto }) => ({ nombre, fecha, texto })),
+      suficiente: g.base >= 3 && g.halladas.some((h) => h.peso >= 2.5),
+      senales: g.halladas.map(({ nombre, fecha, texto, origen }) => ({ nombre, fecha, texto, origen })),
       explorar: g.faltan, casos: 0, palabras: [],
     });
   }
@@ -142,7 +154,7 @@ export function sugerir(notas, modelo, { excluir = [], max = 5 } = {}) {
 }
 
 /** Acierto medido honestamente: cada caso se evalúa con un modelo que nunca lo vio. */
-export function evaluar(casos, max = 80) {
+export function evaluar(casos, max = 80, extra = new Map()) {
   const utiles = casos.filter((c) => c.texto.trim() && c.diagnosticos.length);
   const muestra = utiles.slice(-max);
   if (muestra.length < 10) return { evaluados: 0, faltan: 10 - muestra.length };
@@ -151,7 +163,7 @@ export function evaluar(casos, max = 80) {
   for (const c of muestra) {
     const notas = [{ fecha: '', texto: c.texto }];
     const real = new Set(c.diagnosticos.map(clave));
-    const acierta = (m) => sugerir(notas, m, { max: 3 }).some((s) => real.has(clave(s)));
+    const acierta = (m) => sugerir(notas, m, { max: 3, extra }).some((s) => real.has(clave(s)));
     if (acierta(vacio)) soloGuia++;
     if (acierta(entrenar(casos.filter((x) => x !== c)))) conAprendizaje++;
   }

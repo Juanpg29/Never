@@ -60,6 +60,26 @@ export function citar(original, pos, fin) {
 const VACIAS = new Set(`a al algo algun alguna algunas alguno algunos ante antes aquel asi aun bajo bien cada casi como con contra cual cuando cuanto de del desde donde dos durante e el ella ellas ellos en entre era es esa ese eso esta estaba este esto estos fue ha habia han hace hacia hasta hay incluso la las le les lo los luego mas me mi mientras muy nada ni no nos o otra otro para pero poco por porque pues que quien se sea segun ser si sido sin sobre solo son su sus tal tambien tan tanto te tiene todo toda todos todas tras tu un una uno unos unas vez y ya
 paciente sesion cliente refiere reporta presenta indica expresa menciona comenta describe manifiesta informa trabaja trabajo semana semanas mes meses dia dias ano anos hoy ayer proxima cita terapia tratamiento plan observa`.split(/\s+/));
 
+const NIEGA = /\b(?:no|sin|nunca|falta de|incapacidad|incapaz)\b/;
+/** Convierte "Dolores de cabeza frecuentes" en algo que se pueda buscar en una nota. */
+export function raicesFrase(frase) {
+  const n = normalizar(frase.replace(/\([^)]*\)/g, ' '));
+  const raices = [...new Set((n.match(/[a-z]{4,}/g) || []).filter((p) => !VACIAS.has(p)).map((p) => p.slice(0, 6)))];
+  if (!raices.length || raices.length > 6 || (raices.length === 1 && raices[0].length < 6)) return null;
+  return { raices, niega: NIEGA.test(n) };
+}
+/** Primera oración (sin negar) que contiene todas las raíces. */
+export function buscarFrase(norm, { raices, niega }) {
+  for (const m of norm.matchAll(/[^.;\n?!]+/g)) {
+    const pos = raices.map((r) => m[0].search(new RegExp(`(?<![a-z0-9])${r}`)));
+    if (pos.includes(-1)) continue;
+    // Si la señal misma es una ausencia ("falta de X"), la oración también debe expresarla.
+    if (niega ? !NIEGA.test(m[0]) : pos.some((p) => estaNegado(norm, m.index + p))) continue;
+    return { pos: m.index + Math.min(...pos), fin: m.index + Math.max(...pos) + 6 };
+  }
+  return null;
+}
+
 /** Raíces de palabras (con marca si están negadas) y la palabra que las originó. */
 export function terminos(original) {
   const norm = normalizar(original);

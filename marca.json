@@ -1,3 +1,5 @@
 {
-  "nombre": "Servicios Psicológicos"
+  "nombre": "Servicios Psicológicos",
+  "telefono": "787-226-9733",
+  "horario": { "dias": 4, "desde": 7, "hasta": 17 }
 }

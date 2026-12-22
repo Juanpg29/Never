@@ -47,6 +47,20 @@ CREATE TABLE IF NOT EXISTS citas (
   creado TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS citas_inicio ON citas(psicologo, inicio);
+CREATE TABLE IF NOT EXISTS biblioteca (
+  codigo TEXT NOT NULL, url TEXT NOT NULL, fuente TEXT NOT NULL, titulo TEXT NOT NULL,
+  resumen TEXT NOT NULL, huella TEXT NOT NULL, visto TEXT NOT NULL, cambiado TEXT NOT NULL,
+  PRIMARY KEY (codigo, url)
+);
+CREATE TABLE IF NOT EXISTS propuestas (
+  id TEXT PRIMARY KEY, codigo TEXT NOT NULL, frase TEXT NOT NULL, fuente TEXT NOT NULL, url TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('pendiente','aprobada','rechazada')),
+  creado TEXT NOT NULL, usuario TEXT, decidido TEXT, busqueda TEXT, UNIQUE (codigo, frase)
+);
+CREATE TABLE IF NOT EXISTS lecturas (
+  momento TEXT NOT NULL, bien INTEGER NOT NULL, errores INTEGER NOT NULL,
+  nuevos INTEGER NOT NULL, propuestas INTEGER NOT NULL, error TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS auditoria (
   n INTEGER PRIMARY KEY AUTOINCREMENT, momento TEXT NOT NULL,
   usuario TEXT, accion TEXT NOT NULL, objeto TEXT

@@ -43,7 +43,7 @@ test('expediente, permisos y versiones', async () => {
   const v = (await rec('GET', `/api/pacientes/${pid}`)).d;
   assert.equal(v.nombre, 'Zutana Secreta');
   for (const k of ['motivo', 'notas', 'diagnosticos', 'consiente', 'fe']) assert.ok(!(k in v), k);
-  for (const r of [`/api/pacientes/${pid}/analisis`, `/api/notas/${nota}/versiones`, '/api/aprendizaje', '/api/usuarios', '/api/auditoria']) assert.equal((await rec('GET', r)).c, 403, r);
+  for (const r of [`/api/pacientes/${pid}/analisis`, `/api/notas/${nota}/versiones`, '/api/aprendizaje', '/api/cerebro', '/api/usuarios', '/api/auditoria']) assert.equal((await rec('GET', r)).c, 403, r);
   // recepción edita contacto sin tocar lo clínico
   assert.equal((await rec('PUT', `/api/pacientes/${pid}`, { nombre: 'Zutana Secreta', telefono: '787-555-0100', motivo: 'borrado', consiente: false })).c, 200);
   const p = (await ana('GET', `/api/pacientes/${pid}`)).d;

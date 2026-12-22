@@ -54,7 +54,9 @@ const de = (n) => ids[casos.findIndex((c) => c[0].startsWith(n))];
 const lunes = -((new Date(`${hoy}T00:00:00Z`).getUTCDay() + 6) % 7);
 const cita = (id, d, hora, estado = 'programada', mod = 'presencial') => b.ejecutar('INSERT INTO citas VALUES (?,?,?,?,?,?,?,?)', nuevoId(), id, psi, `${dia(lunes + d)}T${hora}:00`, `${dia(lunes + d)}T${hora}:50`, mod, estado, ts);
 cita(de('Ana'), 0, '09', 'asistio'); cita(de('Rosa'), 0, '11', 'no_asistio'); cita(de('Marta'), 1, '10', 'confirmada'); cita(sofia, 1, '14', 'confirmada');
-cita(de('Luis'), 2, '09'); cita(de('Iván'), 2, '13', 'programada', 'virtual'); cita(de('Elena'), 3, '15', 'cancelada'); cita(de('Carmen'), 3, '10', 'confirmada', 'virtual'); cita(de('Julia'), 4, '11'); cita(sofia, 8, '14');
+cita(de('Luis'), 2, '09'); cita(de('Iván'), 2, '13', 'programada', 'virtual'); cita(de('Elena'), 3, '15', 'cancelada'); cita(de('Carmen'), 3, '10', 'confirmada', 'virtual'); cita(de('Julia'), 3, '13'); cita(sofia, 8, '14');
 
 const puerto = Number(process.env.PUERTO || 3000);
-crearApp(b).listen(puerto, '127.0.0.1', () => console.log(`DEMOSTRACIÓN (datos ficticios): http://127.0.0.1:${puerto}\n  psicologo@demo.pr / ${CLAVE}\n  recepcion@demo.pr / ${CLAVE}`));
+const servidor = crearApp(b);
+if (process.env.CEREBRO !== '0') servidor.cerebro.iniciar();
+servidor.listen(puerto, '127.0.0.1', () => console.log(`DEMOSTRACIÓN (datos ficticios): http://127.0.0.1:${puerto}\n  psicologo@demo.pr / ${CLAVE}\n  recepcion@demo.pr / ${CLAVE}`));

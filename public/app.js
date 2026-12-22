@@ -102,15 +102,17 @@ addEventListener('hashchange', () => {
 addEventListener('beforeunload', (e) => { if (borrador?.texto) e.preventDefault(); });
 
 // ---------- agenda ----------
-let lunes = null; let citas = []; let conSabado = false;
+let lunes = null; let citas = []; let completa = false;
 async function verAgenda() {
   lunes ??= lunesDe(hoy());
   citas = await pedir('GET', `citas?desde=${lunes}&hasta=${mas(lunes, 7)}`);
-  const finde = citas.some((c) => c.inicio >= mas(lunes, 6)) ? 7 : citas.some((c) => c.inicio >= mas(lunes, 5)) || conSabado ? 6 : 5;
+  const { dias: laborables = 5, desde = 8, hasta = 18 } = marca.horario || {};
+  // Siempre se amplía si hay citas fuera del horario, para que ninguna quede oculta.
+  const finde = completa ? 7 : Math.max(laborables, ...citas.map((c) => Math.floor((+u(c.inicio) - +u(lunes)) / 864e5) + 1));
   const dias = Array.from({ length: finde }, (_, i) => mas(lunes, i));
   const minutos = (s) => +s.slice(11, 13) * 60 + +s.slice(14, 16);
-  const de = Math.min(8, ...citas.map((c) => Math.floor(minutos(c.inicio) / 60)));
-  const a = Math.max(18, ...citas.map((c) => (c.fin.slice(0, 10) > c.inicio.slice(0, 10) ? 24 : Math.ceil(minutos(c.fin) / 60))));
+  const de = Math.min(desde, ...citas.map((c) => Math.floor(minutos(c.inicio) / 60)));
+  const a = Math.max(hasta, ...citas.map((c) => (c.fin.slice(0, 10) > c.inicio.slice(0, 10) ? 24 : Math.ceil(minutos(c.fin) / 60))));
   const n = a - de; const angosto = innerWidth < 760;
   const boton = (c, estilo = '') => h`<button class="cita ${c.estado}" style="${estilo}" data-a="cita" data-id="${c.id}" title="${c.nombre}, ${ESTADOS[c.estado]}"><b>${c.nombre}</b>${hora(c.inicio)}${c.modalidad === 'virtual' ? ' · virtual' : ''}${angosto ? ` · ${ESTADOS[c.estado]}` : ''}</button>`;
   // Citas de distintos psicólogos a la misma hora (vista de recepción) van lado a lado.
@@ -118,7 +120,7 @@ async function verAgenda() {
   const delDia = (d) => citas.filter((c) => c.inicio.startsWith(d));
   const activas = citas.filter((c) => c.estado !== 'cancelada').length;
   return h`<div class="cab"><h1>${lunes.slice(0, 7) === dias.at(-1).slice(0, 7) ? +lunes.slice(8) : fmt(lunes, { day: 'numeric', month: 'long' })} al ${fmt(dias.at(-1), { day: 'numeric', month: 'long' })}</h1><span class="suave">${activas} ${activas === 1 ? 'cita' : 'citas'}</span>
-    <div class="fila der"><button class="b sec min" data-a="semana" data-n="-7">Anterior</button><button class="b sec min" data-a="semana" data-n="0">Hoy</button><button class="b sec min" data-a="semana" data-n="7">Siguiente</button>${finde < 6 && h`<button class="b sec min" data-a="sabado">Ver sábado</button>`}<button class="b" data-a="nueva-cita">Nueva cita</button></div></div>
+    <div class="fila der"><button class="b sec min" data-a="semana" data-n="-7">Anterior</button><button class="b sec min" data-a="semana" data-n="0">Hoy</button><button class="b sec min" data-a="semana" data-n="7">Siguiente</button>${(completa || finde < 7) && h`<button class="b sec min" data-a="completa">${completa ? 'Ver días laborables' : 'Ver 7 días'}</button>`}<button class="b" data-a="nueva-cita">Nueva cita</button></div></div>
   ${angosto ? dias.map((d) => h`<section><h2>${fmt(d, { weekday: 'long', day: 'numeric' })}</h2><div class="lista-dia" style="margin-top:8px">${delDia(d).length ? delDia(d).map((c) => boton(c)) : h`<p class="suave">Sin citas</p>`}</div></section>`)
     : h`<div class="semana" style="--dias:${finde};--n:${n}"><div class="esq"></div>${dias.map((d) => h`<div class="dia-t ${d === hoy() ? 'hoy' : ''}">${fmt(d, { weekday: 'long' })}<b>${+d.slice(8)}</b></div>`)}
       <div class="horas">${Array.from({ length: n }, (_, i) => h`<span style="top:${i * 64}px">${(de + i) % 12 || 12} ${de + i < 12 ? 'am' : 'pm'}</span>`)}</div>${dias.map((d) => h`<div class="col" data-a="hueco" data-dia="${d}" data-de="${de}">${columnas(delDia(d))}</div>`)}</div><p class="suave peq" style="margin-top:10px">Toque un espacio vacío para agendar.</p>`}`;
@@ -135,7 +137,7 @@ async function dialogoCita({ inicio, paciente } = {}) {
 function dialogoCitaExistente(c) {
   const tel = c.telefono.replace(/\D/g, ''); const wa = tel.length === 10 ? `1${tel}` : tel;
   // El recordatorio no menciona psicología: otra persona puede ver el teléfono.
-  const msj = `Hola, le recordamos su cita el ${fmt(c.inicio, { weekday: 'long', day: 'numeric', month: 'long' })} a las ${hora(c.inicio)} Responda para confirmar. Gracias.`;
+  const msj = `Hola, le recordamos su cita el ${fmt(c.inicio, { weekday: 'long', day: 'numeric', month: 'long' })} a las ${hora(c.inicio)} Responda para confirmar${marca.telefono ? ` o llame al ${marca.telefono}` : ''}. Gracias.`;
   abrir(c.nombre, h`<p>${fmt(c.inicio, { weekday: 'long', day: 'numeric', month: 'long' })}, ${hora(c.inicio)} a ${hora(c.fin)}</p>
     <label>Estado<select name="estado">${opciones(Object.entries(ESTADOS), c.estado)}</select></label>
     <div class="dos">${campo('Fecha', 'dia', c.inicio.slice(0, 10), 'type="date" required')}${campo('Hora', 'hora', c.inicio.slice(11), 'type="time" required')}<label>Modalidad<select name="modalidad">${opciones([['presencial', 'Presencial'], ['virtual', 'Virtual']], c.modalidad)}</select></label></div>
@@ -162,9 +164,9 @@ async function dialogoPaciente(p) {
   const psi = !clin && !p ? await pedir('GET', 'psicologos') : [];
   abrir(p ? 'Editar expediente' : 'Nuevo paciente', h`${campo('Nombre completo', 'nombre', p?.nombre, 'required maxlength="120"')}
     ${psi.length > 0 && h`<label>Psicólogo<select name="psicologo">${opciones(psi.map((x) => [x.id, x.nombre]))}</select></label>`}
-    <div class="dos">${campo('Teléfono', 'telefono', p?.telefono, 'type="tel"')}${campo('Correo', 'correo', p?.correo, 'type="email"')}${campo('Fecha de nacimiento', 'nacimiento', p?.nacimiento, `type="date" max="${hoy()}"`)}${campo('Contacto de emergencia', 'emergencia', p?.emergencia)}</div>
+    <div class="dos">${campo('Teléfono', 'telefono', p?.telefono, 'type="tel"')}${campo('Correo', 'correo', p?.correo, 'type="email"')}${campo('Fecha de nacimiento', 'nacimiento', p?.nacimiento, `type="date" max="${hoy()}"`)}${campo('Encargado (si es menor de edad)', 'encargado', p?.encargado)}${campo('Contacto de emergencia', 'emergencia', p?.emergencia)}</div>
     ${clin && h`${area('Motivo de consulta', 'motivo', p?.motivo)}${area('Antecedentes', 'antecedentes', p?.antecedentes)}${area('Medicamentos', 'medicamentos', p?.medicamentos)}${area('Fe y comunidad (opcional)', 'fe', p?.fe)}
-    <label class="check"><input type="checkbox" name="consiente" ${p?.consiente ? 'checked' : ''}><span>El paciente autoriza que el sistema analice sus notas para sugerir diagnósticos y aprender de su caso. Puede retirarlo cuando quiera.</span></label>`}
+    <label class="check"><input type="checkbox" name="consiente" ${p?.consiente ? 'checked' : ''}><span>El paciente (o su encargado, si es menor) autoriza que el sistema analice sus notas para sugerir diagnósticos y aprender de su caso. Puede retirarlo cuando quiera.</span></label>`}
     ${p && h`<label class="check"><input type="checkbox" name="archivado" ${p.archivado ? 'checked' : ''}><span>Archivar expediente (se conserva, pero sale de la lista)</span></label>`}`,
   async (d) => { const r = await pedir(p ? 'PUT' : 'POST', p ? `pacientes/${p.id}` : 'pacientes', d); cerrar(); avisar('Expediente guardado'); if (p) navegar(); else location.hash = `#/paciente/${r.id}`; });
 }
@@ -178,7 +180,7 @@ async function verPaciente(id) {
   analisis = clin ? await pedir('GET', `pacientes/${id}/analisis`) : null;
   const edad = p.nacimiento && Math.floor((+u(hoy()) - +u(p.nacimiento)) / 31557600000);
   const dato = (t, v) => v && h`<dt>${t}</dt><dd>${v}</dd>`;
-  const datos = h`<section class="bloque"><h2>Datos</h2><dl>${dato('Teléfono', p.telefono)}${dato('Correo', p.correo)}${dato('Emergencia', p.emergencia)}${dato('Motivo', p.motivo)}${dato('Antecedentes', p.antecedentes)}${dato('Medicamentos', p.medicamentos)}${dato('Fe y comunidad', p.fe)}</dl></section>
+  const datos = h`<section class="bloque"><h2>Datos</h2><dl>${dato('Teléfono', p.telefono)}${dato('Correo', p.correo)}${dato('Encargado', p.encargado)}${dato('Emergencia', p.emergencia)}${dato('Motivo', p.motivo)}${dato('Antecedentes', p.antecedentes)}${dato('Medicamentos', p.medicamentos)}${dato('Fe y comunidad', p.fe)}</dl></section>
     <section class="bloque"><h2>Citas</h2>${p.citas.length ? h`<div class="tabla"><table><tbody>${p.citas.slice(0, 12).map((c) => h`<tr><td>${fechaL(c.inicio)}, ${hora(c.inicio)}</td><td>${ESTADOS[c.estado]}</td></tr>`)}</tbody></table></div>` : h`<p class="suave">Sin citas todavía.</p>`}</section>`;
   const cab = h`<div class="cab"><h1>${p.nombre}</h1>${p.nacimiento && h`<span class="suave">${edad} años</span>`}<div class="fila der"><button class="b sec" data-a="editar-paciente">Editar datos</button><button class="b ${clin ? 'sec' : ''}" data-a="cita-de">Agendar cita</button></div></div>`;
   if (!clin) return h`${cab}<div style="max-width:760px">${datos}</div>`;
@@ -192,14 +194,16 @@ async function verPaciente(id) {
       ${dx('descartado').length > 0 && h`<details><summary>Descartados (${dx('descartado').length})</summary>${dx('descartado').map((d) => h`<div class="fila peq"><span>${d.nombre}</span><button class="enlace" data-a="retirar" data-id="${d.id}">Volver a considerar</button></div>`)}</details>`}</section>
     ${panelApoyo(analisis)}</aside></div>`;
 }
+const enlaceFuente = (f) => h`<li><a href="${f.url}" target="_blank" rel="noopener noreferrer">${f.titulo}</a> <span class="suave peq">${f.fuente}</span></li>`;
 function panelApoyo(a) {
   if (!a.consiente) return h`<section class="apoyo"><h2>Apoyo diagnóstico</h2><p>Está apagado, incluidas las alertas de riesgo, porque el paciente no ha autorizado el análisis de sus notas. Si lo autoriza, márquelo en «Editar datos».</p></section>`;
   return h`<section class="apoyo" aria-label="Apoyo diagnóstico"><div><h2>Apoyo diagnóstico</h2><p class="suave peq">Es un consejo, no un diagnóstico. Solo lee palabras de sus notas y puede equivocarse u omitir algo, también en las alertas de riesgo.</p></div>
     ${a.riesgos.map((r) => h`<div class="riesgo ${r.activo ? '' : 'neg'}"><h3>${r.activo ? r.nombre : `${r.nombre}: mencionado como negado`}</h3>${r.citas.map((c) => h`<q>${c.texto}</q>`)}<p class="peq">${r.activo ? (r.nombre === 'Riesgo de suicidio' ? 'Evalúe hoy el riesgo y el plan de seguridad. Línea PAS: 1-800-981-0023. Línea 988.' : 'Evalúe la seguridad del paciente y sus deberes legales de notificación.') : 'Confirme que la lectura es correcta.'}</p></div>`)}
     ${a.sugerencias.length ? a.sugerencias.map((s, i) => h`<article class="sug"><div class="fila" style="flex-wrap:nowrap;align-items:start"><h3>${s.nombre} <span class="suave peq">${s.codigo}</span></h3><span class="nivel ${s.coincidencia} der">Coincidencia ${s.coincidencia}</span></div>
-      ${s.senales.length > 0 && h`<ul>${s.senales.map((x) => h`<li><strong>${x.nombre}</strong><q>${x.texto}</q></li>`)}</ul>`}
+      ${s.senales.length > 0 && h`<ul>${s.senales.map((x) => h`<li><strong>${x.nombre}</strong>${x.origen && h` <span class="suave peq">según ${x.origen}</span>`}<q>${x.texto}</q></li>`)}</ul>`}
       ${s.aprendido && h`<p class="apr">Se parece a ${s.casos} casos confirmados en este consultorio. Palabras en común: ${s.palabras.join(', ')}.</p>`}
       ${s.explorar.length > 0 && h`<details><summary>Qué falta explorar (${s.explorar.length})</summary><ul>${s.explorar.map((x) => h`<li>${x}</li>`)}</ul></details>`}
+      ${s.fuentes.length > 0 && h`<details><summary>Leer en fuentes oficiales</summary><ul>${s.fuentes.map(enlaceFuente)}</ul></details>`}
       <div class="fila"><button class="b min" data-a="confirmar" data-i="${i}">Confirmar</button><button class="b sec min" data-a="descartar" data-i="${i}">Descartar</button></div></article>`)
     : h`<p>${a.notas ? 'Las notas no tienen señales suficientes para sugerir algo.' : 'Las sugerencias aparecen al guardar la primera nota.'}</p>`}</section>`;
 }
@@ -213,12 +217,27 @@ async function dialogoDx(s) {
 
 // ---------- aprendizaje ----------
 async function verAprendizaje() {
-  const a = await pedir('GET', 'aprendizaje'); const e = a.evaluacion; const pct = (x) => `${Math.round(x * 100)}%`;
+  const [a, c] = await Promise.all([pedir('GET', 'aprendizaje'), pedir('GET', 'cerebro')]); const e = a.evaluacion; const pct = (x) => `${Math.round(x * 100)}%`;
   const max = Math.max(a.minimo, ...a.diagnosticos.map((d) => d.casos)); const activos = a.diagnosticos.filter((d) => d.activo).length;
   return h`<h1>Lo que el sistema ha aprendido</h1><p style="max-width:70ch;margin-top:10px">Cada diagnóstico que usted confirma o descarta mejora las sugerencias siguientes. Un diagnóstico empieza a usar lo aprendido con ${a.minimo} pacientes confirmados. Todo ocurre en este servidor.</p>
   <div class="cifras"><div><div class="grande">${a.casos}</div>casos confirmados con notas</div><div><div class="grande">${activos}</div>diagnósticos con aprendizaje activo</div>${e.evaluados > 0 && h`<div><div class="grande">${pct(e.conAprendizaje)}</div>acierto entre las 3 primeras sugerencias</div>`}</div>
   <p class="suave" style="max-width:70ch;margin-bottom:24px">${e.evaluados ? `Medido con ${e.evaluados} casos, ocultando cada uno al sistema antes de preguntarle. Con la guía inicial sola sería ${pct(e.soloGuia)}. Con pocos casos esta cifra varía mucho.` : `Faltan ${e.faltan} casos confirmados para poder medir su acierto.`}</p>
+  ${verCerebro(c, a.diagnosticos)}
+  <h2 style="margin-bottom:10px">Casos por diagnóstico</h2>
   <div class="tabla"><table><thead><tr><th>Diagnóstico</th><th>Casos</th><th class="oculta"></th><th>Aprendizaje</th></tr></thead><tbody>${a.diagnosticos.map((d) => h`<tr><td>${d.nombre} <span class="suave peq">${d.codigo}</span></td><td>${d.casos}</td><td class="oculta" style="width:26%"><div class="barra"><i style="width:${d.casos / max * 100}%"></i></div></td><td>${d.activo ? 'Activo' : h`<span class="suave">Solo guía inicial</span>`}</td></tr>`)}</tbody></table></div>`;
+}
+
+function verCerebro(c, dx) {
+  const nombre = (k) => dx.find((d) => d.codigo === k)?.nombre || k; const u = c.ultima;
+  const pend = c.propuestas.filter((p) => p.estado === 'pendiente'); const apr = c.propuestas.filter((p) => p.estado === 'aprobada');
+  const grupos = (l) => [...new Set(l.map((p) => p.codigo))].map((k) => [k, l.filter((p) => p.codigo === k)]);
+  return h`<section class="apoyo" style="margin-bottom:34px"><div class="fila"><h2>Lectura de fuentes oficiales</h2><button class="b sec min der" data-a="leer" ${c.leyendo ? 'disabled' : ''}>${c.leyendo ? 'Leyendo…' : 'Leer ahora'}</button></div>
+    <p style="max-width:75ch">Cada día el sistema lee MedlinePlus en español y busca revisiones recientes en PubMed, de los Institutos Nacionales de la Salud de EE. UU. Solo envía nombres de diagnósticos, nunca datos de pacientes.</p>
+    <p class="suave peq">${u ? `Última lectura: ${local(u.momento)}. ${u.nuevos} documentos nuevos o cambiados, ${u.propuestas} señales nuevas.` : 'Todavía no ha leído.'} En total: ${c.documentos} documentos y ${c.aprobadas} señales aprobadas.</p>
+    ${u?.errores > 0 && h`<p class="error">${u.errores} consultas fallaron (${u.error}). Se intentará de nuevo.</p>`}
+    ${pend.length > 0 && h`<div><h3>${pend.length === 1 ? 'Una señal espera' : `${pend.length} señales esperan`} su revisión</h3><p class="suave peq">No influyen en las sugerencias hasta que un psicólogo las apruebe. Aprobar vale para todo el consultorio.</p></div>${grupos(pend).map(([k, l], i) => h`<details class="sug" ${i ? '' : 'open'}><summary>${nombre(k)} (${l.length})</summary>${l.map((p) => h`<div class="fila"><span style="flex:1 1 220px">${p.frase} <a class="peq" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.fuente}</a></span><button class="b min" data-a="senal" data-id="${p.id}" data-si="1" data-frase="${p.frase}">Aprobar</button><button class="b sec min" data-a="senal" data-id="${p.id}">Rechazar</button></div>`)}</details>`)}`}
+    ${apr.length > 0 && h`<details><summary>Señales aprobadas (${apr.length})</summary>${apr.map((p) => h`<div class="fila peq"><span>${p.busqueda || p.frase} <span class="suave">${nombre(p.codigo)}</span></span><button class="enlace" data-a="senal" data-id="${p.id}">Quitar</button></div>`)}</details>`}
+    ${c.biblioteca.length > 0 && h`<details><summary>Biblioteca (${c.documentos})</summary>${grupos(c.biblioteca).map(([k, l]) => h`<h3 style="margin-top:12px">${nombre(k)}</h3><ul>${l.map(enlaceFuente)}</ul>`)}</details>`}</section>`;
 }
 
 // ---------- ajustes ----------
@@ -235,7 +254,7 @@ const ACCIONES = {
   cerrar, recargar: () => { borrador = null; location.reload(); },
   salir: async () => { if (borrador?.texto && !confirm('Hay una nota sin guardar. ¿Salir y perderla?')) return; borrador = null; await pedir('POST', 'salir'); location.hash = ''; location.reload(); },
   semana: (d) => { lunes = +d.n ? mas(lunes, +d.n) : lunesDe(hoy()); navegar(); },
-  sabado: () => { conSabado = true; navegar(); },
+  completa: () => { completa = !completa; navegar(); },
   'nueva-cita': () => dialogoCita(),
   hueco: (d, e, el) => { const m = Math.floor((e.clientY - el.getBoundingClientRect().top) / 32) * 30 + d.de * 60; dialogoCita({ inicio: `${d.dia}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }); },
   cita: (d) => dialogoCitaExistente(citas.find((c) => c.id === d.id)),
@@ -246,6 +265,15 @@ const ACCIONES = {
   'dx-manual': () => dialogoDx(), confirmar: (d) => dialogoDx(analisis.sugerencias[d.i]),
   descartar: async (d) => { const s = analisis.sugerencias[d.i]; await pedir('POST', `pacientes/${actual.id}/diagnosticos`, { codigo: s.codigo, nombre: s.nombre, estado: 'descartado', sugerido: true }); avisar('Descartado. El sistema lo tendrá en cuenta.'); navegar(); },
   retirar: async (d) => { await pedir('POST', `diagnosticos/${d.id}/retirar`); avisar('Listo'); navegar(); },
+  leer: async () => {
+    await pedir('POST', 'cerebro/leer'); avisar('Leyendo fuentes. Tarda cerca de un minuto.'); await navegar();
+    const v = setInterval(async () => { if (!location.hash.startsWith('#/aprendizaje') || candado) return clearInterval(v); try { if (!(await pedir('GET', 'cerebro')).leyendo) { clearInterval(v); navegar(); } } catch { clearInterval(v); } }, 4000);
+  },
+  senal: async (d) => {
+    const fin = async (x) => { await pedir('POST', `propuestas/${d.id}`, x); if ($('#dialogo').open) cerrar(); const y = scrollY; await navegar(); scrollTo(0, y); };
+    if (!d.si) return fin({ aprobar: false });
+    abrir('Aprobar señal', h`<p class="suave">La fuente dice: «${d.frase}». Escríbalo como suele aparecer en sus notas: el sistema buscará oraciones que tengan todas esas palabras.</p>${campo('Palabras que buscará en las notas', 'busqueda', d.frase, 'required maxlength="110"')}`, (x) => fin({ aprobar: true, busqueda: x.busqueda }), 'Aprobar');
+  },
   clave: () => abrir('Cambiar mi contraseña', h`${campo('Contraseña actual', 'actual', '', 'type="password" autocomplete="current-password" required')}${claveNueva('nueva')}`, async (d) => { await pedir('POST', 'contrasena', d); cerrar(); avisar('Contraseña cambiada'); }),
   'nuevo-usuario': () => abrir('Añadir usuario', h`${campo('Nombre', 'nombre', '', 'required')}${campo('Correo', 'correo', '', 'type="email" required')}<label>Rol<select name="rol">${opciones([['psicologo', 'Psicólogo'], ['recepcion', 'Recepción']])}</select></label>${claveNueva('clave')}<label class="check"><input type="checkbox" name="admin"><span>Puede administrar usuarios y ver el registro de accesos</span></label>`, async (d) => { await pedir('POST', 'usuarios', d); cerrar(); avisar('Usuario creado'); navegar(); }),
   'alternar-usuario': async (d) => { await pedir('PUT', `usuarios/${d.id}`, { activo: d.activo !== '1' }); navegar(); },

@@ -4,6 +4,8 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashContrasena, verificarContrasena, nuevoToken, huella, nuevoId } from './cifrado.js';
 import { entrenar, sugerir, analizarRiesgos, evaluar, MIN_CASOS } from './aprende/motor.js';
+import { crearCerebro } from './aprende/cerebro.js';
+import { raicesFrase } from './aprende/texto.js';
 import { GUIA } from './aprende/guia.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,7 +53,7 @@ const contrasena = (v) => {
   return v;
 };
 
-export function crearApp(base, { codigoInstalacion = null, cookieSegura = false, detrasDeProxy = false } = {}) {
+export function crearApp(base, { codigoInstalacion = null, cookieSegura = false, detrasDeProxy = false, cerebro: opcionesCerebro } = {}) {
   const { uno, todos, ejecutar, cifrar, descifrar, transaccion } = base;
   const registrar = (usuario, accion, objeto = null) =>
     ejecutar('INSERT INTO auditoria (momento, usuario, accion, objeto) VALUES (?,?,?,?)', new Date().toISOString(), usuario, accion, objeto);
@@ -76,6 +78,10 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
   }
   const obtenerModelo = () => (modelo ??= entrenar(obtenerCasos()));
 
+  const cerebro = crearCerebro(base, { ...opcionesCerebro, alCambiar: () => { extra = null; evaluacion = null; } });
+  let extra = null;
+  const obtenerExtra = () => (extra ??= cerebro.extra());
+
   // ---------- permisos ----------
   const esPsicologo = (u) => u.rol === 'psicologo' || falla(403, 'Solo el psicólogo tratante puede ver información clínica.');
   const esAdmin = (u) => u.admin || falla(403, 'Solo para administradores.');
@@ -91,6 +97,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
     const o = {
       nombre: texto(c.nombre, 'Nombre', { obligatorio: true, max: 120 }), telefono: texto(c.telefono, 'Teléfono', { max: 40 }),
       correo: c.correo ? correo(c.correo) : '', nacimiento: c.nacimiento ? fecha(c.nacimiento, 'Fecha de nacimiento') : '',
+      encargado: texto(c.encargado, 'Encargado', { max: 200 }),
       emergencia: texto(c.emergencia, 'Contacto de emergencia', { max: 200 }),
     };
     if (o.nacimiento > ahoraLocal().slice(0, 10)) falla(400, 'La fecha de nacimiento está en el futuro.');
@@ -260,7 +267,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
       if (!p.consiente) return { consiente: false, riesgos: [], sugerencias: [] };
       registrar(u.id, 'analizar notas', id);
       const ya = todos("SELECT id, contenido FROM diagnosticos WHERE paciente = ? AND estado <> 'retirado'", id).map((d) => descifrar(d.contenido, `dx:${d.id}`).codigo);
-      return { consiente: true, notas: notas.length, riesgos: analizarRiesgos(notas), sugerencias: sugerir(notas, obtenerModelo(), { excluir: ya }) };
+      return { consiente: true, notas: notas.length, riesgos: analizarRiesgos(notas), sugerencias: sugerir(notas, obtenerModelo(), { excluir: ya, extra: obtenerExtra() }).map((s) => ({ ...s, fuentes: cerebro.fuentes(s.codigo) })) };
     }],
     ['POST', '/api/pacientes/:id/diagnosticos', ({ u, b, id }) => {
       esPsicologo(u); paciente(u, id);
@@ -287,7 +294,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
     ['GET', '/api/aprendizaje', ({ u }) => {
       esPsicologo(u);
       const m = obtenerModelo();
-      evaluacion ??= evaluar(obtenerCasos());
+      evaluacion ??= evaluar(obtenerCasos(), 80, obtenerExtra());
       const cuenta = new Map(GUIA.map((g) => [g.codigo, { codigo: g.codigo, nombre: g.nombre, casos: 0 }]));
       for (const c of obtenerCasos()) for (const d of c.diagnosticos) {
         if (!cuenta.has(d.codigo)) cuenta.set(d.codigo, { codigo: d.codigo, nombre: d.nombre, casos: 0 });
@@ -295,6 +302,21 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
       }
       const activos = new Set(m.perfiles.map((p) => p.codigo));
       return { casos: m.total, minimo: MIN_CASOS, evaluacion, diagnosticos: [...cuenta.values()].map((d) => ({ ...d, activo: activos.has(d.codigo) })).sort((a, b) => b.casos - a.casos) };
+    }],
+    ['GET', '/api/cerebro', ({ u }) => { esPsicologo(u); return cerebro.resumen(); }],
+    ['POST', '/api/cerebro/leer', ({ u }) => {
+      esPsicologo(u);
+      if (!cerebro.leyendo()) { registrar(u.id, 'leer fuentes oficiales'); cerebro.leer().catch((e) => console.error('Cerebro:', e.message)); }
+      return {};
+    }],
+    ['POST', '/api/propuestas/:id', ({ u, b, id }) => {
+      esPsicologo(u);
+      if (typeof b.aprobar !== 'boolean') falla(400, 'Falta la decisión.');
+      const busqueda = texto(b.busqueda, 'La frase', { max: 110 });
+      if (busqueda && !raicesFrase(busqueda)) falla(400, 'Use entre una y seis palabras descriptivas; una sola debe tener al menos 6 letras.');
+      if (!cerebro.decidir(id, b.aprobar, u.id, busqueda || null)) falla(404, 'Señal no encontrada o ya decidida.');
+      registrar(u.id, b.aprobar ? 'aprobar señal' : 'rechazar señal', id);
+      return {};
     }],
     ['GET', '/api/catalogo', () => GUIA.map(({ codigo, nombre }) => ({ codigo, nombre }))],
 
@@ -358,7 +380,7 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
     return b && typeof b === 'object' && !Array.isArray(b) ? b : falla(400, 'JSON no válido.');
   }
 
-  return createServer(async (req, res) => {
+  const servidor = createServer(async (req, res) => {
     const cab = {
       'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
       'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -392,4 +414,6 @@ export function crearApp(base, { codigoInstalacion = null, cookieSegura = false,
       if (!res.headersSent) enviar(500, { error: 'Error interno. Intente de nuevo.' });
     }
   });
+  servidor.cerebro = cerebro;
+  return servidor;
 }
