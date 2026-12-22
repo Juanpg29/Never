@@ -1,0 +1,8 @@
+node_modules/
+datos/
+datos-demo/
+respaldos/
+*.db
+*.db-wal
+*.db-shm
+.env

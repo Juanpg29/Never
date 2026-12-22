@@ -1,0 +1,14 @@
+{
+  "name": "expediente-psicologia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Expedientes, agenda y apoyo diagnóstico para consultorios de psicología",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
+    "respaldo": "node --disable-warning=ExperimentalWarning scripts/respaldo.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}
