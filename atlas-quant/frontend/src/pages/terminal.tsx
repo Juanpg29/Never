@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Any, ago, api, sig, useGet } from "../lib";
+import { Any, ago, api, pct, sig, useGet } from "../lib";
 import { ChartPane, Drawing, PaneState, Plan, TFS } from "../market";
 import { go, useApp } from "../state";
 import { F, Modal, Note, Num, Status, act } from "../ui";
@@ -56,7 +56,7 @@ export function Watch({ list, pick, cur, toggle }: { list: string[]; pick: (s: s
   const { insts } = useApp(), fx = useGet("/watch", 60000);
   const m = new Map<string, Any>((fx.data ?? []).map((r: Any) => [r.symbol, r]));
   return <div className="stack"><div className="row" style={{ justifyContent: "space-between" }}><h2>Lista de seguimiento</h2>{toggle && <button className="link small" onClick={toggle}>{cur && list.includes(cur) ? "Quitar" : "Añadir"} {cur}</button>}</div>
-    <div className="wl">{list.map((s) => { const r = m.get(s), i = insts.find((x: Any) => x.symbol === s); return <button key={s} onClick={() => pick(s)}><span style={{ fontWeight: s === cur ? 700 : 400 }}>{s}</span><span>{r ? r.price.toFixed(i?.digits ?? 2) : "sin datos"}</span><span className={r ? (r.d1 >= 0 ? "up" : "down") : ""} style={{ minWidth: 58, textAlign: "right" }}>{r ? `${r.d1 >= 0 ? "+" : ""}${(r.d1 * 100).toFixed(2)}%` : ""}</span></button>; })}</div></div>;
+    <div className="wl">{list.map((s) => { const r = m.get(s), i = insts.find((x: Any) => x.symbol === s); return <button key={s} onClick={() => pick(s)}><span style={{ fontWeight: s === cur ? 700 : 400 }}>{s}</span><span>{r ? r.price.toFixed(i?.digits ?? 2) : "sin datos"}</span><span className={r ? (r.d1 >= 0 ? "up" : "down") : ""} style={{ minWidth: 58, textAlign: "right" }}>{r ? pct(r.d1, 2, true) : ""}</span></button>; })}</div></div>;
 }
 function Tech({ symbol }: { symbol: string }) {
   const t = useGet(`/view/technical_analysis?symbol=${symbol}`);

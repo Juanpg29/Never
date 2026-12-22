@@ -1,7 +1,7 @@
 .venv/
-data/
+/data/
 node_modules/
-dist/
+frontend/dist/
 __pycache__/
 *.pyc
 .pytest_cache/

@@ -46,7 +46,7 @@ export function ChartPane({ st, active, focus, tool, onDraw, drawings, replay, p
       c.priceScale("right").applyOptions({ mode: 2 });
     }
     const pl = (price: number, title: string, color: string, dash = 2) => main.createPriceLine({ price, title, color, lineWidth: 1, lineStyle: dash, axisLabelVisible: true });
-    lv.data?.levels.forEach((l: Any) => pl(l.price, `${l.kind} ×${l.touches}`, css("--ref")));
+    if (replay == null) lv.data?.levels.forEach((l: Any) => pl(l.price, `${l.kind} ×${l.touches}`, css("--ref")));
     if (plan) { pl(plan.entry, "Entrada", css("--accent"), 0); pl(plan.stop, "Stop", dn, 0); if (plan.target) pl(plan.target, "Objetivo", up, 0); }
     if (trades?.length) {
       const near = (t: number) => { let a = 0, b = ts.length - 1; while (b > a) { const m = (a + b + 1) >> 1; if (ts[m] <= t) a = m; else b = m - 1; } return T(a); };
@@ -71,7 +71,7 @@ export function ChartPane({ st, active, focus, tool, onDraw, drawings, replay, p
     const Y = (p: number) => h.main.priceToCoordinate(p) ?? -999, ink = css("--accent"), txt = css("--text");
     if (L.sessions && !["1d", "1w", "4h"].includes(L.tf)) {
       const vr = h.c.timeScale().getVisibleLogicalRange()!; const from = Math.max(0, Math.floor(vr.from as number)), to = Math.min(h.ts.length - 1, Math.ceil(vr.to as number));
-      if (to - from < 3000) Object.values<Any>(L.sessions).forEach((s, k) => { const fmt = new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone: s.tz }); let run: number | null = null; g.fillStyle = line(k); g.globalAlpha = .07; for (let i = from; i <= to + 1; i++) { const on = i <= to && ((x) => x >= s.start && x < s.end)(+fmt.format(h.ts[i] * 1000)); if (on && run == null) run = i; if (!on && run != null) { const a = h.c.timeScale().logicalToCoordinate(run as Any)!, b = h.c.timeScale().logicalToCoordinate((i - 1) as Any)!; g.fillRect(a, 0, b - a, H); g.globalAlpha = .9; g.fillText(s.name, a + 3, H - 32 - k * 14); g.globalAlpha = .07; run = null; } } }); g.globalAlpha = 1;
+      if (to - from < 3000) Object.values<Any>(L.sessions).forEach((s, k) => { const fmt = new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone: s.tz }); let run: number | null = null; g.fillStyle = line(k); g.globalAlpha = .07; for (let i = from; i <= to + 1; i++) { const on = i <= to && ((x) => x >= s.start && x < s.end)(+fmt.format(h.ts[i] * 1000)); if (on && run == null) run = i; if (!on && run != null) { const a = h.c.timeScale().logicalToCoordinate(run as Any)!, b = h.c.timeScale().logicalToCoordinate((i - 1) as Any)!; g.fillRect(a, 0, b - a, H); if (b - a > 62) { g.globalAlpha = .9; g.fillText(s.name, a + 3, H - 32 - k * 14); } g.globalAlpha = .07; run = null; } } }); g.globalAlpha = 1;
     }
     const all: Drawing[] = [...(L.drawings ?? [])];
     if (pending.current && hover.current && L.tool) all.push({ id: "tmp", type: L.tool, a: pending.current, b: hover.current, rr: 4 });

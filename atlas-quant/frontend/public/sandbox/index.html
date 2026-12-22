@@ -20,7 +20,7 @@
       } catch (err) { postMessage({ type: "error", text: String(err.message || err) }); }
     };`;
   let w;
-  const start = () => { w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" }); w.onmessage = (e) => parent.postMessage(e.data, "*"); w.onerror = (e) => parent.postMessage({ type: "error", text: e.message || "No se pudo iniciar Python." }, "*"); };
+  const start = () => { w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); w.onmessage = (e) => parent.postMessage(e.data, "*"); w.onerror = (e) => parent.postMessage({ type: "error", text: e.message || "No se pudo iniciar Python." }, "*"); };
   addEventListener("message", (e) => {
     if (e.source !== parent) return;
     if (e.data.type === "stop") { w && w.terminate(); w = null; return; }

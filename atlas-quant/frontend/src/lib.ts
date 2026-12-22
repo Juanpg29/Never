@@ -69,7 +69,7 @@ const nf = (d: number, o = {}) => new Intl.NumberFormat("es-US", { minimumFracti
 export const num = (v: Any, d = 2) => (v == null || !isFinite(v) ? "–" : nf(d).format(v).replace("-", "−"));
 export const pct = (v: Any, d = 1, sign = false) => (v == null ? "–" : (sign && v > 0 ? "+" : "") + num(v * 100, d) + "%");
 export const usd = (v: Any, d = 2, sign = false) => (v == null ? "–" : (v < 0 ? "−" : sign && v > 0 ? "+" : "") + "$" + nf(d).format(Math.abs(v)));
-export const sig = (v: Any, n = 4) => (v == null ? "–" : v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e7) ? v.toExponential(2).replace("-", "−") : num(v, Math.max(0, Math.min(6, n - 1 - Math.floor(Math.log10(Math.abs(v) || 1))))));
+export const sig = (v: Any, n = 4) => (v == null ? "–" : Number.isInteger(v) && Math.abs(v) < 1e10 ? num(v, 0) : v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e10) ? v.toExponential(2).replace("-", "−") : num(v, Math.max(0, Math.min(6, n - 1 - Math.floor(Math.log10(Math.abs(v) || 1))))));
 export const pval = (v: Any) => (v == null ? "–" : v < 0.001 ? "< 0.001" : num(v, 3));
 export function fmt(v: Any, f = "num"): string {
   if (v == null) return "–";

@@ -73,7 +73,13 @@ def check_args(t: Tool, a: Any) -> dict:
 
 
 def title_for(t: Tool, a: dict) -> str:
-    x = a.get("symbol") or a.get("strategy") or ", ".join(a.get("symbols", [])[:4]) or a.get("model") or a.get("query") or ""
+    x = a.get("symbol") or ""
+    if a.get("strategy"):
+        try:
+            x = " · ".join(filter(None, (library.find(a["strategy"])["name"], x)))
+        except ValueError:
+            x = a["strategy"]
+    x = x or ", ".join(a.get("symbols", [])[:4]) or a.get("model") or a.get("query") or ""
     if t.name == "lab_model" and a.get("model") in lab.REG:
         x = lab.REG[a["model"]].name + (f" · {', '.join(a['symbols'][:3])}" if a.get("symbols") else "")
     return t.title + (f" · {x}" if x else "")
@@ -148,7 +154,7 @@ def lab_model(a, p=nop):
 
 @tool("forex_overview", "forex", "Panorama Forex", "Movimiento de los 10 pares, correlaciones de 120 días, sesiones abiertas ahora y diferenciales de tasas a un día.")
 def forex(a, p=nop):
-    rows, C, nm = [], [], []
+    rows, by = [], {}
     for i in instruments.CATALOG.values():
         if i.cls != "forex":
             continue
@@ -158,13 +164,13 @@ def forex(a, p=nop):
             continue
         c = s.c
         rows.append({"symbol": i.symbol, "price": c[-1], "ts": int(s.ts[-1]), "source": s.source, **{f"d{k}": c[-1] / c[-1 - k] - 1 for k in (1, 5, 20) if len(c) > k}, "vol": float(np.diff(np.log(c[-61:])).std() * np.sqrt(252))})
-        if s.source == "ecb" or not C:
-            C.append(np.diff(np.log(c[-121:])))
-            nm.append(i.symbol)
+        by.setdefault(s.source, {})[i.symbol] = s
     if not rows:
         raise store.NoData("No hay datos de Forex. Actualice el BCE en Integraciones.")
-    k = min(map(len, C))
-    M = np.corrcoef(np.array([x[-k:] for x in C])) if len(C) > 1 else np.ones((1, 1))
+    # Solo se correlacionan series de la misma fuente y en fechas comunes: cierres a horas distintas falsean el resultado.
+    grp = max(by.values(), key=len)
+    nm, days = list(grp), sorted(set.intersection(*(set(s.ts.tolist()) for s in grp.values())))[-121:]
+    M = np.corrcoef([np.diff(np.log(s.c[np.searchsorted(s.ts, days)])) for s in grp.values()]) if len(grp) > 1 and len(days) > 30 else np.eye(len(grp))
     op = [sp.SESSION_NAMES[n] for n in sp.SESSIONS if sp.session_mask(np.array([sp.now_ts()]), [n])[0]] if datetime.now(timezone.utc).weekday() < 5 else []
     rates = {}
     for ccy, sid in {"USD": "DFF", "EUR": "ECBDFR", "JPY": "IRSTCI01JPM156N", "GBP": "IRSTCI01GBM156N"}.items():
