@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { computeTotals, cleanChoice, inPackage, type Choice, type QuoteDoc } from '../shared/quote.ts'
 import { t as tr } from '../shared/i18n.ts'
 import { fmtMoney } from '../shared/money.ts'
-import { unit, buildPdf, pdfBlob, fileName, save, type PdfInput, type Brand } from '../shared/pdf.ts'
+import { onColor, unit, buildPdf, pdfBlob, fileName, save, type PdfInput, type Brand } from '../shared/pdf.ts'
 import { fileBlob } from './api.ts'
 import { shareFile, NATIVE } from './native.ts'
 
@@ -31,6 +31,7 @@ export function DocView({ doc: d, choice, onChoice, files }: { doc: QuoteDoc; ch
     {d.photos.length > 0 && <section className="card"><h2>{T('Fotografías')}</h2><div className="photos">{d.photos.map((p) => <figure key={p.id}><Img path={`${files}/${p.id}`} alt={p.caption || T('Fotografía del proyecto')} />{p.caption && <figcaption className="sm muted">{p.caption}</figcaption>}</figure>)}</div></section>}
     {d.attachments.length > 0 && <section className="card"><h2>{T('Documentos adjuntos')}</h2>{d.attachments.map((a) => <button key={a.id} className="btn s" style={{ margin: '0 8px 8px 0' }} onClick={async () => save(await fileBlob(`${files}/${a.id}`), a.name)}>{a.name}</button>)}</section>}
     {([['Forma de pago', d.paymentTerms], ['Garantía', d.warranty], ['Términos y condiciones', d.terms]] as const).filter(([, v]) => v).map(([k, v]) => <section className="card" key={k}><h2>{T(k)}</h2><p className="prose muted">{v}</p></section>)}
+    {d.look?.foot && <p className="prose muted" style={{ textAlign: 'center', padding: '8px 0' }}>{d.look.foot}</p>}
   </div>
 }
 export function TotalsList({ doc: d, choice, lang }: { doc: QuoteDoc; choice?: Choice; lang: string }) {
@@ -38,5 +39,9 @@ export function TotalsList({ doc: d, choice, lang }: { doc: QuoteDoc; choice?: C
   return <dl className="tt" style={{ marginTop: 16 }}><div><dt>{T('Subtotal')}</dt><dd>{m(x.subtotal)}</dd></div>{x.discount > 0n && <div><dt>{T('Descuento')}</dt><dd>−{m(x.discount)}</dd></div>}{x.taxes.filter((k) => k.amount).map((k, i) => <div key={i}><dt>{k.name} {k.rate} %</dt><dd>{k.withhold && '−'}{m(k.amount)}</dd></div>)}<div className="big"><dt>{T('Total')}</dt><dd aria-live="polite" data-testid="total">{m(x.total)}</dd></div>{x.deposit > 0n && <div><dt>{T('Depósito para comenzar')}</dt><dd>{m(x.deposit)}</dd></div>}</dl>
 }
 /** Identidad de la empresa para los PDF generados desde la aplicación. */
-export const orgBrand = (me: any): Omit<Brand, 'logo'> => { const s = me.org.settings, f = me.plan.features; return { name: me.org.name, color: s.color, address: s.address, phone: s.phone, email: s.email, website: s.website, taxId: s.taxId, signer: s.signer, signature: s.signature || null, payMethods: s.payMethods, badge: !f.includes('no_brand') } }
-export const orgLogo = (me: any): string | null => (me.plan.features.includes('branding') ? me.org.logo : null)
+export const orgBrand = (me: any, d?: QuoteDoc): Omit<Brand, 'logo'> => { const s = me.org.settings, f = me.plan.features, k = f.includes('branding') ? d?.look : undefined; return { name: me.org.name, color: k?.color ?? s.color, pos: k?.pos, size: k?.size, address: s.address, phone: s.phone, email: s.email, website: s.website, taxId: s.taxId, signer: s.signer, signature: s.signature || null, payMethods: s.payMethods, badge: !f.includes('no_brand') } }
+export const orgLogo = (me: any, d?: QuoteDoc): string | null => (!me.plan.features.includes('branding') || d?.look?.hide ? null : d?.look?.logo ?? me.org.logo)
+/** Encabezado con la marca de la empresa: portal, vista previa y panel de diseño. */
+export function DocHead({ brand: b, logo, label, number, date, template }: { brand: Omit<Brand, 'logo'>; logo: string | null; label: string; number: string; date: string; template: QuoteDoc['template'] }) {
+  return <header className={`pthead ${template} at-${b.pos ?? 'left'} sz-${b.size ?? 'm'}`} style={{ ['--pb' as any]: b.color, ['--po' as any]: onColor(b.color) }}>{logo && <div className="lgo"><Img path={logo} alt={b.name} /></div>}<div className="who"><b className="bold">{b.name}</b><p className="sm">{[b.phone, b.email, b.address].filter(Boolean).join(' · ')}</p></div><div className="r"><p className="bold">{label} {number}</p><p className="sm">{date}</p></div></header>
+}

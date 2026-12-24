@@ -1,8 +1,8 @@
 import { fmtMoney } from './money.ts'
-import { computeTotals, cleanChoice, inPackage, type Choice, type QuoteDoc } from './quote.ts'
+import { computeTotals, cleanChoice, inPackage, type Choice, type Look, type QuoteDoc } from './quote.ts'
 import { t } from './i18n.ts'
 
-export interface Brand { name: string; color: string; logo?: string | null; address?: string; phone?: string; email?: string; website?: string; taxId?: string; signer?: string; signature?: string | null; badge?: boolean; payMethods?: string }
+export interface Brand { name: string; color: string; logo?: string | null; address?: string; phone?: string; email?: string; website?: string; taxId?: string; signer?: string; signature?: string | null; badge?: boolean; payMethods?: string; pos?: Look['pos']; size?: Look['size'] }
 export interface Party { name: string; company?: string | null; email?: string | null; phone?: string | null; address?: string | null; tax_id?: string | null }
 export interface PdfInput {
   kind: 'quote' | 'invoice'; number: string; doc: QuoteDoc; brand: Brand; client?: Party | null; choice?: Choice | null; url?: string; version?: number
@@ -15,7 +15,7 @@ export const onColor = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) =>
 
 export function buildPdf(x: PdfInput): any {
   const { doc: d, brand: b } = x, L = d.lang, T = (k: string, v?: any) => t(L, k, v), ch = cleanChoice(d, x.choice ?? undefined), tot = computeTotals(d, ch), m = (n: bigint | number) => fmtMoney(n, d.currency, L)
-  const tpl = d.template, color = tpl === 'minimal' ? '#13201B' : b.color, soft = '#5A6762', line = '#DCE2DB', on = onColor(b.color)
+  const tpl = d.template, color = onColor(b.color) === '#FFFFFF' ? b.color : '#13201B', soft = '#5A6762', line = '#DCE2DB', on = onColor(b.color)
   const label = x.kind === 'quote' ? T('Cotización') : T('Factura')
   const small = (s: any) => ({ text: s, fontSize: 9, color: soft })
   const lines = (a: (string | null | undefined)[]) => a.filter(Boolean).map((s) => small(s))
@@ -37,9 +37,10 @@ export function buildPdf(x: PdfInput): any {
     ...(tot.deposit > 0n && x.kind === 'quote' ? [tr(T('Depósito para comenzar'), m(tot.deposit))] : []), ...(x.kind === 'invoice' && x.paid != null ? [tr(T('Pagado'), m(x.paid)), tr(T('Saldo pendiente'), m(tot.total - BigInt(x.paid)), true)] : [])]
   const pkg = d.packages.find((p) => p.id === ch.pkg)
   const text = (title: string, s?: string) => (s ? [h(title), { text: s, fontSize: 9.5, lineHeight: 1.25 }] : [])
-  const logo = b.logo ? { image: b.logo, fit: [120, 52] } : null, inverse = tpl === 'premium'
-  const head = { columns: [{ width: '*', stack: [...(logo ? [{ ...logo, margin: [0, 0, 0, 6] }] : []), { text: b.name, bold: true, fontSize: 15, color: inverse ? on : color }, ...[b.address, b.phone, b.email, b.website, b.taxId].filter(Boolean).map((s) => ({ text: s, fontSize: 9, color: inverse ? on : soft }))] },
-    { width: 'auto', stack: [{ text: label, fontSize: tpl === 'minimal' ? 20 : 24, bold: true, color: inverse ? on : color, alignment: 'right' }, { text: x.number, alignment: 'right', fontSize: 11, color: inverse ? on : soft }] }] }
+  const logo = b.logo ? { image: b.logo, fit: ({ s: [90, 36], m: [130, 54], l: [210, 90] } as const)[b.size ?? 'm'], alignment: b.pos ?? 'left' } : null, inverse = tpl === 'premium'
+  const cols = { columns: [{ width: '*', stack: [...(logo && (b.pos ?? 'left') === 'left' ? [{ ...logo, margin: [0, 0, 0, 6] }] : []), { text: b.name, bold: true, fontSize: 15, color: inverse ? on : color }, ...[b.address, b.phone, b.email, b.website, b.taxId].filter(Boolean).map((s) => ({ text: s, fontSize: 9, color: inverse ? on : soft }))] },
+    { width: logo && b.pos === 'right' ? 220 : 'auto', stack: [...(logo && b.pos === 'right' ? [{ ...logo, margin: [0, 0, 0, 6] }] : []), { text: label, fontSize: tpl === 'minimal' ? 20 : 24, bold: true, color: inverse ? on : color, alignment: 'right' }, { text: x.number, alignment: 'right', fontSize: 11, color: inverse ? on : soft }] }] }
+  const head = logo && b.pos === 'center' ? { stack: [{ ...logo, margin: [0, 0, 0, 10] }, cols] } : cols
   const footer = (p: number, n: number) => ({ margin: [44, 14, 44, 0], columns: [small(b.badge ? T('Creado con QuotePro') : b.name), { ...small(T('Página {p} de {n}', { p, n })), alignment: 'right' }] })
   return {
     pageSize: ['USD', 'CAD', 'MXN', 'COP', 'DOP', 'CLP'].includes(d.currency) ? 'LETTER' : 'A4', pageMargins: [44, 44, 44, 54], defaultStyle: { font: 'Roboto', fontSize: 10, color: '#13201B' }, footer, info: { title: `${label} ${x.number}`, author: b.name, creator: 'QuotePro' },
@@ -54,12 +55,13 @@ export function buildPdf(x: PdfInput): any {
       ...(d.title ? [{ text: d.title, fontSize: 16, bold: true, margin: [0, 20, 0, 4] }] : [{ text: '', margin: [0, 14, 0, 0] }]), ...(d.description ? [{ text: d.description, color: soft, margin: [0, 0, 0, 10], lineHeight: 1.25 }] : []),
       ...(pkg ? [{ text: `${T('Propuesta')}: ${pkg.name}`, bold: true, color, margin: [0, 4, 0, pkg.desc ? 0 : 8] }, ...(pkg.desc ? [{ ...small(pkg.desc), margin: [0, 0, 0, 8] }] : [])] : []),
       ...groups,
-      { unbreakable: true, margin: [0, 16, 0, 0], columns: [x.url ? { width: 90, stack: [{ qr: x.url, fit: 78, foreground: '#13201B' }, small(T('Ver en línea'))] } : { width: 90, text: '' }, { width: '*', text: '' }, { width: 250, table: { widths: ['*', 'auto'], body: totals }, layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3 } }] },
+      { unbreakable: true, margin: [0, 16, 0, 0], columns: [x.url ? { width: 90, stack: [{ qr: x.url, fit: 78, foreground: '#13201B' }, { ...small(T('Ver en línea')), margin: [0, 5, 0, 0] }] } : { width: 90, text: '' }, { width: '*', text: '' }, { width: 250, table: { widths: ['*', 'auto'], body: totals }, layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3 } }] },
       ...(optional.length ? [h(T('Opcionales no incluidos en el total')), table(optional)] : []),
       ...(d.packages.length > 1 && !x.accepted && x.kind === 'quote' ? [h(T('Otras propuestas')), { ul: d.packages.filter((p) => p.id !== ch.pkg).map((p) => `${p.name}: ${m(computeTotals(d, { pkg: p.id, options: ch.options }).total)}`), fontSize: 10 }] : []),
       ...(x.photos?.length ? [h(T('Fotografías')), ...pairs(x.photos).map((p) => ({ unbreakable: true, margin: [0, 0, 0, 10], columnGap: 12, columns: [...p.map((f) => ({ width: '*', stack: [{ image: f.data, fit: [250, 190] }, ...(f.caption ? [small(f.caption)] : [])] })), ...(p.length < 2 ? [{ width: '*', text: '' }] : [])] }))] : []),
       ...(x.payments?.length ? [h(T('Pagos recibidos')), { table: { widths: ['auto', '*', 'auto', 'auto'], body: x.payments.map((p) => [p.number, p.method, date(p.paid_on, L), { text: m(p.amount), alignment: 'right' }]) }, layout: 'lightHorizontalLines' }] : []),
       ...text(T('Forma de pago'), d.paymentTerms), ...(x.kind === 'invoice' || x.accepted ? text(T('Cómo pagar'), b.payMethods) : []), ...text(T('Garantía'), d.warranty), ...text(T('Términos y condiciones'), d.terms),
+      ...(d.look?.foot ? [{ text: d.look.foot, alignment: 'center', color: soft, italics: true, margin: [0, 22, 0, 0] }] : []),
       ...(x.kind === 'quote' && (b.signature || b.signer || x.accepted) ? [{ unbreakable: true, margin: [0, 26, 0, 0], columnGap: 30, columns: [sign(b.signature, b.signer || b.name, b.name), x.accepted ? sign(x.accepted.signature, x.accepted.name, `${x.accepted.manual ? T('Aceptación registrada manualmente') : T('Aceptada electrónicamente')} · ${new Date(x.accepted.at).toLocaleString(L)}`) : sign(null, T('Firma del cliente'), '')] }] : []),
       ...(x.accepted ? [{ text: `SHA-256 ${x.accepted.sha256}`, fontSize: 7, color: soft, margin: [0, 8, 0, 0] }] : []),
     ],

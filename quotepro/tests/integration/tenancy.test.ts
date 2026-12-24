@@ -1,0 +1,47 @@
+import { beforeAll, expect, test } from 'vitest'
+import { B, doc, id, key, PNG, quote, sent, sql, User, user } from './kit.ts'
+let a: User, b: User, X: Record<string, string> = {}
+beforeAll(async () => {
+  a = await user('enterprise'); b = await user('enterprise'); X.client = id(); X.cat = id(); X.task = id(); X.tpl = id(); X.branch = id(); X.inv = id()
+  await a.put('/clients/' + X.client, { name: 'Privado' }); await a.put('/catalog/' + X.cat, { name: 'Privado', price: '1', cost: '1' }); await a.put('/tasks/' + X.task, { title: 'Privado' }); await a.put('/templates/' + X.tpl, { name: 'Privado', doc: doc() }); await a.put('/branches/' + X.branch, { name: 'Privado' })
+  X.quote = (await sent(a, {}, { client_id: X.client })).id; await a.put('/invoices/' + X.inv, { doc: doc({ title: 'Privado' }) }); await a.post(`/invoices/${X.inv}/issue`); X.pay = (await a.post(`/invoices/${X.inv}/payments`, { amount: 1, method: 'x', paid_on: '2026-12-01' })).b.id; X.file = ((await (await a.raw('POST', '/api/files', PNG)).json()) as any).id
+})
+test('otra empresa no lee ni modifica ningún recurso', async () => {
+  const before = sql('SELECT (SELECT group_concat(name||updated_at) FROM clients)||(SELECT group_concat(rev||status) FROM quotes)||(SELECT group_concat(status||paid) FROM invoices)||(SELECT count(*) FROM payments)||(SELECT count(*) FROM tasks)||(SELECT count(*) FROM catalog)||(SELECT count(*) FROM templates)||(SELECT count(*) FROM branches) x')[0].x
+  const T: [string, string, any?][] = [['GET', `/clients/${X.client}`], ['POST', `/clients/${X.client}/note`, { text: 'x' }], ['GET', `/quotes/${X.quote}`], ['GET', `/quotes/${X.quote}/versions/1`], ['POST', `/quotes/${X.quote}/send`, { rev: 1 }], ['POST', `/quotes/${X.quote}/link`, {}], ['POST', `/quotes/${X.quote}/reply`, { text: 'x' }], ['POST', `/quotes/${X.quote}/status`, { status: 'rejected' }], ['POST', `/quotes/${X.quote}/archive`, {}], ['DELETE', `/quotes/${X.quote}`], ['POST', `/quotes/${X.quote}/invoice`, {}], ['GET', `/invoices/${X.inv}`], ['POST', `/invoices/${X.inv}/issue`, {}], ['POST', `/invoices/${X.inv}/void`, {}], ['POST', `/invoices/${X.inv}/payments`, { amount: 1, method: 'x', paid_on: '2026-12-01' }], ['DELETE', `/payments/${X.pay}`], ['GET', `/files/${X.file}`]]
+  for (const [m, p, d] of T) expect([p, (await b.req(m, p, d)).s]).toEqual([p, 404])
+  for (const p of ['client', 'cat', 'task', 'tpl', 'branch']) await b.del(`/${{ client: 'clients', cat: 'catalog', task: 'tasks', tpl: 'templates', branch: 'branches' }[p]}/${X[p]}`)
+  expect(sql('SELECT (SELECT group_concat(name||updated_at) FROM clients)||(SELECT group_concat(rev||status) FROM quotes)||(SELECT group_concat(status||paid) FROM invoices)||(SELECT count(*) FROM payments)||(SELECT count(*) FROM tasks)||(SELECT count(*) FROM catalog)||(SELECT count(*) FROM templates)||(SELECT count(*) FROM branches) x')[0].x).toBe(before)
+})
+test('las listas y la exportación de otra empresa no contienen datos ajenos', async () => { for (const p of ['/clients', '/quotes', '/invoices', '/catalog', '/tasks', '/notifications', '/branches', '/team', '/audit', '/stats', '/export', '/reports/accounting', '/reports/services', '/reports/team', '/reports/branches']) { const r = await b.get(p); expect([p, r.s]).toEqual([p, 200]); expect([p, JSON.stringify(r.b).includes('Privado'), JSON.stringify(r.b).includes(X.quote)]).toEqual([p, false, false]) } expect(JSON.stringify((await b.get('/templates')).b.mine)).toBe('[]') })
+test('no admite referencias cruzadas entre empresas', async () => {
+  expect((await b.put('/quotes/' + id(), { doc: doc(), client_id: X.client })).s).toBe(400); expect((await b.put('/quotes/' + id(), { doc: doc(), branch_id: X.branch })).s).toBeGreaterThanOrEqual(400); expect((await b.put('/quotes/' + id(), { doc: doc({ photos: [{ id: X.file }] }) })).s).toBe(400); expect((await b.put('/tasks/' + id(), { title: 'x', quote_id: X.quote })).s).toBe(400); expect((await b.put('/catalog/' + id(), { name: 'x', photo: X.file })).s).toBe(400); expect((await b.put('/org', { logo: X.file })).s).toBe(400); expect((await b.post('/auth/switch', { org: await a.orgId() })).s).toBe(404)
+  // mismo identificador en otra empresa: crea uno propio, no toca el ajeno
+  expect((await b.put('/clients/' + X.client, { name: 'Mío' })).s).toBe(200); expect((await a.get('/clients/' + X.client)).b.client.name).toBe('Privado')
+})
+test('toda la API exige sesión', async () => { const v = new User(); for (const p of ['/clients', '/quotes', '/invoices', '/catalog', '/stats', '/export', '/team', '/templates', '/billing/history', '/admin/overview', '/notifications', '/files/' + X.file, '/referrals', '/support']) expect([p, (await v.get(p)).s]).toEqual([p, 401]) })
+test('invitaciones, roles y permisos', async () => {
+  const join = async (role: string) => { const e = `m-${id()}@example.com`, r = (await a.post('/team/invite', { email: e, role })).b, tok = r.url.match(/[?&/](?:invite=)?([\w-]{30,})/)![1], u = new User(e); expect((await new User().post('/auth/register', { email: `x-${id()}@example.com`, name: 'x', key: key('x'), terms: true, invite: tok })).b.error).toBe('invite_email'); await u.register({ invite: tok }); return u }
+  const s = await join('sales'), v = await join('viewer'), m = await join('manager')
+  expect(JSON.stringify((await s.get('/catalog')).b)).not.toContain('"cost"'); expect((await s.get('/quotes/' + X.quote)).s).toBe(404); expect((await s.get('/quotes')).b).toHaveLength(0)
+  const g = await quote(s, { items: [{ ...doc().items[0], cost: '999' }] }); const r = (await s.get('/quotes/' + g.id)).b; expect(r.cost).toBeNull(); expect(JSON.stringify(r.doc)).not.toContain('999'); expect((await s.get('/stats')).b.current.profit).toBeNull()
+  // el vendedor no puede borrar costos que no ve
+  const full = (await a.get('/quotes/' + g.id)).b; await a.put('/quotes/' + g.id, { doc: { ...full.doc, items: full.doc.items.map((i: any) => ({ ...i, cost: '55' })) }, rev: full.rev }); const sv = (await s.get('/quotes/' + g.id)).b; await s.put('/quotes/' + g.id, { doc: { ...sv.doc, title: 'editada' }, rev: sv.rev }); expect((await a.get('/quotes/' + g.id)).b.doc.items[0].cost).toBe('55')
+  for (const p of ['/invoices', '/team', '/export', '/audit']) expect([p, (await s.get(p)).s]).toEqual([p, 403]); expect((await s.put('/org', { name: 'hack' })).s).toBe(403); expect((await s.post('/billing/cancel')).s).toBe(403)
+  expect((await v.get('/quotes/' + X.quote)).s).toBe(200); expect((await v.put('/quotes/' + id(), { doc: doc() })).s).toBe(403); expect((await v.put('/clients/' + id(), { name: 'x' })).s).toBe(403); expect((await v.raw('POST', '/api/files', PNG)).status).toBe(403)
+  expect((await m.get('/invoices')).s).toBe(200); expect((await m.get('/team')).s).toBe(403)
+  // un administrador no puede escalar ni tocar al propietario
+  const ad = await join('admin'), team = (await ad.get('/team')).b.members, own = team.find((x: any) => x.role === 'owner'); expect((await ad.put('/team/' + own.id, { role: 'viewer' })).s).toBeGreaterThanOrEqual(400); expect((await ad.del('/team/' + own.id)).s).toBeGreaterThanOrEqual(400); expect((await ad.put('/team/' + team.find((x: any) => x.email === s.email).id, { role: 'owner' })).s).toBe(400)
+  // si el plan baja, el equipo queda en lectura
+  await a.plan('free'); expect((await m.put('/quotes/' + id(), { doc: doc() })).s).toBe(403); expect((await m.get('/quotes')).s).toBe(200); expect((await a.put('/clients/' + id(), { name: 'ok' })).s).toBe(200); await a.plan('enterprise')
+  const mid = team.find((x: any) => x.email === s.email).id; expect((await a.del('/team/' + mid)).s).toBe(200); expect((await s.get('/quotes')).s).toBeGreaterThanOrEqual(401)
+})
+test('las funciones de pago se verifican en el servidor', async () => {
+  const f = await user(), F: [string, string, any][] = [['PUT', '/invoices/' + id(), { doc: doc() }], ['PUT', '/tasks/' + id(), { title: 'x' }], ['POST', '/catalog/import', { rows: [] }], ['POST', '/clients/import', { rows: [] }], ['PUT', '/branches/' + id(), { name: 'x' }], ['POST', '/team/invite', { email: 'z@example.com', role: 'sales' }]]
+  for (const [m, p, d] of F) expect([p, (await f.req(m, p, d)).s]).toEqual([p, 402]); for (const p of ['/reports/services', '/reports/branches', '/reports/monthly', '/reports/accounting']) expect([p, (await f.get(p)).s]).toEqual([p, 402])
+  const q = await quote(f, { template: 'premium' }); expect((await f.get('/quotes/' + q.id)).b.doc.template).toBe('minimal')
+  for (let i = 0; i < 25; i++) await f.put('/catalog/' + id(), { name: 'n' + i }); expect((await f.put('/catalog/' + id(), { name: 'z' })).b.error).toBe('limit_catalog')
+  await f.plan('business'); expect((await f.post('/catalog/import', { rows: [{ name: 'Bien', price: '10', cost: '5' }, { name: '', price: '1' }, { name: 'Mal', price: 'abc' }] })).b).toEqual({ added: 1, errors: [3, 4] })
+  sql('UPDATE orgs SET plan_until=? WHERE id=?', Date.now() - 4 * 864e5, await f.orgId()); expect((await f.get('/auth/me')).b.plan.id).toBe('free')
+})
+test('cabeceras de seguridad', async () => { for (const p of ['/es', '/app', '/p/x.y', '/api/health']) { const h = (await fetch(B + p)).headers; expect(h.get('x-content-type-options')).toBe('nosniff'); expect(h.get('x-frame-options')).toBe('DENY'); expect(h.get('content-security-policy')).toMatch(/script-src 'self';/) } expect((await fetch(B + '/p/x.y')).headers.get('x-robots-tag')).toBe('noindex'); expect((await fetch(B + '/p/x.y')).headers.get('referrer-policy')).toBe('no-referrer') })

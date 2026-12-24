@@ -5,6 +5,7 @@ export const LANGS = ['es', 'en'] as const
 export type Lang = (typeof LANGS)[number]
 export function t(lang: string, key: string, vars?: Record<string, string | number>): string {
   let s = lang === 'es' ? key : DICTS[lang]?.[key] ?? key
+  if (lang !== 'es' && !DICTS[lang]?.[key]) (globalThis as any).__i18n?.push(key) // solo lo usan las pruebas
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
   return s
 }

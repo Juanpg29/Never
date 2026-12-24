@@ -8,6 +8,8 @@ export interface QuoteItem {
 }
 export interface QuotePackage { id: string; name: string; desc?: string; recommended?: boolean }
 export interface QuoteTax { name: string; rate: string; withhold?: boolean }
+/** Personalización del documento. Sin valor, se usa el de la empresa. */
+export interface Look { logo?: string; hide?: boolean; color?: string; pos?: 'left' | 'center' | 'right'; size?: 's' | 'm' | 'l'; foot?: string }
 export interface QuoteDoc {
   title: string; description?: string; currency: string; lang: string; issueDate: string; expiryDate?: string
   sections: { id: string; name: string }[]
@@ -21,6 +23,7 @@ export interface QuoteDoc {
   photos: { id: string; caption?: string }[]; attachments: { id: string; name: string }[]
   template: 'minimal' | 'corporate' | 'premium'
   sign?: boolean
+  look?: Look
 }
 export interface Choice { pkg?: string | null; options?: string[] }
 export interface Line { item: QuoteItem; included: boolean; gross: bigint; discount: bigint; net: bigint; cost: bigint }
@@ -130,7 +133,7 @@ export const markupToMargin = (k: Num) => { const x = dec(k), d = 100n * SCALE +
 /** Vista para el cliente final: elimina costos, gastos, comisiones, objetivos y notas internas. */
 export function publicDoc(d: QuoteDoc): QuoteDoc {
   return {
-    ...pick(d, ['title', 'description', 'currency', 'lang', 'issueDate', 'expiryDate', 'discount', 'taxes', 'deposit', 'warranty', 'paymentTerms', 'terms', 'template', 'sign']),
+    ...pick(d, ['title', 'description', 'currency', 'lang', 'issueDate', 'expiryDate', 'discount', 'taxes', 'deposit', 'warranty', 'paymentTerms', 'terms', 'template', 'sign', 'look']),
     sections: d.sections.map((s) => ({ id: s.id, name: s.name })),
     packages: d.packages, photos: d.photos, attachments: d.attachments, expenses: [],
     items: d.items.map((i) => pick(i, ['id', 'section', 'kind', 'name', 'desc', 'unit', 'qty', 'price', 'discountPct', 'taxable', 'optional', 'selected', 'pkgs']) as QuoteItem),
@@ -194,6 +197,7 @@ export function parseDoc(x: any): QuoteDoc {
     photos: arr(x.photos, 20, 'photos').map((p, i) => ({ id: id(p.id, `photos.${i}`), caption: opt(p.caption, 200, `photos.${i}`) })),
     attachments: arr(x.attachments, 10, 'attachments').map((p, i) => ({ id: id(p.id, `attachments.${i}`), name: str(p.name, 200, `attachments.${i}`) })),
     template: one(x.template, ['minimal', 'corporate', 'premium'], 'minimal'), sign: x.sign !== false,
+    ...(x.look && typeof x.look === 'object' ? { look: { logo: x.look.logo ? id(x.look.logo, 'look.logo') : undefined, hide: x.look.hide ? true : undefined, color: x.look.color ? (/^#[0-9a-fA-F]{6}$/.test(x.look.color) ? String(x.look.color) : fail('look.color')) : undefined, pos: one(x.look.pos, ['left', 'center', 'right'], 'left'), size: one(x.look.size, ['s', 'm', 'l'], 'm'), foot: opt(x.look.foot, 300, 'look.foot') } } : {}),
   }
 }
 export class DocError extends Error { constructor(public field: string) { super(`invalid ${field}`) } }

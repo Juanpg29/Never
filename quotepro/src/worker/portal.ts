@@ -14,16 +14,17 @@ async function load(c: C) {
   if (!o) throw new Fail(404, 'not_found')
   return { l, o, plan: await effectivePlan(c, o), s: settingsOf(o) }
 }
+const logoOf = (o: any, plan: any, d: QuoteDoc): string | null => (!plan.features.includes('branding') || d.look?.hide ? null : d.look?.logo ?? o.logo_file)
 r.get('/:token', async (c) => {
   const { l, o, plan, s } = await load(c)
-  const brand = { name: o.name, color: s.color, logo: !!o.logo_file && plan.features.includes('branding'), address: s.address, phone: s.phone, email: s.email, website: s.website, taxId: s.taxId, signer: s.signer, signature: s.signature || null, badge: !plan.features.includes('no_brand'), esign: plan.features.includes('esign'), payMethods: s.payMethods, payLink: s.payLink }
+  const brandOf = (d: QuoteDoc) => ({ name: o.name, color: (plan.features.includes('branding') && d.look?.color) || s.color, pos: d.look?.pos, size: d.look?.size, logo: !!logoOf(o, plan, d), address: s.address, phone: s.phone, email: s.email, website: s.website, taxId: s.taxId, signer: s.signer, signature: s.signature || null, badge: !plan.features.includes('no_brand'), esign: plan.features.includes('esign'), payMethods: s.payMethods, payLink: s.payLink })
   if (l.ref_kind === 'invoice') {
     const x = await one(c, "SELECT * FROM invoices WHERE org_id=? AND id=? AND status='issued'", o.id, l.ref_id)
     if (!x) throw new Fail(404, 'not_found')
     const payments = await all(c, 'SELECT number,amount,method,paid_on,kind FROM payments WHERE org_id=? AND invoice_id=? ORDER BY paid_on', o.id, x.id)
     if (!l.views) later(c, event(c, o.id, 'invoice', x.id, x.client_id, 'viewed', 'client'))
     later(c, q(c, 'UPDATE links SET views=views+1,last_view=? WHERE id=?', now(), l.id))
-    return c.json({ kind: 'invoice', brand, number: x.number, doc: publicDoc(JSON.parse(x.doc)), client: x.client && JSON.parse(x.client), total: x.total, paid: x.paid, issue_date: x.issue_date, due_date: x.due_date, payments })
+    return c.json({ kind: 'invoice', brand: brandOf(JSON.parse(x.doc)), number: x.number, doc: publicDoc(JSON.parse(x.doc)), client: x.client && JSON.parse(x.client), total: x.total, paid: x.paid, issue_date: x.issue_date, due_date: x.due_date, payments })
   }
   const x = await one(c, 'SELECT * FROM quotes WHERE org_id=? AND id=?', o.id, l.ref_id)
   const v = x && (await one(c, 'SELECT * FROM quote_versions WHERE org_id=? AND quote_id=? AND version=?', o.id, x.id, x.version))
@@ -39,17 +40,17 @@ r.get('/:token', async (c) => {
   const msgs = await all(c, "SELECT kind,actor,body,created_at FROM events WHERE org_id=? AND ref_kind='quote' AND ref_id=? AND kind IN ('question','changes','reply') ORDER BY id", o.id, x.id)
   const acc = x.accepted && JSON.parse(x.accepted)
   return c.json({
-    kind: 'quote', brand, number: x.number, version: x.version, sent_at: v.created_at, status: x.status !== 'accepted' && d.expiryDate && d.expiryDate < isoDay() ? 'expired' : x.status, doc: d,
+    kind: 'quote', brand: brandOf(d), number: x.number, version: x.version, sent_at: v.created_at, status: x.status !== 'accepted' && d.expiryDate && d.expiryDate < isoDay() ? 'expired' : x.status, doc: d,
     client: cl && { name: cl.name, company: cl.company, email: cl.email, phone: cl.phone, address: cl.address, tax_id: cl.tax_id }, choice: x.choice && JSON.parse(x.choice), messages: msgs,
     accepted: acc && { name: acc.name, at: acc.at, version: acc.version, total: acc.total, deposit: acc.deposit, sha256: acc.sha256, signature: acc.signature ?? null, manual: acc.method === 'manual' },
   })
 })
 const files = async (c: C) => {
-  const { l, o } = await load(c), id = ID(c.req.param('id'))
+  const { l, o, plan } = await load(c), id = ID(c.req.param('id'))
   const x = l.ref_kind === 'quote' ? await one(c, 'SELECT v.doc FROM quotes q JOIN quote_versions v ON v.org_id=q.org_id AND v.quote_id=q.id AND v.version=q.version WHERE q.org_id=? AND q.id=?', o.id, l.ref_id) : await one(c, 'SELECT doc FROM invoices WHERE org_id=? AND id=?', o.id, l.ref_id)
   const d: QuoteDoc = JSON.parse(x?.doc ?? '{"photos":[],"attachments":[]}')
   if (id !== 'logo' && ![...d.photos, ...d.attachments].some((f) => f.id === id)) throw new Fail(404, 'not_found')
-  const f = await one(c, 'SELECT * FROM files WHERE org_id=? AND id=?', o.id, id === 'logo' ? o.logo_file : id)
+  const f = await one(c, 'SELECT * FROM files WHERE org_id=? AND id=?', o.id, id === 'logo' ? logoOf(o, plan, d) : id)
   if (!f) throw new Fail(404, 'not_found')
   return fileResponse(f)
 }
@@ -71,7 +72,9 @@ const mailOwner = (c: C, o: any, subject: string, text: string) => {
 r.post('/:token/accept', async (c) => {
   const { o, x, plan, s } = await quote(c), b = await body(c), name = S(b.name, 120, 'name', true)!
   if (b.consent !== true) throw new Fail(400, 'invalid', { field: 'consent' })
-  const d: QuoteDoc = JSON.parse(x.doc)
+  const v = await one(c, 'SELECT doc FROM quote_versions WHERE org_id=? AND quote_id=? AND version=?', o.id, x.id, x.version)
+  if (!v) throw new Fail(404, 'not_found')
+  const d: QuoteDoc = JSON.parse(v.doc) // lo que el cliente vio, no el borrador en curso
   let signature: string | null = null
   if (b.signature) {
     if (typeof b.signature !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(b.signature) || b.signature.length > 80_000) throw new Fail(400, 'invalid', { field: 'signature' })

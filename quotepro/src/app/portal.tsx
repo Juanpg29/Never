@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { get, post } from './api.ts'
-import { DocView, Img, makePdf } from './doc.tsx'
+import { DocView, makePdf, DocHead } from './doc.tsx'
 import { AppCtx, Check, day, F, Icon, Modal, SignPad, Status, errText, when } from './ui.tsx'
 import { computeTotals, defaultChoice, type Choice } from '../shared/quote.ts'
 import { fmtMoney } from '../shared/money.ts'
@@ -21,7 +21,7 @@ const Unsub = ({ token }: { token: string }) => { const [ok, set] = useState(fal
 const css = (b: any) => ({ ['--pb' as any]: b.color, ['--po' as any]: onColor(b.color) })
 function Top({ x, token, label }: { x: any; token: string; label: string }) {
   const b = x.brand, L = x.doc.lang
-  return <header className="pthead"><div>{b.logo && <Img path={`/p/${token}/files/logo`} alt={b.name} />}<b className="bold" style={{ fontSize: '1.15rem' }}>{b.name}</b><p className="muted sm">{[b.phone, b.email, b.address].filter(Boolean).join(' · ')}</p></div><div className="r"><p className="bold">{label} {x.number}</p><p className="muted sm">{day(x.doc.issueDate, L)}</p></div></header>
+  return <DocHead brand={b} logo={b.logo ? `/p/${token}/files/logo` : null} label={label} number={x.number} date={day(x.doc.issueDate, L)} template={x.doc.template} />
 }
 function Quote({ x, token, reload, preview }: { x: any; token: string; reload: () => Promise<any>; preview: boolean }) {
   const d = x.doc, L = d.lang, t = (k: string, v?: any) => tr(L, k, v), [choice, setChoice] = useState<Choice>(x.choice ?? defaultChoice(d)), [dlg, setDlg] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), open = ['sent', 'viewed', 'changes'].includes(x.status), total = computeTotals(d, choice).total

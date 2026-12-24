@@ -54,7 +54,7 @@ const shell = async (c: C) => {
   return new Response(res.body, { status: res.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-robots-tag': 'noindex' } })
 }
 app.get('/app', shell); app.get('/app/*', shell); app.get('/p/:token', shell)
-app.on('GET', ['/sw.js', '/manifest.webmanifest', '/favicon.ico', '/.well-known/*'], async (c) => { const r = await c.env.ASSETS.fetch(c.req.raw); const x = new Response(r.body, r); if (c.req.path === '/sw.js') x.headers.set('cache-control', 'no-cache'); return x })
+app.on('GET', ['/sw.js', '/manifest.webmanifest', '/precache.json', '/favicon.ico', '/.well-known/*'], async (c) => { const r = await c.env.ASSETS.fetch(c.req.raw); const x = new Response(r.body, r); if (/sw.js|precache/.test(c.req.path)) x.headers.set('cache-control', 'no-cache'); return x })
 app.route('/', site)
 app.notFound((c) => missing(c, c.req.path.startsWith('/en') ? 'en' : 'es'))
 

@@ -27,10 +27,11 @@ r.put('/org', can('settings'), async (c) => {
     industry: txt('industry', 40), address: txt('address', 300), phone: txt('phone', 40), email: 'email' in s ? EMAIL(s.email, false) ?? '' : cur.email ?? '', website: txt('website', 200), taxId: txt('taxId', 60), signer: txt('signer', 120),
     terms: txt('terms', 20000), paymentTerms: txt('paymentTerms', 5000), warranty: txt('warranty', 5000), payMethods: txt('payMethods', 3000),
     payLink: (() => { const v = txt('payLink', 500); if (v && !/^https:\/\//.test(v)) throw new Fail(400, 'invalid', { field: 'payLink' }); return v })(),
-    color: HEX.test(s.color ?? '') ? s.color : cur.color, template: ['minimal', 'corporate', 'premium'].includes(s.template) ? s.template : cur.template,
+    color: HEX.test(s.color ?? '') && hasFeature(c, 'branding') ? s.color : cur.color, template: ['minimal', 'corporate', 'premium'].includes(s.template) ? s.template : cur.template,
     expiryDays: int('expiryDays', 1, 365), linkDays: int('linkDays', 0, 3650), targetPct: pct('targetPct'), overheadPct: pct('overheadPct'),
   }
   if (Array.isArray(s.taxes)) next.taxes = parseDoc({ ...blank, taxes: s.taxes }).taxes
+  if (s.look && hasFeature(c, 'branding')) { const { pos, size, foot } = parseDoc({ ...blank, look: s.look }).look!; next.look = { pos, size, foot } }
   if (s.prefix) next.prefix = { quote: S(s.prefix.quote, 12, 'prefix') ?? '', invoice: S(s.prefix.invoice, 12, 'prefix') ?? '' }
   if ('signature' in s) { if (s.signature && !(typeof s.signature === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s.signature) && s.signature.length < 80_000)) throw new Fail(400, 'invalid', { field: 'signature' }); next.signature = s.signature || '' }
   if (s.auto) {
@@ -228,7 +229,9 @@ async function mergeCosts(c: C, d: QuoteDoc, prev: QuoteDoc | null): Promise<Quo
   const cat = need.length ? new Map((await all(c, 'SELECT id,cost FROM catalog WHERE org_id=? AND id IN (SELECT value FROM json_each(?))', O(c), JSON.stringify(need.map((i) => i.catalogId)))).map((x) => [x.id, x.cost])) : new Map()
   return { ...d, items: d.items.map((i) => ({ ...i, cost: old.get(i.id) ?? cat.get(i.catalogId) ?? '0' })), expenses: prev?.expenses ?? [], commissionPct: prev?.commissionPct ?? '0', overheadPct: prev?.overheadPct ?? s.overheadPct ?? '0', targetPct: prev?.targetPct ?? s.targetPct ?? '0' }
 }
-const planDoc = (c: C, d: QuoteDoc): QuoteDoc => ({ ...d, template: hasFeature(c, 'pro_templates') ? d.template : 'minimal' })
+const planDoc = (c: C, d: QuoteDoc): QuoteDoc => ({ ...d, template: hasFeature(c, 'pro_templates') ? d.template : 'minimal', look: hasFeature(c, 'branding') ? d.look : undefined })
+/** Marca tal como se ve al enviar: queda dentro de la versión y no cambia si después cambian los ajustes. */
+const freezeLook = (c: C, d: QuoteDoc) => { const o = c.get('org'), k = d.look ?? {}; return { ...k, color: k.color ?? settingsOf(o).color, logo: k.logo ?? o.logo_file ?? undefined, hide: k.hide || !(k.logo ?? o.logo_file) || undefined } }
 const getQuote = async (c: C, id: string) => {
   const x = await one(c, 'SELECT * FROM quotes WHERE org_id=? AND id=?', O(c), ID(id))
   if (!x || (!has(c, 'all_records') && x.created_by !== c.get('user').id)) throw new Fail(404, 'not_found')
@@ -264,7 +267,7 @@ r.put('/quotes/:id', can('quotes'), async (c) => {
   let d = planDoc(c, doc(b.doc))
   if (b.client_id && !(await one(c, 'SELECT 1 FROM clients WHERE org_id=? AND id=?', O(c), ID(b.client_id)))) throw new Fail(400, 'invalid', { field: 'client' })
   const branch = b.branch_id ? await ownBranch(c, b.branch_id) : c.get('branch')
-  const files = [...d.photos, ...d.attachments].map((f) => f.id)
+  const files = [...d.photos, ...d.attachments, ...(d.look?.logo ? [{ id: d.look.logo }] : [])].map((f) => f.id)
   if (files.length) { const n = await one(c, 'SELECT count(*) n FROM files WHERE org_id=? AND id IN (SELECT value FROM json_each(?))', O(c), JSON.stringify([...new Set(files)])); if (n.n !== new Set(files).size) throw new Fail(400, 'invalid', { field: 'photos' }) }
   const old = await one(c, 'SELECT * FROM quotes WHERE org_id=? AND id=?', O(c), id)
   if (old) {
@@ -301,12 +304,16 @@ r.post('/quotes/:id/send', can('send'), async (c) => {
   if (d.expiryDate && d.expiryDate < isoDay()) throw new Fail(400, 'expired_date')
   const cl = x.client_id ? await one(c, 'SELECT id,name,company,email,phone,address,tax_id,consent FROM clients WHERE org_id=? AND id=?', O(c), x.client_id) : null
   const link = await ensureLink(c, 'quote', x.id), v = x.version + 1, first = !x.sent_at
-  if (x.dirty || !x.version || ['rejected', 'expired', 'changes'].includes(x.status)) await c.env.DB.batch([
-    q(c, 'INSERT INTO quote_versions (org_id,quote_id,version,doc,client,total,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)', O(c), x.id, v, x.doc, cl ? JSON.stringify(cl) : null, x.total, c.get('user').id, now()),
-    q(c, "UPDATE quotes SET version=?,dirty=0,status='sent',sent_at=coalesce(sent_at,?),decided_at=NULL,updated_at=? WHERE org_id=? AND id=? AND rev=?", v, now(), now(), O(c), x.id, x.rev),
+  if (x.dirty || !x.version || ['rejected', 'expired', 'changes'].includes(x.status)) {
+    // el envío toma la revisión de forma atómica: si alguien guardó mientras tanto, no se crea ninguna versión
+    const ins = await run(c, "INSERT OR IGNORE INTO quote_versions (org_id,quote_id,version,doc,client,total,created_by,created_at) SELECT org_id,id,?1,CASE WHEN ?9 IS NULL THEN doc ELSE json_set(doc,'$.look',json(?9)) END,?2,total,?3,?4 FROM quotes WHERE org_id=?5 AND id=?6 AND rev=?7 AND version=?8 AND status<>'accepted'", v, cl ? JSON.stringify(cl) : null, c.get('user').id, now(), O(c), x.id, x.rev, x.version, hasFeature(c, 'branding') ? JSON.stringify(freezeLook(c, d)) : null)
+    if (!ins.meta.changes) throw new Fail(409, 'conflict', { rev: null })
+    await c.env.DB.batch([
+    q(c, "UPDATE quotes SET version=?,dirty=CASE WHEN rev=? THEN 0 ELSE 1 END,status='sent',sent_at=coalesce(sent_at,?),decided_at=NULL,updated_at=? WHERE org_id=? AND id=? AND status<>'accepted'", v, x.rev, now(), now(), O(c), x.id),
     event(c, O(c), 'quote', x.id, x.client_id, first ? 'sent' : 'updated', c.get('user').name, null, { version: v }), track(c, first ? 'quote_sent' : 'quote_updated', first ? Math.round((now() - x.created_at) / 1000) : 0), audit(c, 'quote_send', x.id, { version: v }),
     ...(first && x.edit_seconds ? [track(c, 'quote_edit_time', x.edit_seconds)] : []),
-  ])
+    ])
+  }
   let mailed = false
   if (b.email && cl?.email && c.env.RESEND_KEY) {
     await limit(c, 'mail', 60, 3600, O(c))
@@ -444,7 +451,7 @@ r.put('/tasks/:id', can('clients'), feature('crm'), async (c) => {
   await run(c, 'INSERT INTO tasks (org_id,id,title,due,done,client_id,quote_id,created_by,created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9) ON CONFLICT(org_id,id) DO UPDATE SET title=?3,due=?4,done=?5', O(c), id, S(b.title, 200, 'title', true), b.due || null, !!b.done, b.client_id, b.quote_id, c.get('user').id, now()); return c.json({ ok: true })
 })
 r.delete('/tasks/:id', can('clients'), async (c) => { await run(c, 'DELETE FROM tasks WHERE org_id=? AND id=?', O(c), ID(c.req.param('id'))); return c.json({ ok: true }) })
-r.get('/notifications', async (c) => c.json((await all(c, 'SELECT id,kind,ref_kind,ref_id,data,read,created_at FROM notifications WHERE org_id=? ORDER BY created_at DESC LIMIT 60', O(c))).map((n) => ({ ...n, data: J(n.data) }))))
+r.get('/notifications', async (c) => c.json((await all(c, `SELECT n.id,n.kind,n.ref_kind,n.ref_id,n.data,n.read,n.created_at FROM notifications n WHERE n.org_id=?1 AND (?2 IS NULL OR (n.ref_kind='quote' AND EXISTS (SELECT 1 FROM quotes q WHERE q.org_id=n.org_id AND q.id=n.ref_id AND q.created_by=?2))) ORDER BY n.created_at DESC LIMIT 60`, O(c), has(c, 'all_records') ? null : c.get('user').id)).map((n) => ({ ...n, data: J(n.data) }))))
 r.post('/notifications/read', async (c) => { await run(c, 'UPDATE notifications SET read=1 WHERE org_id=? AND read=0', O(c)); return c.json({ ok: true }) })
 r.get('/templates', async (c) => {
   const [mine, inds] = await Promise.all([all(c, 'SELECT id,name,doc FROM templates WHERE org_id=? ORDER BY name', O(c)), all(c, 'SELECT id,data FROM industries WHERE active=1 ORDER BY sort')])

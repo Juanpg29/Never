@@ -28,7 +28,7 @@ export async function deriveKey(email: string, password: string) {
 /* IndexedDB: caché privada y bandeja de salida. Se borra al cerrar sesión. */
 let dbp: Promise<IDBDatabase> | null = null
 const db = () => (dbp ??= new Promise((ok, no) => { const r = indexedDB.open('quotepro', 1); r.onupgradeneeded = () => { r.result.createObjectStore('cache'); r.result.createObjectStore('drafts', { keyPath: 'id' }) }; r.onsuccess = () => ok(r.result); r.onerror = () => { dbp = null; no(r.error) } }))
-async function tx<T>(store: string, mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> { try { const d = await db(); return await new Promise((ok, no) => { const r = f(d.transaction(store, mode).objectStore(store)); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) }) } catch { return undefined } }
+async function tx<T>(store: string, mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> { try { const d = await db(); return await new Promise((ok, no) => { const x = d.transaction(store, mode), r = f(x.objectStore(store)); x.oncomplete = () => ok(r.result); x.onabort = () => no(x.error); r.onerror = () => no(r.error) }) } catch { return undefined } }
 let scope = ''
 export const setScope = (user: string, org: string) => { scope = `${user}:${org}:` }
 export const cacheGet = (k: string) => tx<any>('cache', 'readonly', (s) => s.get(k.startsWith('@') ? k : scope + k))
@@ -43,14 +43,17 @@ export const drafts = async () => ((await tx<Draft[]>('drafts', 'readonly', (s) 
 /** Envía un borrador. Solo lo elimina del dispositivo si no cambió mientras viajaba. */
 export async function pushDraft(d: Draft | Omit<Draft, 'scope'>, force = false) {
   const r = await put(`/quotes/${d.id}`, { doc: d.doc, client_id: d.client_id, branch_id: d.branch_id, rev: d.rev, seconds: d.seconds, force })
-  const cur = await draftGet(d.id); if (cur && cur.at === d.at) await draftDel(d.id); else if (cur) await draftPut({ ...cur, rev: r.rev, seconds: Math.max(0, cur.seconds - d.seconds) })
+  // en una sola transacción: lo escrito mientras viajaba no se pierde
+  await tx('drafts', 'readwrite', (s) => { const g = s.get(d.id); g.addEventListener('success', () => { const cur = g.result as Draft | undefined; if (cur && cur.at === d.at) s.delete(d.id); else if (cur) s.put({ ...cur, rev: r.rev, seconds: Math.max(0, cur.seconds - d.seconds) }) }); return g })
   return r as { id: string; number: string; rev: number; status: string; dirty: number }
 }
 let syncing = false
-export async function syncDrafts(skip?: string): Promise<number> {
+/** Borradores abiertos en el editor: solo él los envía. */
+export const editing = new Set<string>()
+export async function syncDrafts(): Promise<number> {
   if (syncing || !navigator.onLine) return 0
   syncing = true; let n = 0
-  try { for (const d of await drafts()) { if (d.id === skip || d.conflict || d.error) continue; try { await pushDraft(d); n++ } catch (e: any) { if (e.code === 'offline') break; if (e.code === 'conflict') await draftPut({ ...d, conflict: true }); else if (e.status && e.status !== 401) await draftPut({ ...d, error: e.code }) } } } finally { syncing = false }
+  try { for (const d of await drafts()) { if (editing.has(d.id) || d.conflict || d.error) continue; try { await pushDraft(d); n++ } catch (e: any) { if (e.code === 'offline') break; if (e.code === 'conflict') await draftPut({ ...d, conflict: true }); else if (e.status && e.status !== 401) await draftPut({ ...d, error: e.code }) } } } finally { syncing = false }
   if (n) dispatchEvent(new Event('qp-synced'))
   return n
 }

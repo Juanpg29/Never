@@ -17,4 +17,4 @@ self.addEventListener('fetch', (e) => {
   }
 })
 // tras cargar, la página pide guardar los módulos que aún no usó, para que el editor abra sin conexión
-self.addEventListener('message', (e) => { if (Array.isArray(e.data?.cache)) e.waitUntil(caches.open(V).then((c) => Promise.all(e.data.cache.filter((u) => /^\/assets\/[\w.-]+$/.test(u)).map((u) => c.match(u).then((h) => h || c.add(u)).catch(() => {}))))) })
+self.addEventListener('message', (e) => { if (Array.isArray(e.data?.cache)) e.waitUntil(caches.open(V).then((c) => Promise.all(e.data.cache.filter((u) => /^\/assets\/[\w.-]+$/.test(u)).map((u) => c.match(u).then((h) => h || c.add(u)).catch(() => {}))).then(async () => { for (const k of await c.keys()) { const p = new URL(k.url).pathname; if (p.startsWith('/assets/') && !e.data.cache.includes(p)) await c.delete(k) } }))) })

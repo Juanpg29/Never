@@ -48,7 +48,7 @@ export function useAct() { // evita dobles envíos y muestra errores
   return [act, busy] as const
 }
 export const Load = ({ s, children }: { s: { data?: any; error?: any; reload: () => void }; children: (d: any) => ReactNode }) => { const { t, err } = useApp(); if (s.data !== undefined) return <>{children(s.data)}</>; if (s.error) return <div className="empty" role="alert"><p>{err(s.error)}</p><button className="btn" onClick={s.reload}>{t('Reintentar')}</button></div>; return <div className="empty muted" role="status">{t('Cargando…')}</div> }
-export function F({ l, hint, children, ...p }: { l: string; hint?: string; children?: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) { return <label className="f">{l}{children ?? <input className="in" {...p} />}{hint && <small>{hint}</small>}</label> }
+export function F({ l, hint, children, ...p }: { l: string; hint?: string; children?: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) { const id = useId(); return <div className="f"><label className="f">{l}{children ?? <input className="in" aria-describedby={hint ? id : undefined} {...p} />}</label>{hint && <small id={id}>{hint}</small>}</div> }
 export const Check = ({ l, hint, ...p }: { l: ReactNode; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) => <label className="chk"><input type="checkbox" {...p} /><span>{l}{hint && <small>{hint}</small>}</span></label>
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const r = useRef<HTMLDialogElement>(null), id = useId(), { t } = useApp()

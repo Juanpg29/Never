@@ -75,4 +75,4 @@ function In() {
 if (NATIVE && !location.pathname.startsWith('/app')) history.replaceState(null, '', '/app')
 const m = /^\/p\/([^/]+)/.exec(location.pathname)
 createRoot(document.getElementById('root')!).render(<StrictMode>{m ? <Suspense><Portal token={m[1]} /></Suspense> : <App />}</StrictMode>)
-if (!NATIVE && 'serviceWorker' in navigator && import.meta.env.PROD) { navigator.serviceWorker.register('/sw.js').catch(() => {}); addEventListener('appinstalled', () => track('install')) }
+if (!NATIVE && 'serviceWorker' in navigator && import.meta.env.PROD) { navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(async (r) => r.active?.postMessage({ cache: await (await fetch('/precache.json')).json() })).catch(() => {}); addEventListener('appinstalled', () => track('install')) }
