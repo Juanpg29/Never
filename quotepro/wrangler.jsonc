@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quotepro",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/*", "!/assets/*", "!/icons/*", "!/fonts/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "quotepro", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  // Un solo disparador diario: 1 de los 5 gratuitos por cuenta
+  "triggers": { "crons": ["17 11 * * *"] },
+  "observability": { "enabled": true }
+  // Secretos (wrangler secret put ...): APP_SECRET, ADMIN_SETUP_CODE. Opcionales: STRIPE_KEY, STRIPE_WEBHOOK_SECRET, RESEND_KEY, MAIL_FROM
+}

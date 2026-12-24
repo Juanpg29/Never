@@ -1,0 +1,59 @@
+{
+  "name": "quotepro",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "seed": "node scripts/seed.ts",
+    "build": "vite build",
+    "dev": "npm run build && npm run db:local && wrangler dev --port 8787",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run build && npm run db:remote && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "test": "vitest run tests/unit",
+    "test:api": "vitest run tests/integration",
+    "test:e2e": "playwright test --trace off",
+    "check": "npm run typecheck && npm test && npm run build && npm run test:api",
+    "licenses": "node scripts/licenses.ts",
+    "mobile:sync": "VITE_NATIVE=1 vite build && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/camera": "^9.0.2",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capgo/capacitor-native-biometric": "^9.0.2",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "hono": "^5.0.5",
+    "pdfmake": "^0.3.16",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.32",
+    "wouter": "^3.13.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/ios": "^9.2.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/pdfmake": "^0.3.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,20 @@
+@font-face { font-family: Hanken; src: url(/fonts/hanken.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
+@font-face { font-family: Hanken; src: url(/fonts/hanken-ext.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0 }
+:root {
+  color-scheme: light; --bg: #F7F8F5; --card: #FFFFFF; --sunk: #EEF1EC; --ink: #13201B; --ink2: #51605A; --line: #DCE2DB; --line2: #82908A;
+  --brand: #0E7C5A; --brand2: #0A6448; --on: #FFFFFF; --soft: #E4F1EA; --bad: #B0312A; --badbg: #FCECEA; --warn: #7F5200; --warnbg: #FFF1D6; --info: #2C56AE; --infobg: #E8EEFB;
+  --c1: #3B6FD4; --c2: #C77A12; --c3: #0E7C5A; --sh: 0 1px 2px rgb(19 32 27 / .05), 0 8px 28px -12px rgb(19 32 27 / .18); --r: 12px;
+  font-family: Hanken, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+  color-scheme: dark; --bg: #0E1714; --card: #14201C; --sunk: #0A120F; --ink: #EAF1ED; --ink2: #A3B5AC; --line: #283932; --line2: #6E837A;
+  --brand: #3CC997; --brand2: #5CD8AC; --on: #06281C; --soft: #17332A; --bad: #FF9A90; --badbg: #3A1C1A; --warn: #F2C063; --warnbg: #362912; --info: #9DBBFF; --infobg: #1B2740;
+  --c1: #5B8DEF; --c2: #C98325; --c3: #1FA87C; --sh: 0 1px 2px rgb(0 0 0 / .4), 0 10px 30px -12px rgb(0 0 0 / .6) } }
+:root[data-theme=dark] {
+  color-scheme: dark; --bg: #0E1714; --card: #14201C; --sunk: #0A120F; --ink: #EAF1ED; --ink2: #A3B5AC; --line: #283932; --line2: #6E837A;
+  --brand: #3CC997; --brand2: #5CD8AC; --on: #06281C; --soft: #17332A; --bad: #FF9A90; --badbg: #3A1C1A; --warn: #F2C063; --warnbg: #362912; --info: #9DBBFF; --infobg: #1B2740;
+  --c1: #5B8DEF; --c2: #C98325; --c3: #1FA87C; --sh: 0 1px 2px rgb(0 0 0 / .4), 0 10px 30px -12px rgb(0 0 0 / .6) }
+*, *::before, *::after { box-sizing: border-box } body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; -webkit-text-size-adjust: 100% }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -.018em; margin: 0; text-wrap: balance } p { margin: 0 } a { color: var(--brand) } button, input, select, textarea { font: inherit; color: inherit }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 6px }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important } }
