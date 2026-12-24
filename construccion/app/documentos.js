@@ -1,6 +1,6 @@
 // Cotización, orden de cambio y factura en PDF (jsPDF se carga solo cuando hace falta).
 const Doc = (() => {
-  const cargar = () => window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('pdf')); }; document.head.append(s); });
+  const cargar = () => window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = window.SERVIDOR ? 'jspdf.umd.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('pdf')); }; document.head.append(s); });
   // d: {tipo, num, fecha, emp, cliente, lugar, filas:[[texto, monto]], totales:[[texto, monto, fuerte]], notas, firma, firmado}
   async function pdf(d) {
     await cargar(); const p = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' }), W = 612, M = 54; let y = 64;

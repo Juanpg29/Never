@@ -1,5 +1,5 @@
-// node construccion/prueba.cjs
-const a = require("assert"), lee = f => require("fs").readFileSync(__dirname + "/" + f, "utf8"), C = new Function(lee("calculo.js") + ";return Calc")(), EJ = new Function("Calc", lee("ejemplo.js") + ";return EJEMPLO()")(C), hoy = C.iso();
+// node construccion/pruebas/calculo.cjs
+const a = require("assert"), lee = f => require("fs").readFileSync(__dirname + "/../app/" + f, "utf8"), C = new Function(lee("calculo.js") + ";return Calc")(), EJ = new Function("Calc", lee("ejemplo.js") + ";return EJEMPLO()")(C), hoy = C.iso();
 a.equal(C.dias('2026-12-31', '2027-01-02'), 2); a.equal(C.mas('2026-03-07', 2), '2026-03-09');
 let f = C.factura({ m: 1000, ret: 10, vence: '2026-01-01', pagos: [{ m: 400 }] }, '2026-01-11'); a.deepEqual(f, { retenido: 100, aPagar: 900, pagado: 400, debe: 500, tarde: 10 });
 a.equal(C.factura({ m: 100, vence: '2026-01-01', pagos: [] }, '2026-01-01').tarde, 0);

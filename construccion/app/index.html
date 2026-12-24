@@ -7,19 +7,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="estilos.css">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
 </head>
 <body>
 <header>
   <a class="marca" href="#inicio">Obra Clara</a>
-  <nav aria-label="Secciones"><a href="#inicio">Obras</a><a href="#cotizaciones">Cotizar</a><a href="#cuadrilla">Cuadrilla</a><a href="#papeles">Papeles</a><a href="#empresa">Empresa</a></nav>
+  <nav aria-label="Secciones"><a href="#inicio">Obras</a><a href="#cotizaciones">Cotizar</a><a href="#cuadrilla">Cuadrilla</a><a href="#papeles">Papeles</a><a href="#empresa" id="n-emp">Empresa</a></nav>
 </header>
 <div id="ejemplo" hidden><span>Estás viendo una empresa inventada. Puedes tocar todo.</span><button data-a="limpio">Empezar con mi empresa</button></div>
+<div id="red" role="status" hidden></div>
 <main id="vista" tabindex="-1"></main>
 <dialog id="dlg" aria-labelledby="dlg-t"></dialog>
 <div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="parche.js"></script>
 <script src="calculo.js"></script>
 <script src="ejemplo.js"></script>
 <script src="documentos.js"></script>
+<script src="cuenta.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

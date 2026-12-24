@@ -9,3 +9,4 @@ respaldos/
 *.db-shm
 .env
 demo-web.html
+construccion/datos/

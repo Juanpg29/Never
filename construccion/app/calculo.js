@@ -1,4 +1,4 @@
-// Cuentas de la aplicación. Sin pantalla: se prueban con `node construccion/prueba.cjs`.
+// Cuentas de la aplicación. Sin pantalla: se prueban con `node construccion/pruebas/calculo.cjs`.
 const Calc = (() => {
   const DIA = 864e5, c2 = n => Math.round((n + Number.EPSILON) * 100) / 100, suma = (l, f) => l.reduce((s, x) => s + (+f(x) || 0), 0);
   // Las fechas son textos AAAA-MM-DD en hora local.
@@ -28,12 +28,12 @@ const Calc = (() => {
     const ids = new Set(o.partidas.map(p => p.id));
     const suelto = c2(suma(o.gastos.filter(g => !ids.has(g.par)), g => g.m) + suma(o.horas.filter(h => !ids.has(h.par)), costoHoras));
     const pres = c2(suma(partidas, p => p.pres)), gastado = c2(suma(partidas, p => p.real) + suelto), proyectado = c2(suma(partidas, p => p.proy) + suelto);
-    const avance = pres ? suma(partidas, p => p.pres * p.av) / pres : 0;
+    const avance = pres ? suma(partidas, p => p.pres * p.av) / pres : partidas.length ? suma(partidas, p => p.av) / partidas.length : 0;
     const fs = o.facturas.map(f => ({ ...f, ...factura(f, hoy) }));
     const facturado = c2(suma(fs, f => f.m)), cobrado = c2(suma(fs, f => f.pagado)), debe = c2(suma(fs, f => f.debe)), vencido = c2(suma(fs.filter(f => f.tarde), f => f.debe)), retenido = c2(suma(fs, f => f.retenido));
     const ganancia = c2(contrato - proyectado), margen = contrato ? ganancia / contrato * 100 : 0;
     return { contrato, pendiente, partidas, suelto, pres, gastado, proyectado, avance, facturas: fs, facturado, cobrado, debe, vencido, retenido, ganancia, margen,
-      caja: c2(cobrado - gastado), porFacturar: Math.max(0, c2(contrato * avance / 100 - facturado)), nPend: pend.length,
+      caja: c2(cobrado - gastado), porFacturar: Math.max(0, c2(contrato * avance / 100 - facturado)), nPend: o.cambios.filter(c => c.est === 'pend' || c.est === 'sinp').length,
       salud: ganancia < 0 ? 'mal' : vencido || partidas.some(p => p.exceso > p.pres * .05 && p.exceso > 50) || pend.length ? 'ojo' : 'bien' };
   }
 
@@ -53,6 +53,7 @@ const Calc = (() => {
       for (const f of r.facturas) if (f.tarde) a.push({ t: 'cobro', peso: 1e6 + f.debe, obra: o.id, id: f.id, m: f.debe, dias: f.tarde, num: f.num });
       if (o.est !== 'activa') continue;
       for (const c of o.cambios) if (c.est === 'pend') a.push({ t: 'cambio', peso: 8e5 + c.m, obra: o.id, id: c.id, m: c.m, d: c.d, dias: dias(c.f, hoy) });
+      for (const c of o.cambios) if (c.est === 'sinp') a.push({ t: 'precio', peso: 9e5, obra: o.id, id: c.id, d: c.d });
       if (r.ganancia < 0) a.push({ t: 'perdida', peso: 2e6 - r.ganancia, obra: o.id, m: -r.ganancia });
       for (const p of r.partidas) if (p.exceso > p.pres * .05 && p.exceso > 50) a.push({ t: 'exceso', peso: 6e5 + p.exceso, obra: o.id, id: p.id, m: p.exceso, n: p.n });
       if (r.porFacturar > r.contrato * .1) a.push({ t: 'facturar', peso: 5e5 + r.porFacturar, obra: o.id, m: r.porFacturar });
