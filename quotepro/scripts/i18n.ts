@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 export function keys(): Set<string> {
   const out = new Set<string>(), lit = String.raw`'((?:[^'\\]|\\.)*)'`, un = (s: string) => s.replace(/\\n/g, '\n').replace(/\\(.)/g, '$1')
   for (const dir of ['src/app', 'src/shared', 'src/worker']) for (const f of readdirSync(dir)) {
-    if (!/\.tsx?$/.test(f) || ['ceo.tsx', 'insights.ts', 'site.ts', 'legal.ts'].includes(f)) continue
+    if (!/\.tsx?$/.test(f) || ['ceo.tsx', 'insights.ts', 'site.ts', 'legal.ts', 'stores.ts'].includes(f)) continue
     const s = readFileSync(`${dir}/${f}`, 'utf8')
     for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])(?:t|T)\((?:(?:lang|[\w.]*\blang|L|'\w\w')\s*,\s*)?` + lit, 'g'))) out.add(un(m[1]))
     // ternarios dentro de t(...)

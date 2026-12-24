@@ -883,5 +883,20 @@
 "Naranja": "Orange",
 "Dorado": "Gold",
 "Grafito": "Graphite",
-"Condiciones y firma": "Terms and signature"
+"Condiciones y firma": "Terms and signature",
+"Tu plan ya está activo.": "Your plan is now active.",
+"La tienda todavía está procesando la compra.": "The store is still processing the purchase.",
+"La suscripción se renueva sola y se cobra en tu cuenta de la tienda. Cancélala allí al menos 24 horas antes de la renovación.": "The subscription renews automatically and is charged to your store account. Cancel it there at least 24 hours before renewal.",
+"Términos": "Terms",
+"Privacidad": "Privacy",
+"Administrar suscripción": "Manage subscription",
+"Tu plan se administra donde lo contrataste.": "Your plan is managed where you signed up for it.",
+"Compra restaurada": "Purchase restored",
+"No encontramos compras activas en esta cuenta de la tienda.": "We found no active purchases on this store account.",
+"Restaurar compras": "Restore purchases",
+"Administrar en la tienda": "Manage in the store",
+"Tu suscripción se cobra en la tienda. Cancélala allí también: borrar la cuenta no la detiene.": "Your subscription is billed by the store. Cancel it there too: deleting your account does not stop it.",
+"Cancela la suscripción en la tienda donde la compraste.": "Cancel the subscription in the store where you bought it.",
+"Esa compra pertenece a otra cuenta de QuotePro.": "That purchase belongs to another QuotePro account.",
+"La tienda no respondió. Inténtalo otra vez en unos minutos.": "The store did not respond. Try again in a few minutes."
 }

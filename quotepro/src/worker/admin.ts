@@ -35,7 +35,7 @@ r.get('/orgs', async (c) => { const s = `%${(c.req.query('q') ?? '').slice(0, 60
 r.post('/orgs/:id/plan', async (c) => {
   const id = ID(c.req.param('id')), b = await body(c), plan = (await getPlans(c)).find((p) => p.id === b.plan), o = await one(c, 'SELECT * FROM orgs WHERE id=?', id)
   if (!o || !plan) throw new Fail(404, 'not_found')
-  if (o.stripe_sub) throw new Fail(409, 'has_subscription')
+  if (o.stripe_sub || (o.plan !== 'free' && ['apple', 'google'].includes(o.plan_source))) throw new Fail(409, 'has_subscription')
   if (plan.id === 'free') await run(c, "UPDATE orgs SET plan='free',plan_status='active',plan_source='free',plan_until=NULL,mrr=0,canceled_at=CASE WHEN paid_since IS NOT NULL THEN ? END WHERE id=?", now(), id)
   else {
     const months = INT(b.months, 'months', 1, 36), amount = INT(b.amount ?? 0, 'amount', 0, 1e8), pid = uid(), from = o.plan === plan.id && o.plan_until > now() ? o.plan_until : now(), d = new Date(from); d.setUTCMonth(d.getUTCMonth() + months)

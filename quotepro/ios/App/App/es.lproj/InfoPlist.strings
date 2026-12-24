@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Para añadir fotos del trabajo y documentos a tus cotizaciones.";
+"NSPhotoLibraryUsageDescription" = "Para elegir fotos y adjuntarlas a tus cotizaciones.";
+"NSPhotoLibraryAddUsageDescription" = "Para guardar las fotos que tomas para tus cotizaciones.";
+"NSFaceIDUsageDescription" = "Para proteger el acceso a tus cotizaciones y clientes.";

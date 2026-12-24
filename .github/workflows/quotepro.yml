@@ -1,0 +1,34 @@
+name: QuotePro
+on:
+  push: { paths: ['quotepro/**', '.github/workflows/quotepro.yml'] }
+  pull_request: { paths: ['quotepro/**'] }
+permissions: { contents: read }
+concurrency: { group: 'quotepro-${{ github.ref }}', cancel-in-progress: true }
+defaults: { run: { working-directory: quotepro } }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: quotepro/package-lock.json }
+      - run: npm ci
+      - run: npm run licenses
+      - run: npm run check
+      - run: npm audit --omit=dev --audit-level=high
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { project: [desktop, mobile, firefox, iphone] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: quotepro/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.project == 'firefox' && 'firefox' || matrix.project == 'iphone' && 'webkit' || 'chromium' }}
+      - run: npm run build
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
+        env: { QP_ALL: '1' }

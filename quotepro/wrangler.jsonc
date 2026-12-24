@@ -6,7 +6,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/*", "!/assets/*", "!/icons/*", "!/fonts/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "quotepro", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "quotepro", "database_id": "f3ec8edd-6751-4dc3-b889-ebc4f8adb6e0", "migrations_dir": "migrations" }],
   // Un solo disparador diario: 1 de los 5 gratuitos por cuenta
   "triggers": { "crons": ["17 11 * * *"] },
   "observability": { "enabled": true }

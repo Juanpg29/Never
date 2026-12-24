@@ -6,10 +6,12 @@ export interface Env {
   DB: D1Database; ASSETS: Fetcher
   APP_SECRET: string; ADMIN_SETUP_CODE?: string
   STRIPE_KEY?: string; STRIPE_WEBHOOK_SECRET?: string; STRIPE_API?: string; PUBLIC_URL?: string
+  APPLE_KEY?: string; APPLE_KEY_ID?: string; APPLE_ISSUER?: string; APPLE_BUNDLE?: string; APPLE_API?: string; APPLE_SANDBOX_API?: string
+  GOOGLE_SA?: string; GOOGLE_PACKAGE?: string; GOOGLE_API?: string; STORE_FEE?: string
   RESEND_KEY?: string; MAIL_FROM?: string; MAIL_API?: string
 }
 export interface User { id: string; email: string; name: string; lang: string; is_admin: number; totp_on: number }
-export interface Org { id: string; name: string; settings: string; logo_file: string | null; onboarded: number; plan: string; plan_status: string; plan_source: string; plan_until: number | null; billing_cycle: string | null; cancel_at_end: number; stripe_customer: string | null; stripe_sub: string | null; ref_code: string; referred_by: string | null; created_at: number; mrr: number }
+export interface Org { id: string; name: string; settings: string; logo_file: string | null; onboarded: number; plan: string; plan_status: string; plan_source: string; plan_until: number | null; billing_cycle: string | null; cancel_at_end: number; stripe_customer: string | null; stripe_sub: string | null; store_ref: string | null; ref_code: string; referred_by: string | null; created_at: number; mrr: number }
 export type Vars = { user: User; sid: string; mfa: boolean; org: Org; role: Role; perms: Perm[]; branch: string | null; plan: Plan }
 export type C = Context<{ Bindings: Env; Variables: Vars }>
 export type MW = MiddlewareHandler<{ Bindings: Env; Variables: Vars }>

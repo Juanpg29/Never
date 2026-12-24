@@ -4,18 +4,20 @@ import authR from './auth.ts'
 import biz from './biz.ts'
 import portal from './portal.ts'
 import billing, { webhook } from './billing.ts'
+import stores from './stores.ts'
 import admin from './admin.ts'
 import site, { contact, missing } from './site.ts'
 import { daily, logError } from './cron.ts'
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>()
+const HOOKS = new Set(['/api/stripe/webhook', '/api/store/apple', '/api/store/google'])
 const NATIVE = new Set(['capacitor://localhost', 'https://localhost'])
 
 app.use('*', async (c, next) => {
   const url = new URL(c.req.url), origin = c.req.header('origin'), native = !!origin && NATIVE.has(origin)
   if (native && c.req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': origin!, 'access-control-allow-headers': 'content-type,authorization,x-qp,x-qp-native,x-name', 'access-control-allow-methods': 'GET,POST,PUT,DELETE', 'access-control-max-age': '86400', vary: 'origin' } })
   // CSRF: las escrituras exigen cabecera propia (fuerza preflight) y origen propio. El webhook se valida por firma.
-  if (url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && url.pathname !== '/api/stripe/webhook') {
+  if (url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && !HOOKS.has(url.pathname)) {
     if (!c.req.header('x-qp') || (origin && origin !== url.origin && !native)) return c.json({ error: 'csrf' }, 403)
   }
   await next()
@@ -40,6 +42,7 @@ app.get('/api/health', async (c) => c.json({ ok: !!(await c.env.DB.prepare('SELE
 app.route('/api/auth', authR)
 app.route('/api/p', portal)
 app.route('/api/billing', billing)
+app.route('/api/store', stores)
 app.route('/api/admin', admin)
 app.post('/api/stripe/webhook', (c) => webhook(c))
 app.post('/api/contact', (c) => contact(c))

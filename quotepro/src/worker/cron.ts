@@ -1,6 +1,7 @@
 import { all, Env, linkToken, now, q, sendMail, settingsOf, sha } from './core.ts'
 import { addDays, isoDay } from '../shared/quote.ts'
 import { t } from '../shared/i18n.ts'
+import { refreshStores } from './stores.ts'
 
 /** Automatizaciones diarias. Todo el trabajo pesado ocurre en SQL para no gastar CPU del Worker (10 ms gratis). */
 export async function daily(env: Env, origin: string | null) {
@@ -8,6 +9,7 @@ export async function daily(env: Env, origin: string | null) {
   // plan con automatizaciones vigente
   const on = (k: string, a = 'o') => `EXISTS (SELECT 1 FROM plans p, json_each(p.features) f WHERE p.id=${a}.plan AND f.value='automations') AND ${a}.plan_status IN ('active','trialing','past_due') AND (${a}.plan_until IS NULL OR ${a}.plan_until>${at - 3 * 864e5}) AND ${a}.disabled=0 AND json_extract(${a}.settings,'$.auto.${k}')=1`
   const days = (k: string, def: number) => `coalesce(json_extract(o.settings,'$.auto.${k}'),${def})`
+  await refreshStores({ env }) // antes de bajar planes vencidos
   await env.DB.batch([
     q(c, "UPDATE quotes SET status='expired',decided_at=? WHERE status IN ('sent','viewed','changes') AND expiry IS NOT NULL AND expiry<?", at, today),
     // seguimiento de cotizaciones sin respuesta: aviso y tarea (una sola vez por cotización)

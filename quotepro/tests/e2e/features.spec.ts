@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { account, visitor, watch } from './kit.ts'
+import { account, post, visitor, watch } from './kit.ts'
+import { randomUUID } from 'node:crypto'
 const S = process.env.SHOTS
 const logo = async (page: any) => Buffer.from((await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 420; c.height = 140; const x = c.getContext('2d')!; x.fillStyle = '#C2185B'; x.beginPath(); x.arc(70, 70, 55, 0, 7); x.fill(); x.font = 'bold 58px sans-serif'; x.fillText('Nogal', 145, 90); return c.toDataURL('image/png').split(',')[1] })) as string, 'base64')
 test('personalizar una cotización con logo, color y estilo, y verlo como cliente', async ({ page, browser }) => {
@@ -39,4 +41,15 @@ test('importar clientes CSV, catálogo Excel y seguridad de fórmulas', async ({
 })
 test('eliminar la cuenta desde la aplicación', async ({ page }) => {
   await account(page); await page.goto('/app/settings/account'); await page.getByRole('button', { name: 'Eliminar mi cuenta' }).click(); const d = page.getByRole('dialog'); await d.getByLabel('Contraseña', { exact: true }).fill('una frase larga de prueba'); await d.getByRole('checkbox').check(); await d.getByRole('button', { name: 'Eliminar para siempre' }).click(); await expect(page).not.toHaveURL(/settings/, { timeout: 15_000 }); expect((await page.request.get('/api/auth/me')).status()).toBe(401)
+})
+test('importar catálogo desde un Excel real', async ({ page }) => {
+  await account(page, { plan: 'business' }); await page.goto('/app/catalog'); await page.getByRole('button', { name: 'Importar' }).first().click(); await page.locator('input[type=file]').setInputFiles('tests/fixtures/catalogo.xlsx'); await page.getByRole('button', { name: /^Importar 2/ }).click(); await expect(page.getByText('2 registros importados.')).toBeVisible()
+  const c = await post(page, '/catalog', {}, 'GET'); expect(c.map((x: any) => [x.name, Number(x.price), String(x.code)]).sort()).toEqual([['Pintura satinada', 24.9, 'P-1'], ['Rodillo', 7, '204']])
+})
+test('PDF de factura y de recibo', async ({ page }) => {
+  await account(page, { plan: 'professional' }); const i = randomUUID(), errs = watch(page), day = new Date().toISOString().slice(0, 10)
+  await post(page, '/invoices/' + i, { doc: { v: 1, currency: 'USD', title: 'Pintura', issueDate: day, items: [{ id: 'a', name: 'Pintar sala', qty: '1', price: '500', kind: 'service', taxable: true }], taxes: [] } }, 'PUT'); await post(page, `/invoices/${i}/issue`); await post(page, `/invoices/${i}/payments`, { amount: 20000, method: 'Efectivo', paid_on: day })
+  await page.goto('/app/invoices/' + i); await expect(page.getByTestId('balance')).toContainText('300')
+  for (const n of ['PDF', 'Recibo']) { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: n, exact: true }).click()]), b = readFileSync(await d.path()); expect(b.subarray(0, 5).toString()).toBe('%PDF-'); expect(b.length).toBeGreaterThan(8000); if (process.env.SHOTS) await d.saveAs(`${process.env.SHOTS}/${n}.pdf`) }
+  expect(errs).toEqual([])
 })

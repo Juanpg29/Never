@@ -1,8 +1,10 @@
 import { Hono } from 'hono'
 import { all, audit, auth, body, C, can, Env, Fail, getPlans, hex, hmac, now, one, org, q, run, S, same, track, uid, Vars } from './core.ts'
+import { appleOn, googleOn } from './stores.ts'
 
 /** Suscripciones de QuotePro (lo que pagan las empresas a QuotePro). No se mezclan con los pagos que cobran las empresas. */
 const r = new Hono<{ Bindings: Env; Variables: Vars }>()
+const inStore = (o: any) => o.plan !== 'free' && (o.plan_source === 'apple' || o.plan_source === 'google')
 const form = (o: Record<string, any>, pre = ''): string[] => Object.entries(o).flatMap(([k, v]) => { const n = pre ? `${pre}[${k}]` : k; return v == null ? [] : typeof v === 'object' ? form(v, n) : [`${encodeURIComponent(n)}=${encodeURIComponent(String(v))}`] })
 export async function stripe(c: { env: Env }, method: string, path: string, data?: object, idem?: string): Promise<any> {
   if (!c.env.STRIPE_KEY) throw new Fail(503, 'payments_off')
@@ -28,11 +30,11 @@ export const promo = async (c: C, code: any) => {
   if (!p) throw new Fail(400, 'bad_promo')
   return p
 }
-r.get('/plans', async (c) => c.json({ plans: (await getPlans(c)).filter((p) => p.active), payments: !!c.env.STRIPE_KEY }))
+r.get('/plans', async (c) => c.json({ plans: (await getPlans(c)).filter((p) => p.active), payments: !!c.env.STRIPE_KEY, stores: { apple: appleOn(c.env), google: googleOn(c.env) } }))
 r.post('/promo', auth, async (c) => { const p = await promo(c, (await body(c)).code); return c.json({ code: p.code, percent: p.percent, months: p.months }) })
 r.post('/checkout', auth, org, can('billing'), async (c) => {
   const b = await body(c), { plan, cycle, amount } = await pick(c, b), o = c.get('org'), base = new URL(c.req.url).origin
-  if (o.stripe_sub) throw new Fail(409, 'has_subscription')
+  if (o.stripe_sub || inStore(o)) throw new Fail(409, 'has_subscription')
   const p = await promo(c, b.promo)
   let coupon: string | undefined
   if (p) { coupon = `qp_${p.code}_${p.percent}_${p.months}`.replace(/\W/g, '_'); try { await stripe(c, 'POST', 'coupons', { id: coupon, percent_off: p.percent, duration: 'repeating', duration_in_months: p.months }) } catch (e: any) { if (e.stripe?.code !== 'resource_already_exists') throw e } }
@@ -58,6 +60,7 @@ r.post('/portal', auth, org, can('billing'), async (c) => {
 r.post('/cancel', auth, org, can('billing'), async (c) => {
   const o = c.get('org'), b = await body(c)
   if (o.plan === 'free') throw new Fail(409, 'no_subscription')
+  if (inStore(o)) throw new Fail(409, 'cancel_in_store') // solo la tienda puede detener el cobro
   if (o.stripe_sub) await stripe(c, 'POST', `subscriptions/${o.stripe_sub}`, { cancel_at_period_end: true })
   await c.env.DB.batch([q(c, 'UPDATE orgs SET cancel_at_end=1,plan_until=coalesce(plan_until,?),canceled_at=? WHERE id=?', now(), now(), o.id), q(c, 'INSERT INTO cancellations (org_id,plan,reason,comment,created_at) VALUES (?,?,?,?,?)', o.id, o.plan, S(b.reason, 60, 'reason'), S(b.comment, 1000, 'comment'), now()), audit(c, 'plan_cancel', o.plan)])
   return c.json({ ok: true })

@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "To add job photos and documents to your quotes.";
+"NSPhotoLibraryUsageDescription" = "To choose photos and attach them to your quotes.";
+"NSPhotoLibraryAddUsageDescription" = "To save the photos you take for your quotes.";
+"NSFaceIDUsageDescription" = "To protect access to your quotes and clients.";
