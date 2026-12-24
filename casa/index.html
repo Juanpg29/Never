@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diseñador de mi casa</title>
+<meta name="claude:search" content="Diseñador de interiores de una primera planta: plano 2D con medidas, maqueta 3D y recorrido a pie. Se cambian estilos, colores, pisos, gabinetes y muebles, se añaden muebles propios con foto y medidas, y una revisión avisa si algo choca o estorba el paso. Planificador de casa, home design, floor planner. Interfaz blanca con acento vino.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <h1><button id="nombre" title="Cambiar de diseño">Mi primera planta</button></h1>
+  <div class="seg" role="group" aria-label="Vista"><button data-modo="plano">Plano</button><button data-modo="orbita" aria-pressed="true">3D</button><button data-modo="caminar">Caminar</button></div>
+  <div class="acc"><button id="deshacer" aria-label="Deshacer" title="Deshacer"><svg viewBox="0 2 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button><button id="rehacer" aria-label="Rehacer" title="Rehacer"><svg viewBox="0 2 24 24"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h3"/></svg></button><button id="antes" aria-pressed="false">Ver cómo está hoy</button></div>
+</header>
+<main>
+  <section id="escenario" aria-label="Tu casa">
+    <div id="tres"><p id="carga">Armando tu casa en 3D…</p></div>
+    <div id="plano" hidden></div>
+    <div id="vistas"></div>
+    <div id="lado"><button id="luz" aria-pressed="false">Noche</button><button id="foto" hidden>Guardar imagen</button></div>
+    <div id="pasos" hidden><button data-t="a" aria-label="Izquierda">‹</button><button data-t="w" aria-label="Adelante">▲</button><button data-t="s" aria-label="Atrás">▼</button><button data-t="d" aria-label="Derecha">›</button></div>
+    <p id="aviso" role="status"></p>
+  </section>
+  <aside>
+    <nav role="tablist"></nav>
+    <div id="panel"></div>
+  </aside>
+</main>
+<dialog id="mio"></dialog>
+<input type="file" id="archivo" accept="image/*" hidden>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="casa.js"></script>
+<script src="muebles.js"></script>
+<script src="revision.js"></script>
+<script src="escena.js"></script>
+<script src="plano.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

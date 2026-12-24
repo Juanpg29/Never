@@ -1,0 +1,5 @@
+// Lo único que el servidor entrega sin sesión: la aplicación, nunca datos.
+export const ARCHIVOS = new Set(['index.html', 'estilos.css', 'config.js', 'parche.js', 'calculo.js', 'ejemplo.js', 'documentos.js', 'cuenta.js', 'cerebro.js', 'consulta.js', 'app.js', 'sw.js', 'jspdf.umd.min.js', 'app.webmanifest', 'icono.png']);
+export const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+export const CONFIG = 'window.SERVIDOR = true;\n';
+export const CABECERAS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'geolocation=(), microphone=(self), camera=(self), payment=()' };
