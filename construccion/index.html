@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Obra Clara</title>
+<meta name="claude:search" content="Aplicación en español para contratistas y empresas de construcción. Muestra cuánto deben los clientes, qué cambios faltan por firmar y si cada obra está ganando dinero; hace cotizaciones, órdenes de cambio con firma, facturas en PDF, gastos, horas de la cuadrilla, diario y vencimiento de permisos. Job costing, change orders, invoicing, construction management. Cielo naranja con edificios que suben según el avance.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <a class="marca" href="#inicio">Obra Clara</a>
+  <nav aria-label="Secciones"><a href="#inicio">Obras</a><a href="#cotizaciones">Cotizar</a><a href="#cuadrilla">Cuadrilla</a><a href="#papeles">Papeles</a><a href="#empresa">Empresa</a></nav>
+</header>
+<div id="ejemplo" hidden><span>Estás viendo una empresa inventada. Puedes tocar todo.</span><button data-a="limpio">Empezar con mi empresa</button></div>
+<main id="vista" tabindex="-1"></main>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="toast" role="status"></div>
+<script src="calculo.js"></script>
+<script src="ejemplo.js"></script>
+<script src="documentos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
