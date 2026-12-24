@@ -2,14 +2,14 @@
 // Lo que se hace sin señal queda en una cola en el equipo y sale solo cuando vuelve la conexión.
 const Cuenta = c => {
   const { $, esc, forma, aviso, dlg } = c, ROL = { dueno: 'Dueño', oficina: 'Oficina', capataz: 'Capataz' }, lee = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, pon = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-  let yo = null, rev = '', cola = [], enviando = false, trayendo = false, sinRed = false, tE, equipo = null;
+  let yo = null, ia = false, rev = '', cola = [], enviando = false, trayendo = false, sinRed = false, tE, equipo = null;
   const kc = () => 'obra.cola.' + yo.id, kd = () => 'obra.datos.' + yo.id;
   async function pide(m, ruta, b, tipo) {
     let r; try { r = await fetch('/api/' + ruta, { method: m, headers: b ? { 'content-type': tipo || 'application/json' } : {}, body: b && !tipo ? JSON.stringify(b) : b }); } catch { throw Object.assign(new Error('Sin conexión. Prueba de nuevo cuando tengas señal.'), { estado: 0 }); }
     const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || 'Algo falló. Prueba de nuevo.'), { estado: r.status }); return d;
   }
   const estado = () => { const e = $('#red'), n = cola.length; e.hidden = !yo || !(sinRed || n > 3); e.textContent = (sinRed ? 'Sin conexión.' : 'Enviando…') + (n ? ` ${n} ${n === 1 ? 'cambio' : 'cambios'} por enviar. Quedan guardados en este equipo.` : ' Ves los últimos datos guardados.'); };
-  const guarda = () => { pon(kc(), cola); pon(kd(), { yo, D: c.D }); };
+  const guarda = () => { pon(kc(), cola); pon(kd(), { yo, ia, D: c.D }); };
   function cambio(x) { cola.push(x); guarda(); estado(); envia(); }
   async function envia() {
     if (enviando || !yo || !cola.length) return; enviando = true; clearTimeout(tE); let choque = '';
@@ -19,7 +19,7 @@ const Cuenta = c => {
   const ocupado = () => { const a = document.activeElement; return cola.length || enviando || dlg.open || (a && a.closest('#vista') && /INPUT|TEXTAREA/.test(a.tagName)); };
   async function trae(primera) {
     if (trayendo || !yo && !primera || !primera && ocupado()) return; trayendo = true;
-    try { const r = await pide('GET', 'datos?rev=' + rev); sinRed = false; if (!r.igual && !ocupado()) { rev = r.rev; yo = r.yo; c.D = r.D; pon('obra.yo', yo.id); guarda(); c.pinta(); } } catch (e) { if (e.estado === 401) { trayendo = false; return fuera(); } if (!e.estado) sinRed = true; if (primera) throw e; } finally { trayendo = false; } estado();
+    try { const r = await pide('GET', 'datos?rev=' + rev); sinRed = false; if (!r.igual && !ocupado()) { rev = r.rev; yo = r.yo; ia = r.ia; c.D = r.D; pon('obra.yo', yo.id); guarda(); c.pinta(); } } catch (e) { if (e.estado === 401) { trayendo = false; return fuera(); } if (!e.estado) sinRed = true; if (primera) throw e; } finally { trayendo = false; } estado();
   }
   // La sesión venció: se piden los datos otra vez, y la cola espera a la misma persona.
   function fuera() { yo = null; rev = ''; equipo = null; if (dlg.open) dlg.close(); estado(); c.pinta(); }
@@ -52,13 +52,13 @@ const Cuenta = c => {
     invitar() { forma('Invitar a alguien', campos({}), async v => { if (v.rol === 'capataz' && c.D.obras.length && !obras(v).length) return 'Marca al menos una obra.'; const r = await pide('POST', 'invitar', { n: v.n, rol: v.rol, obras: obras(v) }); return enlace(r.t, v.n); }, { boton: 'Crear invitación', extra, listo }); },
     usuario(id) { const u = equipo.usuarios.find(x => x.id === id); forma('Acceso de ' + esc(u.n), [...campos(u), { k: 'activo', l: 'Puede entrar', t: 'check', v: u.activo }, ...(u.activo ? [{ k: 'nueva', l: 'Olvidó la contraseña: crear enlace nuevo', t: 'check' }] : [])], async v => { await pide('POST', 'usuario', { id, n: v.n, rol: v.rol, obras: obras(v), activo: v.activo }); if (v.nueva && v.activo) return enlace((await pide('POST', 'restablecer', { id })).t, v.n, 1); aviso('Acceso actualizado'); equipo = null; rev = ''; trae(); }, { extra, listo }); },
     clave() { forma('Cambiar contraseña', [{ k: 'actual', l: 'Contraseña actual', t: 'password', req: 1, c: 'todo' }, { k: 'clave', l: 'Contraseña nueva, 10 caracteres o más', t: 'password', req: 1, c: 'todo' }], async v => { await pide('POST', 'clave', v); aviso('Contraseña cambiada. Se cerraron tus otros equipos.'); }); },
-    async salir() { if (cola.length) return aviso('Todavía hay cambios por enviar. Espera a tener señal.'); try { await pide('POST', 'salir', {}); } catch (e) { return aviso(e.message); } pon(kc(), null); pon(kd(), null); pon('obra.yo', null); c.D = null; fuera(); },
+    async salir() { if (cola.length) return aviso('Todavía hay cambios por enviar. Espera a tener señal.'); try { await pide('POST', 'salir', {}); } catch (e) { return aviso(e.message); } pon(kc(), null); pon(kd(), null); pon('obra.yo', null); c.D = null; c.limpia(); fuera(); },
   };
   const foto = async (b, obra) => pide('POST', 'fotos?obra=' + encodeURIComponent(obra), b, 'image/jpeg');
   async function arranca() {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { }); const id = lee('obra.yo'), v = id && lee('obra.datos.' + id); if (v && !location.hash.startsWith('#invita-')) { yo = v.yo; c.D = v.D; cola = lee(kc()) || []; } c.pinta();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { }); const id = lee('obra.yo'), v = id && lee('obra.datos.' + id); if (v && !location.hash.startsWith('#invita-')) { yo = v.yo; ia = v.ia; c.D = v.D; cola = lee(kc()) || []; } c.pinta();
     if (!location.hash.startsWith('#invita-')) { if (cola.length) envia(); else await trae(true).catch(() => { }); }
     setInterval(() => { if (!document.hidden) trae(); }, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { envia(); trae(); } }); addEventListener('online', () => { envia(); trae(); });
   }
-  return { get yo() { return yo; }, puerta, vista, A, cambio, foto, arranca, get cola() { return cola; } };
+  return { get yo() { return yo; }, get ia() { return ia; }, pide, trae, puerta, vista, A, cambio, foto, arranca, get cola() { return cola; } };
 };

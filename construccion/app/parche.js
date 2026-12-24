@@ -2,7 +2,7 @@
 // dos personas puedan trabajar la misma obra sin borrarse los cambios.
 // {c: {campo: [antes, después]}, l: {lista: {mas: [[elemento, posición]], menos: [id], c: {id: {campo: [antes, después]}}}}}
 globalThis.Parche = (() => {
-  const LISTAS = { obra: ['partidas', 'cambios', 'facturas', 'gastos', 'horas', 'diario'], cot: ['lineas'], emp: ['gente', 'papeles'] }, FUERA = new Set(['id', 'mod', 'k', 'por']);
+  const LISTAS = { obra: ['partidas', 'cambios', 'facturas', 'gastos', 'horas', 'diario'], cot: ['lineas'], emp: ['gente', 'papeles'], caso: [], sab: [] }, FUERA = new Set(['id', 'mod', 'k', 'por']);
   const n = v => v === undefined ? null : v, igual = (a, b) => JSON.stringify(n(a)) === JSON.stringify(n(b));
   const campos = (a, b, sin) => { const c = {}; for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) if (!FUERA.has(f) && !sin.includes(f) && !igual(a[f], b[f])) c[f] = [n(a[f]), n(b[f])]; return c; };
   const hay = o => Object.keys(o).length > 0;

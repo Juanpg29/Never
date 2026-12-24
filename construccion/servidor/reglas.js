@@ -17,11 +17,14 @@ const S = {
     diario: { f: fecha, clima: txt(40), gente: num(0, 1e4), d: txt(2000), fotos: v => Array.isArray(v) && v.length <= 40 && v.every(x => typeof x === 'string' && ID.test(x)) } } },
   cot: { n: txt(140), cliente: txt(140), tel: txt(40), f: fecha, notas: txt(2000), est: uno('borrador', 'enviada', 'ganada', 'perdida'), ind: pct, gan: num(0, 90), imp: pct, obra: id0, l: { lineas: { n: txt(140), cant: pos, u: txt(40), mat: pos, mo: pos } } },
   emp: { n: txt(140), tel: txt(40), email: txt(140), reg: txt(140), carga: pct, l: { gente: { n: txt(140), of: txt(140), tar: pos }, papeles: { n: txt(140), vence: fecha0 } } },
+  // De una consulta solo se edita lo que pasó después; la respuesta la escribe el servidor.
+  caso: { res: uno('', 'si', 'parte', 'no', 'volvio'), sig: uno('', 'si', 'parte', 'no'), mat: txt(140), costo: pos, dias: num(0, 3650), cond: txt(1000), obs: txt(2000), fres: fecha0, rev: uno('', 'bien', 'parte', 'mal'), revq: txt(140), revn: txt(2000) },
+  sab: { t: txt(140), texto: txt(2000), fuente: txt(140), url: v => v === '' || (typeof v === 'string' && v.length <= 500 && /^https:\/\/[^\s"'<>]+$/.test(v)), f: fecha0, jur: txt(80), area: txt(80), conf: uno('oficial', 'fabricante', 'investigación', 'secundaria', 'informal', 'experiencia'), est: uno('pendiente', 'validado', 'retirado'), val: txt(140), fval: fecha0 },
 };
 const objeto = v => v !== null && typeof v === 'object' && !Array.isArray(v), propio = (o, k) => Object.hasOwn(o, k);
 const valor = (esq, f, v) => { if (!propio(esq, f) || f === 'l') falla(400, 'Hay un dato que la aplicación no reconoce.'); if (v !== null && !esq[f](v)) falla(400, `Revisa este dato: ${f}.`); };
 const elemento = (esq, x) => { if (!objeto(x) || !ID.test(x.id)) falla(400, 'Falta un dato.'); const o = { id: x.id }; for (const f of Object.keys(x)) if (!['id', 'por', 'mod'].includes(f)) { valor(esq, f, x[f]); if (x[f] !== null) o[f] = x[f]; } return o; };
-const NEC = { obra: ['n', 'contrato', 'est'], cot: ['n', 'f', 'est'], partidas: ['n'], cambios: ['num', 'f', 'd', 'est'], facturas: ['num', 'f', 'vence', 'd', 'm', 'pagos'], gastos: ['f', 'd', 'm'], horas: ['f', 'p', 'pn', 'h', 'tar'], diario: ['f', 'd', 'fotos'], lineas: ['n', 'cant'], gente: ['n', 'tar'], papeles: ['n'] };
+const NEC = { obra: ['n', 'contrato', 'est'], cot: ['n', 'f', 'est'], sab: ['t', 'texto', 'est', 'conf'], partidas: ['n'], cambios: ['num', 'f', 'd', 'est'], facturas: ['num', 'f', 'vence', 'd', 'm', 'pagos'], gastos: ['f', 'd', 'm'], horas: ['f', 'p', 'pn', 'h', 'tar'], diario: ['f', 'd', 'fotos'], lineas: ['n', 'cant'], gente: ['n', 'tar'], papeles: ['n'] };
 const completo = (q, o) => { for (const f of NEC[q] || []) if (o[f] === undefined || o[f] === null) falla(400, `Falta un dato: ${f}.`); return o; };
 
 // Documento nuevo: valida todo y firma cada elemento con su autor.
@@ -42,8 +45,15 @@ function parcheLimpio(k, p) {
 
 // Aplica el parche de una persona sobre el documento guardado.
 export function edita(k, doc, bruto, u, emp) {
+  if (k === 'caso') { const p = parcheLimpio(k, bruto); if (u.rol === 'capataz' && Object.keys(p.c || {}).some(f => ['costo', 'rev', 'revq', 'revn'].includes(f))) falla(403, 'Tu acceso no permite ese cambio.'); return aplicado(k, doc, p); }
+  if (k === 'sab') { const p = parcheLimpio(k, bruto); valida(p.c && p.c.est && p.c.est[1], u); if (u.rol !== 'dueno' && doc.est === 'validado') falla(403, 'Solo el dueño puede cambiar un conocimiento validado.'); if (p.c && p.c.est) Object.assign(p.c, firmaVal(doc, p.c.est[1], u)); return aplicado(k, doc, p); }
   if (u.rol === 'capataz') bruto = deCapataz(doc, bruto, emp); const p = parcheLimpio(k, bruto); if (u.rol === 'capataz') permisoCapataz(doc, p, u);
   for (const l of Object.keys(p.l || {})) for (const m of p.l[l].mas || []) { const e = m[0]; e.por = u.id; if ((l === 'cambios' || l === 'facturas') && !doc[l].some(x => x.id === e.id) && doc[l].some(x => x.num === e.num)) e.num = Math.max(...doc[l].map(x => x.num)) + 1; }
+  return aplicado(k, doc, p);
+}
+export const valida = (est, u) => { if (est === 'validado' && u.rol !== 'dueno') falla(403, 'Solo el dueño puede validar conocimiento.'); };
+const firmaVal = (doc, est, u) => ({ val: [doc.val ?? null, est === 'validado' ? u.n : ''], fval: [doc.fval ?? null, est === 'validado' ? new Date().toISOString().slice(0, 10) : ''] });
+function aplicado(k, doc, p) {
   try { return [Parche.aplica(k, doc, p, true), p]; } catch (e) { if (e.message === 'conflicto') falla(409, 'Otra persona cambió ese dato primero. Ya ves la versión más reciente.'); throw e; }
 }
 
@@ -51,7 +61,8 @@ export function edita(k, doc, bruto, u, emp) {
 const CAMPOS = { obra: ['id', 'n', 'cliente', 'dir', 'ini', 'fin', 'est'], partidas: ['id', 'n', 'av'], cambios: ['id', 'num', 'f', 'd', 'dias', 'est', 'por'], horas: ['id', 'f', 'p', 'pn', 'h', 'par', 'por'] };
 const toma = (o, l) => Object.fromEntries(l.filter(f => o[f] !== undefined).map(f => [f, o[f]]));
 export function visible(k, doc, u) {
-  if (u.rol !== 'capataz') return doc; if (k === 'cot') return null;
+  if (u.rol !== 'capataz') return doc; if (k === 'cot') return null; if (k === 'sab') return doc;
+  if (k === 'caso') { if (!doc.obra || !u.obras.includes(doc.obra)) return null; const { costo, rev, revq, revn, ...d } = structuredClone(doc); for (const a of d.resp && d.resp.alternativas || []) a.costo = { min: 0, max: 0, base: 'sin datos' }; return d; }
   if (k === 'emp') return { id: doc.id, n: doc.n, gente: doc.gente.map(g => toma(g, ['id', 'n', 'of'])), papeles: [] };
   if (!u.obras.includes(doc.id)) return null;
   return { ...toma(doc, CAMPOS.obra), partidas: doc.partidas.map(p => toma(p, CAMPOS.partidas)), cambios: doc.cambios.map(c => toma(c, CAMPOS.cambios)), facturas: [], gastos: doc.gastos.filter(g => g.por === u.id), horas: doc.horas.map(h => toma(h, CAMPOS.horas)), diario: doc.diario };

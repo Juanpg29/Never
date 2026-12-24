@@ -1,6 +1,7 @@
 // La API completa, escrita sobre Request y Response. La usan `node.js` y `worker.js`.
 // db: { uno(sql, ...v), todos(sql, ...v), corre(sql, ...v) -> filas cambiadas, lote([[sql, ...v]]) }
-import { Fallo, falla, ID, nuevoDoc, edita, visible, resumen } from './reglas.js';
+import '../app/cerebro.js';
+import { Fallo, falla, ID, nuevoDoc, edita, visible, resumen, valida } from './reglas.js';
 
 const DIA = 864e5, SESION = 30 * DIA, ROLES = ['dueno', 'oficina', 'capataz'], enc = new TextEncoder();
 const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join(''), azar = n => hex(crypto.getRandomValues(new Uint8Array(n))), huella = async t => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
@@ -13,7 +14,7 @@ const texto = (v, n, max = 140) => { const t = typeof v === 'string' ? v.trim() 
 const clave = v => { if (typeof v !== 'string' || v.length < 10) falla(400, 'La contraseña necesita al menos 10 caracteres.'); if (v.length > 200) falla(400, 'La contraseña es muy larga.'); return v; };
 export const ident = v => { const t = String(v ?? '').trim().toLowerCase(); if (t.includes('@')) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) || t.length > 140) falla(400, 'Revisa el correo.'); return t; } let n = t.replace(/\D/g, ''); if (n.length === 11 && n[0] === '1') n = n.slice(1); if (n.length < 10 || n.length > 15) falla(400, 'Escribe tu correo o tu teléfono completo.'); return n; };
 
-export function crearApi({ db, codigo = '', rondas = 6, ahora = Date.now, maxFotos = 400e6 }) {
+export function crearApi({ db, codigo = '', rondas = 6, ahora = Date.now, maxFotos = 400e6, ia = null, consultasDia = 40 }) {
   const falsa = cifra(azar(8), rondas); falsa.catch(() => { });
   const json = (o, estado = 200, cab = {}) => new Response(JSON.stringify(o), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cab } });
   const galleta = (url, seguro, t, seg) => `sesion=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${seg}${seguro || url.protocol === 'https:' ? '; Secure' : ''}`;
@@ -32,6 +33,13 @@ export function crearApi({ db, codigo = '', rondas = 6, ahora = Date.now, maxFot
   const buscaEnlace = async t => { const l = typeof t === 'string' && /^[0-9a-f]{48}$/.test(t) && await db.uno('SELECT * FROM enlaces WHERE h = ? AND usado = 0 AND vence > ?', await huella(t), ahora()); if (!l) falla(410, 'Este enlace ya se usó o venció. Pide uno nuevo.'); return l; };
   const soloDueno = u => { if (u.rol !== 'dueno') falla(403, 'Solo el dueño puede manejar los usuarios.'); };
   const otroDueno = async (e, id) => { const r = await db.uno("SELECT COUNT(*) AS n FROM usuarios WHERE empresa = ? AND rol = 'dueno' AND activo = 1 AND id <> ?", e, id); if (!r.n) falla(400, 'La empresa necesita al menos un dueño activo.'); };
+
+  const LISTA = { obra: 'obras', cot: 'cots', caso: 'casos', sab: 'sab' };
+  // --- Cerebro: solo recibe datos de la empresa de quien pregunta ---
+  const memoria = async u => { const r = await db.todos("SELECT id, k, json FROM docs WHERE empresa = ? AND borrado = 0 AND k IN ('caso', 'sab')", u.empresa), l = k => r.filter(x => x.k === k).map(x => visible(k, { ...JSON.parse(x.json), id: x.id }, u)).filter(Boolean); return { casos: l('caso'), saber: l('sab') }; };
+  const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+  const conIA = async (u, peso = 1) => { if (!ia) falla(503, 'La inteligencia artificial no está activada en este servidor.'); for (let i = 0; i < peso; i++) await freno('ia:' + u.empresa, consultasDia * 6, 1440); };
+  const obraDe = async (u, id) => { if (!id) { if (u.rol === 'capataz') falla(400, 'Escoge la obra.'); return ''; } if (u.rol === 'capataz' && !u.obras.includes(id)) falla(403, 'Esa obra no es tuya.'); const o = await doc(u.empresa, String(id)); if (!o || o.k !== 'obra' || o.borrado) falla(404, 'Esa obra ya no existe.'); return o.d.n; };
 
   const PUB = {
     async 'POST registro'({ req, url, ip, seguro }) {
@@ -57,26 +65,37 @@ export function crearApi({ db, codigo = '', rondas = 6, ahora = Date.now, maxFot
   const PRI = {
     async 'GET datos'({ url, u }) {
       const { rev } = await db.uno('SELECT rev FROM empresas WHERE id = ?', u.empresa); if (url.searchParams.get('rev') === `${rev}.${u.rol}`) return json({ igual: true });
-      const D = { obras: [], cots: [], emp: null }; for (const r of await db.todos('SELECT id, k, json FROM docs WHERE empresa = ? AND borrado = 0', u.empresa)) { const d = visible(r.k, { ...JSON.parse(r.json), id: r.id }, u); if (!d) continue; if (r.k === 'emp') D.emp = d; else D[r.k === 'obra' ? 'obras' : 'cots'].push(d); }
-      return json({ rev: `${rev}.${u.rol}`, yo: yo(u), D });
+      const D = { obras: [], cots: [], casos: [], sab: [], emp: null }; for (const r of await db.todos('SELECT id, k, json FROM docs WHERE empresa = ? AND borrado = 0', u.empresa)) { const d = visible(r.k, { ...JSON.parse(r.json), id: r.id }, u); if (!d) continue; if (r.k === 'emp') D.emp = d; else D[LISTA[r.k]].push(d); }
+      return json({ ia: !!ia, rev: `${rev}.${u.rol}`, yo: yo(u), D });
     },
     async 'POST cambios'({ req, u }) {
-      const b = await cuerpo(req); if (!['obra', 'cot', 'emp'].includes(b.k) || typeof b.id !== 'string' || !(ID.test(b.id)) || (b.k === 'emp') !== (b.id === 'empresa')) falla(400, 'No se entendió la petición.'); const cap = u.rol === 'capataz', puede = !cap || (b.k === 'obra' && u.obras.includes(b.id) && b.op === 'edita'); if (!puede) falla(403, 'Tu acceso no permite ese cambio.');
-      if (b.op === 'crea') { if (b.k === 'emp') falla(400, 'No se entendió la petición.'); const d = nuevoDoc(b.k, b.doc, u); if (await db.corre('INSERT INTO docs (empresa, id, k, json) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', u.empresa, b.id, b.k, guardaJson(d))) await db.lote(anota(u.empresa, u.n, `creó ${d.n}`)); return json({}); }
+      const b = await cuerpo(req); if (!['obra', 'cot', 'emp', 'caso', 'sab'].includes(b.k) || typeof b.id !== 'string' || !(ID.test(b.id)) || (b.k === 'emp') !== (b.id === 'empresa')) falla(400, 'No se entendió la petición.'); const cap = u.rol === 'capataz', puede = !cap || (b.op === 'edita' && ((b.k === 'obra' && u.obras.includes(b.id)) || b.k === 'caso')); if (!puede) falla(403, 'Tu acceso no permite ese cambio.');
+      if (b.op === 'crea') { if (b.k === 'emp' || b.k === 'caso') falla(400, 'No se entendió la petición.'); const d = nuevoDoc(b.k, b.doc, u); if (b.k === 'sab') { valida(d.est, u); d.val = d.est === 'validado' ? u.n : ''; d.fval = d.val ? new Date(ahora()).toISOString().slice(0, 10) : ''; } if (await db.corre('INSERT INTO docs (empresa, id, k, json) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', u.empresa, b.id, b.k, guardaJson(d))) await db.lote(anota(u.empresa, u.n, `creó ${d.n || d.t}`)); return json({}); }
       for (let i = 0; i < 6; i++) {
         const r = await doc(u.empresa, b.id); if (!r || r.k !== b.k) falla(404, 'Eso ya no existe.');
-        if (b.op === 'borra' || b.op === 'repone') { if (b.k === 'emp') falla(400, 'No se entendió la petición.'); if (await db.corre('UPDATE docs SET borrado = ?, ver = ver + 1 WHERE empresa = ? AND id = ? AND borrado = ?', b.op === 'borra' ? 1 : 0, u.empresa, b.id, b.op === 'borra' ? 0 : 1)) await db.lote(anota(u.empresa, u.n, `${b.op === 'borra' ? 'borró' : 'recuperó'} ${r.d.n}`)); return json({}); }
-        if (b.op !== 'edita') falla(400, 'No se entendió la petición.'); if (r.borrado) falla(404, 'Otra persona lo borró.');
+        if (b.op === 'borra' || b.op === 'repone') { if (b.k === 'emp') falla(400, 'No se entendió la petición.'); if (await db.corre('UPDATE docs SET borrado = ?, ver = ver + 1 WHERE empresa = ? AND id = ? AND borrado = ?', b.op === 'borra' ? 1 : 0, u.empresa, b.id, b.op === 'borra' ? 0 : 1)) await db.lote(anota(u.empresa, u.n, `${b.op === 'borra' ? 'borró' : 'recuperó'} ${r.d.n || r.d.t || 'una consulta'}`)); return json({}); }
+        if (b.op !== 'edita') falla(400, 'No se entendió la petición.'); if (cap && b.k === 'caso' && !u.obras.includes(r.d.obra)) falla(403, 'Esa obra no es tuya.'); if (r.borrado) falla(404, 'Otra persona lo borró.');
         const emp = cap ? (await doc(u.empresa, 'empresa')).d : null, [d, p] = edita(b.k, r.d, b.p, u, emp);
         const fs = Object.values(p.l && p.l.diario || {}).length ? d.diario.flatMap(x => x.fotos) : []; if (fs.length && b.p.l.diario) { const mias = new Set((await db.todos('SELECT id FROM fotos WHERE empresa = ? AND obra = ?', u.empresa, b.id)).map(x => x.id)); if (!fs.every(f => mias.has(f))) falla(400, 'Una foto no es de esta obra.'); }
-        if (await db.corre('UPDATE docs SET json = ?, ver = ver + 1 WHERE empresa = ? AND id = ? AND ver = ? AND borrado = 0', guardaJson(d), u.empresa, b.id, r.ver)) { await db.lote(anota(u.empresa, u.n, `${resumen(p) || 'revisó'} en ${d.n || 'la empresa'}`)); return json({}); }
+        if (await db.corre('UPDATE docs SET json = ?, ver = ver + 1 WHERE empresa = ? AND id = ? AND ver = ? AND borrado = 0', guardaJson(d), u.empresa, b.id, r.ver)) { await db.lote(anota(u.empresa, u.n, `${resumen(p) || 'revisó'} en ${d.n || d.t || (b.k === 'caso' ? 'una consulta' : 'la empresa')}`)); return json({}); }
       } return falla(503, 'Hay muchos cambios a la vez. Prueba de nuevo.');
     },
     async 'POST fotos'({ req, url, u }) {
-      const obra = url.searchParams.get('obra') || ''; if (u.rol === 'capataz' && !u.obras.includes(obra)) falla(403, 'Esa obra no es tuya.'); const r = await db.uno("SELECT 1 AS x FROM docs WHERE empresa = ? AND id = ? AND k = 'obra' AND borrado = 0", u.empresa, obra); if (!r) falla(404, 'Esa obra ya no existe.');
+      const obra = url.searchParams.get('obra') || ''; if (u.rol === 'capataz' && !u.obras.includes(obra)) falla(403, 'Esa obra no es tuya.'); await obraDe(u, obra);
       if (+req.headers.get('content-length') > 15e5) falla(413, 'La foto pesa demasiado.'); const b = new Uint8Array(await req.arrayBuffer()); if (b.length > 15e5) falla(413, 'La foto pesa demasiado.'); if (b.length < 100 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) falla(415, 'Solo se aceptan fotos JPG.');
       const { s } = await db.uno('SELECT COALESCE(SUM(tam), 0) AS s FROM fotos WHERE empresa = ?', u.empresa); if (s + b.length > maxFotos) falla(413, 'La empresa llegó al máximo de fotos.'); const id = azar(12); await db.corre('INSERT INTO fotos (id, empresa, obra, por, tam, datos, creada) VALUES (?, ?, ?, ?, ?, ?, ?)', id, u.empresa, obra, u.id, b.length, b, ahora()); return json({ id }, 201);
     },
+    async 'POST consulta'({ req, u }) {
+      const b = await cuerpo(req), preg = texto(b.texto, 'la pregunta', 3000), medidas = String(b.medidas ?? '').slice(0, 1000), obra = String(b.obra ?? ''), nombre = await obraDe(u, obra), ids = Array.isArray(b.fotos) ? b.fotos.slice(0, 6) : []; if (!ID.test(b.id)) falla(400, 'No se entendió la petición.');
+      const fotos = []; for (const i of ids) { const f = await db.uno('SELECT datos FROM fotos WHERE id = ? AND empresa = ? AND obra = ?', String(i), u.empresa, obra); if (!f) falla(400, 'Una foto no es de esta obra.'); fotos.push(b64(new Uint8Array(f.datos))); }
+      await conIA(u, 5); const resp = await Cerebro.consulta({ texto: preg, medidas, fotos, obra: nombre, dinero: u.rol !== 'capataz', ...await memoria(u) }, { pide: ia });
+      const d = { obra, f: new Date(ahora()).toISOString().slice(0, 10), preg, medidas, fotos: ids, area: resp.area, resp, res: '', por: u.id }; if (await db.corre('INSERT INTO docs (empresa, id, k, json) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', u.empresa, b.id, 'caso', guardaJson(d)) !== 1) falla(409, 'Esa consulta ya existe.'); await db.lote(anota(u.empresa, u.n, `consultó: ${resp.titulo}`)); return json({ id: b.id }, 201);
+    },
+    async 'POST vivo'({ req, u }) {
+      const b = await cuerpo(req, 3e6), preg = texto(b.texto, 'la pregunta', 1500); await obraDe(u, String(b.obra ?? '')); const f = typeof b.foto === 'string' && b.foto.length < 2.5e6 && /^\/9j[A-Za-z0-9+/=]+$/.test(b.foto) ? [b.foto] : [], historial = (Array.isArray(b.historial) ? b.historial : []).slice(-8).map(h => ({ yo: !!(h && h.yo), t: String(h && h.t || '').slice(0, 1500) }));
+      await conIA(u); return json(await Cerebro.vivo({ texto: preg, fotos: f, historial, dinero: u.rol !== 'capataz', ...await memoria(u) }, { pide: ia }));
+    },
+    async 'POST investiga'({ req, u }) { if (u.rol === 'capataz') falla(403, 'Tu acceso no permite ese cambio.'); const b = await cuerpo(req), tema = texto(b.tema, 'el tema', 300); await conIA(u, 3); return json({ datos: await Cerebro.investiga(tema, { pide: ia }) }); },
     async 'GET usuarios'({ u }) { soloDueno(u); const l = (await db.todos('SELECT * FROM usuarios WHERE empresa = ? ORDER BY creado', u.empresa)).map(x => { const { empresa, ...r } = fila(x); return r; }); return json({ usuarios: l, actividad: await db.todos('SELECT quien, t, texto FROM actividad WHERE empresa = ? ORDER BY id DESC LIMIT 60', u.empresa) }); },
     async 'POST invitar'({ req, u }) { soloDueno(u); const b = await cuerpo(req); if (!ROLES.includes(b.rol)) falla(400, 'Escoge el acceso.'); const t = await enlace(u.empresa, 'invita', null, { n: texto(b.n, 'nombre'), rol: b.rol, obras: b.rol === 'capataz' ? await obrasDe(u.empresa, b.obras ?? []) : [] }, 7); return json({ t }, 201); },
     async 'POST usuario'({ req, u }) {

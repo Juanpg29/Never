@@ -46,8 +46,8 @@ const Calc = (() => {
   // Reparte el precio entre las líneas sin que la suma se descuadre por centavos.
   function lineasPrecio(q) { const t = cotizacion(q); let r = t.precio; return q.lineas.map((l, i) => { const p = i === q.lineas.length - 1 ? c2(r) : c2(l.cant * (l.mat + l.mo) * t.k); r -= p; return { ...l, precio: p }; }); }
 
-  function avisos(obras, cots, emp, hoy) {
-    const a = [];
+  function avisos(obras, cots, emp, hoy, casos = []) {
+    const a = []; for (const c of casos) if (c.resp && !c.res && dias(c.f, hoy) >= 14) a.push({ t: 'caso', peso: 2e5, id: c.id, n: c.resp.titulo, dias: dias(c.f, hoy) });
     for (const o of obras) {
       const r = obra(o, hoy);
       for (const f of r.facturas) if (f.tarde) a.push({ t: 'cobro', peso: 1e6 + f.debe, obra: o.id, id: f.id, m: f.debe, dias: f.tarde, num: f.num });
@@ -63,5 +63,17 @@ const Calc = (() => {
     for (const q of cots) if (q.est === 'enviada' && dias(q.f, hoy) >= 5) a.push({ t: 'seguir', peso: 3e5, id: q.id, n: q.n, dias: dias(q.f, hoy), m: cotizacion(q).total });
     return a.sort((x, y) => y.peso - x.peso);
   }
-  return { c2, suma, iso, fecha, mas, dias, factura, costoHoras, obra, cotizacion, lineasPrecio, avisos };
+  // Recomendaciones sin preguntar: cada una dice por qué y con qué datos.
+  function mejoras(o, hoy) {
+    if (o.est !== 'activa') return []; const r = obra(o, hoy), a = [], t = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), P = r.partidas, pon = (n, porque, datos) => a.push({ n, porque, datos });
+    for (const p of P) if (p.av >= 90 && p.pres && p.real > p.pres * 1.1) pon(`Revisa el desperdicio en ${p.n}`, 'Costó bastante más de lo presupuestado y ya casi termina. Compara lo comprado con lo instalado antes de cotizar otro igual.', `Gastado $${Math.round(p.real).toLocaleString('en-US')} de $${Math.round(p.pres).toLocaleString('en-US')}, avance ${p.av} %`);
+    const insp = o.diario.filter(d => /inspec/.test(t(d.d))).map(d => t(d.d)).join(' ');
+    for (const p of P) { const k = (/zapata|ciment|column|excava|electric|plomer|gas|membrana|impermeab|varilla/.exec(t(p.n)) || [])[0]; if (k && p.av > 0 && p.av < 100 && !insp.includes(k)) pon(`Inspecciona ${p.n} antes de cubrirla`, 'Lo que quede tapado será caro de revisar después. Pregunta también si el permiso exige inspección en esta etapa.', `Avance ${p.av} %, el diario no menciona su inspección`); }
+    const tarde = P.find(p => p.av > 0 && /pintur|loseta|piso|terminac|gabinete/.test(t(p.n))), antes = P.find(p => p.av < 100 && /electric|plomer|impermeab/.test(t(p.n))); if (tarde && antes) pon(`Termina ${antes.n} antes de seguir con ${tarde.n}`, 'Si hay que abrir después, se daña lo que ya está terminado.', `${antes.n} ${antes.av} %, ${tarde.n} ${tarde.av} %`);
+    if (o.ini && o.fin && o.ini < hoy && P.length) { const tot = dias(o.ini, o.fin), van = dias(o.ini, hoy), pc = Math.min(100, van / Math.max(1, tot) * 100); if (pc - r.avance > 15) pon('Riesgo de no entregar a tiempo', 'El tiempo va más rápido que el trabajo. Añade personal, cambia el orden o avisa al cliente.', `Pasó ${Math.round(pc)} % del tiempo y va ${Math.round(r.avance)} % del trabajo`); }
+    const ll = o.diario.filter(d => /lluvia|tormenta/i.test(d.clima || '') && dias(d.f, hoy) <= 14 && dias(d.f, hoy) >= 0).length; if (ll >= 2) pon('Pide por escrito más tiempo por lluvia', 'El diario sirve de prueba si se anota y se avisa a tiempo.', `${ll} días de lluvia en las últimas dos semanas`);
+    const ult = o.diario.reduce((m, d) => d.f > m ? d.f : m, ''); if (r.avance > 0 && r.avance < 100 && (!ult || dias(ult, hoy) > 3)) pon('Actualiza el diario', 'Sin notas no hay respaldo si surge un reclamo.', ult ? `La última nota es de hace ${dias(ult, hoy)} días` : 'No hay notas');
+    return a;
+  }
+  return { mejoras, c2, suma, iso, fecha, mas, dias, factura, costoHoras, obra, cotizacion, lineasPrecio, avisos };
 })();
