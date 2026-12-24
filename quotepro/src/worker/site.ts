@@ -92,16 +92,19 @@ r.get('/:l{es|en}', async (c) => {
   const l = c.req.param('l') as L, es = l === 'es', d = await data(c)
   const blocks: [string, string, string][] = es ? [
     ['Escribe menos', 'Guarda tus servicios una vez y añádelos con un toque. Las plantillas por industria te dan un punto de partida, y el borrador se guarda solo.', 'catalog'],
+    ['Que se vea tuya', 'Pon tu logotipo, tu color y tu estilo. Tu cliente ve tu marca en el enlace y en el PDF. Disponible desde Professional.', 'brand'],
     ['Sabe si vas a ganar', 'Mientras cotizas ves costo, margen y precio mínimo. Si un descuento te lleva a pérdida, lo sabrás antes de enviar.', 'profit'],
     ['Deja que elijan', 'Propuesta básica, estándar o premium, con extras opcionales. El total cambia al momento y tu cliente decide sin otra llamada.', 'choose'],
     ['Cierra ahí mismo', 'Tu cliente pregunta, pide cambios o firma desde el teléfono. Tú recibes el aviso y conviertes la cotización en factura.', 'sign'],
   ] : [
     ['Type less', 'Save your services once and add them with a tap. Industry templates give you a head start, and drafts save themselves.', 'catalog'],
+    ['Make it yours', 'Add your logo, your color and your style. Your client sees your brand on the link and the PDF. Available from Professional.', 'brand'],
     ['Know if you will profit', 'See cost, margin and minimum price while you quote. If a discount puts you at a loss, you will know before sending.', 'profit'],
     ['Let them choose', 'Basic, standard or premium, with optional extras. The total updates instantly and your client decides without another call.', 'choose'],
     ['Close it right there', 'Your client asks, requests changes or signs from their phone. You get notified and turn the quote into an invoice.', 'sign'],
   ]
   const vis: Record<string, H> = {
+    brand: html`<div class="v-brand"><div class="doc"><b>${es ? 'Tu logotipo' : 'Your logo'}</b><i></i><i></i><i></i></div><p><span></span><span></span><span></span><span></span></p></div>`,
     catalog: html`<ul class="v-list"><li><span>${es ? 'Instalación de luminaria' : 'Light fixture installation'}</span><i>+</i></li><li><span>${es ? 'Cable y canalización' : 'Cable and conduit'}</span><i>+</i></li><li class="on"><span>${es ? 'Pruebas y puesta en marcha' : 'Testing and commissioning'}</span><i>✓</i></li></ul>`,
     profit: html`<div class="v-profit"><div class="bar"><span style="width:58%"></span><span style="width:14%"></span><span style="width:28%"></span></div><p><i class="k1"></i>${es ? 'Costos' : 'Costs'} <i class="k2"></i>${es ? 'Indirectos' : 'Overhead'} <i class="k3"></i>${es ? 'Ganancia' : 'Profit'}</p></div>`,
     choose: html`<div class="v-pk"><span>${es ? 'Básica' : 'Basic'}</span><span class="on">${es ? 'Estándar' : 'Standard'}</span><span>Premium</span></div>`,

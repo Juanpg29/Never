@@ -37,3 +37,4 @@ dl.tt { margin: 0; display: grid; gap: 6px } .tt div { display: flex; justify-co
 }
 
 .vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden } label.btn:focus-within { outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent) }
+.seg button { white-space: nowrap } @media (max-width: 520px) { .seg { max-width: 100%; overflow-x: auto } .seg button { padding: 6px 9px; font-size: .92rem } }
