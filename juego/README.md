@@ -1,0 +1,14 @@
+# Primera escena jugable
+
+Shooter táctico en primera persona donde el objetivo es recuperar núcleos y sacar al equipo con vida. Prototipo web con three.js; funciona en teléfono y computadora. Nombre público pendiente de aprobación (`web/js/marca.js`).
+
+```bash
+npm install
+npm run abrir          # servidor local; abre la dirección que muestra
+npm test               # reglas del juego
+npm run prueba-escena  # escena completa en un navegador real
+```
+
+`web/js/nucleo` contiene las reglas (salud, marcha, rutas, decisiones, misión) sin depender del motor gráfico. `web/js/escena` contiene mundo, cuerpos, IA, sonido y dibujo.
+
+Documentos: [auditoría](docs/auditoria.md) · [nombre](docs/nombre.md) · [diseño](docs/diseno.md) · [producción](docs/produccion.md) · [pruebas](docs/pruebas.md)

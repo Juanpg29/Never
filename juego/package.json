@@ -1,0 +1,11 @@
+{
+  "name": "juego-operacion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test pruebas/*.test.js",
+    "abrir": "node herramientas/servir.js",
+    "prueba-escena": "node pruebas/escena.mjs"
+  },
+  "devDependencies": { "three": "0.170.0" }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Primera escena jugable</title>
+<meta name="claude:search" content="Shooter táctico cooperativo en primera persona para el teléfono, prototipo de la primera escena. Se juega con controles táctiles o teclado: se recuperan núcleos, se asiste a compañeros heridos y se sale en lancha. Costa al atardecer, con tormenta, lesiones por región del cuerpo y entrenamiento.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="velo"></div><div id="dano"></div>
+<div id="tacto"></div>
+
+<div id="hud" hidden>
+  <svg id="silueta" viewBox="0 0 60 104" role="img" aria-label="Estado del cuerpo">
+    <circle data-r="cabeza" cx="30" cy="10" r="8"/><path data-r="torso" d="M18 21h24l-2 31H20z"/>
+    <path data-r="brazoI" d="M8 24l8-3 1 7-6 21-7-2z"/><path data-r="brazoD" d="M52 24l-8-3-1 7 6 21 7-2z"/><circle data-r="manoI" cx="6.5" cy="54" r="4.6"/><circle data-r="manoD" cx="53.5" cy="54" r="4.6"/>
+    <path data-r="piernaI" d="M20 54h9l-2 46h-8z"/><path data-r="piernaD" d="M31 54h9l1 46h-8z"/>
+  </svg>
+  <div id="estado"><b></b><i><span></span></i></div>
+  <ul id="equipo"></ul>
+  <div id="tareas"></div>
+  <div id="radio" aria-live="polite"></div>
+  <div id="aviso" role="status"></div>
+  <div id="cruz"><i></i><i></i><i></i><i></i></div>
+  <div id="marcas"></div>
+  <div id="municion"><b></b><span></span></div>
+  <div id="usarTxt"></div>
+  <div id="fps" hidden></div>
+</div>
+
+<div id="botones" hidden>
+  <div id="palanca"><i></i></div>
+  <button id="bDisparo" aria-label="Disparar"><svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button id="bApuntar" aria-label="Apuntar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+  <button id="bRecarga" aria-label="Recargar"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M17 3v4h-4"/></svg></button>
+  <button id="bAgachar" aria-label="Agacharse"><svg viewBox="0 0 24 24"><path d="M5 8l7 7 7-7M5 19h14"/></svg></button>
+  <button id="bCurar" aria-label="Usar botiquín"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><em></em></button>
+  <button id="bLuz" aria-label="Linterna"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6v11h-4V9zM4 5l2 2M20 5l-2 2"/></svg></button>
+  <button id="bUsar" hidden></button>
+  <button id="bTrasladar" hidden>Trasladar</button>
+  <button id="bSenal" aria-label="Señales"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l6 5V5L8 10zM17 9c1.500 2 1.500 4 0 6"/></svg></button>
+  <div id="senales" hidden><button data-s="avanzar">Ahí</button><button data-s="seguir">Conmigo</button><button data-s="esperar">Esperen</button><button data-s="ayuda">Ayuda</button></div>
+  <button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+
+<div id="carga"><p>Levantando la costa…</p><i><span></span></i></div>
+
+<main id="menu" hidden>
+  <header><h1 id="marca"></h1><p id="lema"></p></header>
+  <nav><button id="mOperacion" class="fuerte">Operación</button><button id="mEntreno">Entrenamiento</button><button id="mAjustes">Ajustes</button></nav>
+  <p id="perfil"></p>
+</main>
+<section id="hoja" class="hoja" hidden></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
