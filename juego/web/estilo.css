@@ -30,6 +30,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 #marcas span{position:absolute;left:0;top:0;padding:1px 6px;background:var(--sombra);border-radius:3px;font-size:14px;font-weight:700;white-space:nowrap;text-shadow:none;will-change:transform}
 #marcas .rojo{background:var(--senal);color:var(--tinta)}#marcas .claro{background:var(--hueso);color:var(--tinta)}
 #municion{position:absolute;right:20px;bottom:14px;text-align:right}#municion b{font-size:34px;font-weight:900;line-height:1}#municion span{margin-left:5px;font-size:18px}
+#nombreArma{position:absolute;right:20px;bottom:50px;font-size:15px;font-weight:700}
 #usarTxt{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-weight:700}
 #fps{position:absolute;left:14px;top:112px;font-size:14px}
 
@@ -39,8 +40,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 #palanca i{width:52px;height:52px;border-radius:50%;background:rgb(236 229 212/.72)}
 #botones>#bDisparo{right:28px;bottom:88px;width:82px;height:82px;background:rgb(255 90 54/.82);color:var(--tinta)}#bDisparo svg{width:42px;height:42px}
 #botones>#bApuntar{right:122px;bottom:118px;width:62px;height:62px}#botones>#bRecarga{right:122px;bottom:52px}#botones>#bAgachar{right:188px;bottom:44px}
-#botones>#bCurar{right:38px;bottom:182px}#bCurar em{position:absolute;right:-2px;top:-2px;min-width:20px;padding:2px;border-radius:10px;background:var(--hueso);color:var(--tinta);font:700 14px/16px inherit;font-style:normal}
+#botones>#bCurar{right:38px;bottom:182px}#bCurar em,#bHumo em{position:absolute;right:-2px;top:-2px;min-width:20px;padding:2px;border-radius:10px;background:var(--hueso);color:var(--tinta);font:700 14px/16px inherit;font-style:normal}
 #botones>#bLuz{right:104px;bottom:192px;width:46px;height:46px}#botones>#bSenal{left:26px;bottom:176px;width:50px;height:50px}#botones>#bPausa{right:10px;top:10px;width:44px;height:44px}
+#botones>#bSaltar{right:192px;bottom:106px}#botones>#bCambiar{right:158px;bottom:172px}#botones>#bHumo{right:38px;bottom:244px}#botones>#bMirar{right:104px;bottom:246px;width:46px;height:46px}
 #botones>#bUsar,#botones>#bTrasladar{left:50%;bottom:27%;transform:translateX(-50%);width:auto;height:52px;padding:0 20px;border-radius:8px;background:var(--hueso);color:var(--tinta);white-space:nowrap;overflow:hidden}
 #botones>#bTrasladar{bottom:calc(27% - 60px);background:var(--mar)}#bUsar.no{opacity:.55}
 #bUsar::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:var(--p,0%);background:var(--senal)}
@@ -56,7 +58,7 @@ h1 svg{display:block;height:.72em;width:auto;fill:currentColor;stroke:none}
 #menu nav .fuerte,.hoja .fuerte{background:var(--senal);color:var(--tinta)}#perfil{margin:0;font-size:16px}
 .hoja{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;padding:20px clamp(18px,5vmin,48px) 32px;background:var(--tinta)}.hoja *{touch-action:pan-y}
 .hoja h2{margin:0 0 6px;font-size:36px;font-weight:900;line-height:1}.hoja h3{margin:20px 0 8px;font-size:20px}.hoja p{margin:4px 0 12px;max-width:62ch}
-.hoja>div{max-width:940px;margin:auto}.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.hoja>div{max-width:940px;margin:auto}.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px}
 .roles button{padding:12px;text-align:left;border-radius:6px;background:#1e2a2c;font:500 16px/1.25 inherit;font-family:inherit;display:grid;gap:5px;align-content:start}.roles b{font-size:20px}.roles span:last-child{color:#c9b9a0}
 .roles .on{background:var(--hueso);color:var(--tinta)}.roles .on span:last-child{color:#7a3a22}
 .fila{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.fila button{min-height:50px;padding:0 22px;border-radius:6px;background:#1e2a2c;font-size:20px}
@@ -64,6 +66,19 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;min
 select,input{font:500 17px inherit;font-family:inherit;color:inherit;background:#1e2a2c;border:0;border-radius:6px;height:44px;padding:0 10px}input[type=range]{width:150px;padding:0;accent-color:var(--senal)}input[type=checkbox]{width:28px;height:28px;accent-color:var(--senal)}
 dl{display:grid;grid-template-columns:1fr auto;gap:4px 20px;max-width:440px;margin:12px 0;font-size:18px}dd{margin:0;font-weight:700;text-align:right}.total{font-size:26px;font-weight:900}
 .cuerpoSel{display:flex;flex-wrap:wrap;gap:8px}.cuerpoSel button{min-height:44px;padding:0 14px;border-radius:6px;background:#1e2a2c;font-size:17px}
+#armeria{position:fixed;inset:0;pointer-events:none}#armeria>*{pointer-events:auto}
+#armeria .giro{position:absolute;inset:0;touch-action:none;cursor:grab}
+#armeria header{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:12px;align-items:center;pointer-events:none}#armeria header>*{pointer-events:auto}
+#armeria nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#armeria nav button,#armeria .sale{flex:none;min-height:44px;padding:0 14px;border-radius:6px;background:var(--sombra);font-size:18px;white-space:nowrap;touch-action:pan-x}
+#armeria .on{background:var(--hueso)!important;color:var(--tinta)}
+#armeria .panel{position:absolute;right:0;top:0;bottom:0;width:min(42vw,350px);padding:68px 16px 24px;overflow-y:auto;touch-action:pan-y;background:rgb(16 24 26/.94)}#armeria .panel *{touch-action:pan-y}
+#armeria.lab header,#armeria header{right:min(42vw,350px)}#armeria .panel{padding-top:16px}
+#armeria h2{margin:0;font-size:30px;font-weight:900;line-height:1}#armeria .tit{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}#armeria .tit span{font-size:17px}#armeria .llevar{font-size:18px;font-weight:700;margin-left:auto;min-height:44px;padding:0 14px;border-radius:6px;background:var(--senal);color:var(--tinta)}#armeria .panel p{margin:6px 0 10px;font-size:15px}
+fieldset{border:0;margin:0 0 12px;padding:0}legend{padding:0;margin-bottom:6px;font-size:16px;font-weight:700}.op{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;border-radius:6px;background:#243235;font-size:16px}.muestra{width:40px;height:40px;border-radius:6px;background:var(--m)!important;box-shadow:inset 0 0 0 1px rgb(236 229 212/.3)}#armeria .muestra.on{background:var(--m)!important;box-shadow:0 0 0 2px var(--tinta),0 0 0 5px var(--hueso)}
+#armeria label{font-size:16px;min-height:46px}#armeria input:not([type]){width:150px;height:38px;user-select:text;-webkit-user-select:text}
+#armeria .datos{position:absolute;left:14px;bottom:10px;right:calc(min(42vw,350px) + 14px);margin:0;font-size:14px;pointer-events:none;text-shadow:0 1px 3px #000}#armeria.carga .giro{cursor:progress}
+@media(orientation:portrait){#armeria .panel{left:0;top:auto;width:100%;height:46vh;padding:14px 16px 28px}#armeria.lab header,#armeria header{right:0}#armeria .datos{right:14px;bottom:calc(46vh + 8px)}}
 @media(orientation:portrait){#radio{top:128px}#tareas{max-width:42vw}#menu{background:linear-gradient(0deg,rgb(10 15 16/.86),transparent 70%)}}
-@media(max-height:430px){#menu nav{flex-direction:row;flex-wrap:wrap}#menu nav button{min-width:160px}h1{font-size:62px}#radio{top:64px}#botones>#bLuz{bottom:auto;top:118px;right:14px}#botones>#bCurar{bottom:178px}}
+@media(max-height:430px){#menu nav{flex-direction:row;flex-wrap:wrap}#menu nav button{min-width:160px}h1{font-size:62px}#radio{top:64px}#botones>#bLuz{bottom:182px;right:102px}#botones>#bCurar{bottom:178px}#botones>#bHumo{bottom:238px}#botones>#bMirar{bottom:234px}#botones>#bCambiar{bottom:170px;right:172px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

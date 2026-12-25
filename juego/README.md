@@ -13,4 +13,6 @@ npm run prueba-escena  # escena completa en un navegador real
 
 `bancos` guarda las mediciones comparativas y `herramientas` prepara los rostros y cuerpos de `web/recursos`.
 
-Documentos: [auditoría](docs/auditoria.md) · [nombre](docs/nombre.md) · [diseño](docs/diseno.md) · [producción](docs/produccion.md) · [pruebas](docs/pruebas.md) · [tecnologías](TECHNOLOGY_REGISTRY.md)
+La **Armería** y el **Laboratorio** del menú muestran el equipo. `herramientas/fabrica` crea esos modelos; las herramientas del proceso se instalan con `npm install`, salvo [basisu](https://github.com/BinomialLLC/basis_universal), que se compila aparte.
+
+Documentos: [equipo](docs/armas.md) · [auditoría](docs/auditoria.md) · [nombre](docs/nombre.md) · [diseño](docs/diseno.md) · [producción](docs/produccion.md) · [pruebas](docs/pruebas.md) · [tecnologías](TECHNOLOGY_REGISTRY.md)

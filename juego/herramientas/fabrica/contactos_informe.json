@@ -1,0 +1,120 @@
+{
+ "e4": {
+  "der": {
+   "palma_mm": 0.3,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 1.2,
+   "penetracion_mm": 1.5
+  },
+  "izq": {
+   "palma_mm": 0.1,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.8,
+   "penetracion_mm": 0.9
+  },
+  "cartucho": {
+   "palma_mm": -1.5,
+   "dedos_en_contacto": 3,
+   "holgura_mm": 16.2,
+   "penetracion_mm": 1.5
+  }
+ },
+ "equipo": {
+  "empunadura": {
+   "palma_mm": -0.6,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.6,
+   "penetracion_mm": 0.6
+  },
+  "botiquin": {
+   "palma_mm": 0,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.9,
+   "penetracion_mm": 0
+  },
+  "humo": {
+   "palma_mm": -0.5,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.8,
+   "penetracion_mm": 0.5
+  },
+  "radio": {
+   "palma_mm": 0,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 1,
+   "penetracion_mm": 0
+  }
+ },
+ "pl7": {
+  "der": {
+   "palma_mm": 1.5,
+   "dedos_en_contacto": 4,
+   "holgura_mm": 2.4,
+   "penetracion_mm": 0.8
+  },
+  "izq": {
+   "palma_mm": -0.4,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.9,
+   "penetracion_mm": 0.4
+  },
+  "cargador": {
+   "palma_mm": -0.1,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.9,
+   "penetracion_mm": 0.1
+  }
+ },
+ "r6": {
+  "der": {
+   "palma_mm": 0.2,
+   "dedos_en_contacto": 4,
+   "holgura_mm": 19.9,
+   "penetracion_mm": 1.2
+  },
+  "izq": {
+   "palma_mm": -0.1,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.7,
+   "penetracion_mm": 0.7
+  },
+  "anillo": {
+   "palma_mm": 0,
+   "dedos_en_contacto": 4,
+   "holgura_mm": 5.2,
+   "penetracion_mm": 0.1
+  },
+  "tambor": {
+   "palma_mm": 0,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.8,
+   "penetracion_mm": 0
+  }
+ },
+ "s2": {
+  "der": {
+   "palma_mm": 0,
+   "dedos_en_contacto": 4,
+   "holgura_mm": 22.4,
+   "penetracion_mm": 1.2
+  },
+  "izq": {
+   "palma_mm": 0,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 1,
+   "penetracion_mm": 0.5
+  },
+  "cargador": {
+   "palma_mm": 0,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.5,
+   "penetracion_mm": 0
+  },
+  "corredera": {
+   "palma_mm": -0.1,
+   "dedos_en_contacto": 5,
+   "holgura_mm": 0.4,
+   "penetracion_mm": 0.1
+  }
+ }
+}

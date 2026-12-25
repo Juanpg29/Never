@@ -41,8 +41,8 @@ Repetir las mediciones: `npm test`, `npm run prueba-escena` y los programas de [
 | Caídas | Física propia ajustada con MuJoCo | Jolt |
 | Rostros | Recursos CC0 de MakeHuman | MPFB2 en Blender o personajes a medida |
 | Animación | Procedimental propia | Motor de animación de Unity; ozz solo con motor propio |
-| Modelos | meshoptimizer | meshoptimizer y glTF-Transform |
-| Texturas | Generadas al cargar | KTX2 de Basis Universal |
+| Modelos | meshoptimizer, glTF-Transform y xatlas | Igual, con piezas retocadas por artistas |
+| Texturas | Generadas al cargar; KTX2 en el equipo | KTX2 de Basis Universal |
 | Agua | Propia | Propia, portada al motor |
 | Navegación | A* propio | Recast |
 | Multijugador | Ninguno; Colyseus medido aparte | Servidor autoritativo; Colyseus o Nakama para salas y cuentas |
@@ -71,9 +71,9 @@ Repetir las mediciones: `npm test`, `npm run prueba-escena` y los programas de [
 
 | Tecnología | Licencia | Último cambio | Ventajas y límites | Decisión |
 |---|---|---|---|---|
-| [meshoptimizer](https://github.com/zeux/meshoptimizer) | MIT | 2026-12-12 | 313 KB y sin dependencias. Reduce el cuerpo de 24.000 a 1.320 triángulos con 18 mm de error, solo a distancia | **Integrado en la preparación de modelos.** Probado. No viaja en el juego |
-| [basis_universal](https://github.com/BinomialLLC/basis_universal) | Apache-2.0 | 2026-12-24 | Baja a un cuarto la memoria de texturas. Aquí las texturas se generan al cargar y ocupan 0 KB de descarga; comprimidas ocupan unos 200 a 320 KB cada una | **No integrado aún.** Probado: color 54 a 57 dB, normales 38 a 51 dB. Obligatorio al usar texturas fotográficas |
-| [glTF-Transform](https://github.com/donmccurdy/glTF-Transform) | MIT | 2026-12-09 | Automatiza la preparación de modelos glTF. El prototipo no usa ese formato | Para producción. Revisado |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | MIT | 2026-12-12 | 313 KB y sin dependencias. Reduce el cuerpo de 24.000 a 1.320 triángulos con 18 mm de error, solo a distancia | **Integrado en la preparación de cuerpos y equipo.** Probado. El juego solo lleva el lector de geometría comprimida |
+| [basis_universal](https://github.com/BinomialLLC/basis_universal) | Apache-2.0 | 2026-12-24 | Baja a un cuarto la memoria de texturas. El lector añade 582 KB | **Integrado en el equipo** (sección 5). Los materiales del mundo se siguen generando al cargar |
+| [glTF-Transform](https://github.com/donmccurdy/glTF-Transform) | MIT | 2026-12-09 | Automatiza la preparación de modelos glTF | **Integrado en la fábrica de modelos.** Probado. No viaja en el juego |
 | [filament](https://github.com/google/filament) | Apache-2.0 | 2026-12-23 | Dibujo físico de gran calidad en móvil. Es otro motor gráfico: obligaría a reescribir la escena. Su paquete web es de 2024 | No integrado. Revisado |
 | [renderdoc](https://github.com/baldurk/renderdoc) | MIT | 2026-12-18 | Inspecciona cada cuadro en Android. No sirve para iOS | Para la etapa nativa. Sin probar |
 | [tracy](https://github.com/wolfpld/tracy) | BSD de 3 cláusulas | 2026-12-23 | Mide tiempos muy finos. Requiere código nativo | Para la etapa nativa. Sin probar |
@@ -142,13 +142,51 @@ La comparación con Recast mostró dónde perdía tiempo el A* propio. Se reescr
 
 Las tecnologías de esta sección se investigaron, pero no se ejecutaron. No se encontró una biblioteca que mejorara la vegetación interactiva o la física de materiales actuales sin cambiar de motor.
 
-## 5. Atribuciones obligatorias
+## 5. Equipo en primera persona
+
+Detalle, imágenes y mediciones en [docs/armas.md](docs/armas.md).
+
+### Repositorios pedidos
+
+| Tecnología | Licencia | Para qué se evaluó | Decisión |
+|---|---|---|---|
+| [glTF-Transform](https://github.com/donmccurdy/glTF-Transform) | MIT | Exportar los modelos | **Integrado.** Probado |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | MIT | Niveles de detalle y compresión | **Integrado.** Probado: de 1,2 millones a 20 mil triángulos con 0,16 mm de error |
+| [basis_universal](https://github.com/BinomialLLC/basis_universal) | Apache-2.0 | Texturas KTX2, que se convierten a ASTC en teléfonos compatibles | **Integrado.** Probado en Chromium; ASTC sin comprobar en un teléfono |
+| [blender-mcp](https://github.com/ahujasid/blender-mcp) | GPL-3.0 | Modelar en Blender desde un asistente | No instalado: ejecuta código en Blender y aquí no hay Blender. Útil con un artista |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | MIT | Animación y compresión de animación | No integrado: aquí las animaciones se calculan y no ocupan descarga. Revisado |
+| [filament](https://github.com/google/filament) | Apache-2.0 | Materiales físicos | No integrado: obligaría a cambiar de motor gráfico. Revisado |
+| [JoltPhysics](https://github.com/jrouwe/JoltPhysics) | MIT | Caída de casquillos y objetos | No integrado: la física propia cubre estas piezas. Elegido para la versión nativa |
+| [miniaudio](https://github.com/mackron/miniaudio) | Dominio público o MIT-0 | Sonido espacial y eco | No integrado: el navegador ya lo ofrece. Reserva para un motor propio |
+
+### Herramientas nuevas encontradas
+
+Licencia leída en el repositorio. Solo xatlas se ejecutó; las demás se revisaron.
+
+| Área | Tecnología | Licencia | Valoración |
+|---|---|---|---|
+| Mapas UV | [xatlas](https://github.com/jpcy/xatlas), mediante el paquete npm `watlas` | MIT | **Integrado en la fábrica.** Aprovecha del 67 al 71 % de cada textura |
+| Superficies duras | [ND](https://github.com/HugeMenace/nd) | GPL-3.0 | Modelado no destructivo en Blender |
+| Superficies duras | [Hardflow](https://extensions.blender.org/add-ons/hardflow/) | GPL-3.0 | Cortes y biseles en Blender |
+| Superficies duras | [Manifold](https://github.com/elalish/manifold) | Apache-2.0 | Operaciones sólidas fiables. Alternativa a los volúmenes propios |
+| Superficies duras | [sdf](https://github.com/fogleman/sdf) | MIT | Mismo enfoque que la fábrica propia, en Python y sin conservar aristas vivas |
+| Materiales PBR | [Material Maker](https://github.com/RodZill4/material-maker) | MIT | Texturas por nodos. [Versión 1.6 en abril de 2026](https://www.cgchannel.com/2026/04/open-source-material-authoring-software-material-maker-1-6-is-out/). Recomendado para un artista |
+| Materiales PBR | [ArmorPaint](https://github.com/armory3d/armorpaint) | zlib | Pintado 3D. [El programa ya compilado es de pago](https://armory.itch.io/armorpaint) |
+| Efectos | [three.quarks](https://github.com/Alchemist0823/three.quarks) | MIT | Partículas agrupadas. Las propias ya comparten una sola llamada de dibujo |
+| Compresión | [KTX-Software](https://github.com/KhronosGroup/KTX-Software) | Apache-2.0 en su mayoría; algunos archivos tienen otra | Alternativa a Basis para crear KTX2 |
+| Compresión | [astc-encoder](https://github.com/ARM-software/astc-encoder) | Apache-2.0 | ASTC directo, con más calidad. Recomendado para la versión nativa |
+| Primera persona | [godot-4-fps-arms](https://github.com/gdquest-demos/godot-4-fps-arms) | Dos licencias, código y arte | Referencia para Godot |
+| Primera persona | [COBRA FPS Feel Kit](https://godotengine.org/asset-library/asset/4536) | MIT según su ficha | Balanceo y retroceso en Godot. No resuelve el contacto de los dedos |
+| Audio espacial | [Steam Audio](https://github.com/ValveSoftware/steam-audio) | Apache-2.0 | Sigue elegido para la versión nativa |
+
+## 6. Atribuciones obligatorias
 
 - **Marcha.** Derivada de OpenSim gait2392, sujeto 01. Autores: Scott Delp, Peter Loan, Melissa Hoy, Felix Zajac, Eric Topp, Joseph Rosen, Darryl Thelen, Frank Anderson y Ajay Seth. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Modificada: muestreada, normalizada y ajustada a otras velocidades. El crédito aparece también en Ajustes.
 - **Rostros.** Derivados de los recursos CC0 de MakeHuman. El crédito es voluntario.
-- **three.js** y **meshoptimizer.** MIT.
+- **three.js**, **meshoptimizer**, **glTF-Transform** y **xatlas.** MIT.
+- **Basis Universal.** Apache-2.0; su licencia acompaña al lector en `web/recursos/basis`.
 
-## 6. Pendiente
+## 7. Pendiente
 
 - Medir FPS, temperatura, batería y memoria en teléfonos reales.
 - Una persona debe juzgar el sonido y las expresiones faciales.
