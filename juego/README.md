@@ -11,4 +11,6 @@ npm run prueba-escena  # escena completa en un navegador real
 
 `web/js/nucleo` contiene las reglas (salud, marcha, rutas, decisiones, misión) sin depender del motor gráfico. `web/js/escena` contiene mundo, cuerpos, IA, sonido y dibujo.
 
-Documentos: [auditoría](docs/auditoria.md) · [nombre](docs/nombre.md) · [diseño](docs/diseno.md) · [producción](docs/produccion.md) · [pruebas](docs/pruebas.md)
+`bancos` guarda las mediciones comparativas y `herramientas` prepara los rostros y cuerpos de `web/recursos`.
+
+Documentos: [auditoría](docs/auditoria.md) · [nombre](docs/nombre.md) · [diseño](docs/diseno.md) · [producción](docs/produccion.md) · [pruebas](docs/pruebas.md) · [tecnologías](TECHNOLOGY_REGISTRY.md)

@@ -1,5 +1,7 @@
 import { Juego, DIFICULTAD } from './escena/juego.js';
 import { CARGADOR } from './escena/actor.js';
+import { cargarCuerpos } from './escena/cuerpo.js';
+import { cargarRostro } from './escena/rostro.js';
 import { SALIDA } from './escena/mundo.js';
 import { REGIONES, ESTADOS } from './nucleo/salud.js';
 import { ROLES, PUNTOS, NECESARIOS, EXTRACCION, nivel, xpDeNivel } from './nucleo/mision.js';
@@ -73,7 +75,7 @@ function preparar() {
 }
 function ajustes(volver) {
   hoja(`<h2>Ajustes</h2><label>Sensibilidad<input id="aS" type="range" min=".3" max="2.5" step=".1"></label><label>Volumen<input id="aV" type="range" min="0" max="1" step=".05"></label><label>Efectos de daño<select id="aX"><option value="completa">Completos</option><option value="moderada">Moderados</option><option value="ninguna">Desactivados</option></select></label><label>Movimiento de cámara<input id="aB" type="range" min="0" max="1" step=".1"></label><label>Ayuda de puntería táctil<input id="aA" type="checkbox"></label><label>Mostrar FPS<input id="aF" type="checkbox"></label><label>Calidad (al reabrir)<select id="aC"><option value="media">Media</option><option value="alta">Alta</option></select></label>
-  <h3>Teclado</h3><p>WASD mover, Mayús correr, C agacharse, clic disparar, clic derecho apuntar, R recargar, E usar, T trasladar, H botiquín, F linterna, 1 a 4 señales, Esc pausa.</p><div class="fila"><button class="fuerte" data-a="ok">Listo</button></div>`, { ok: () => { guardar('op.ajustes', aj); volver(); } });
+  <h3>Teclado</h3><p>WASD mover, Mayús correr, C agacharse, clic disparar, clic derecho apuntar, R recargar, E usar, T trasladar, H botiquín, F linterna, 1 a 4 señales, Esc pausa.</p><h3>Créditos</h3><p>Rostros derivados de recursos CC0 de MakeHuman. Marcha derivada del modelo gait2392 de OpenSim (Delp, Loan, Hoy, Zajac, Topp, Rosen, Thelen, Anderson, Seth), CC BY 3.0, modificada. Dibujo con three.js, licencia MIT.</p><div class="fila"><button class="fuerte" data-a="ok">Listo</button></div>`, { ok: () => { guardar('op.ajustes', aj); volver(); } });
   const l = (id, k, chk) => { const e = $(id); chk ? (e.checked = aj[k]) : (e.value = aj[k]); e.oninput = () => { aj[k] = chk ? e.checked : e.type === 'range' ? +e.value : e.value; aplicar(); }; }; l('aS', 'sensibilidad'); l('aV', 'volumen'); l('aX', 'violencia'); l('aB', 'balanceo'); l('aA', 'ayuda', 1); l('aF', 'fps', 1); l('aC', 'calidad');
 }
 function aplicar() { Object.assign(j.ajustes, { sensibilidad: aj.sensibilidad, violencia: aj.violencia, balanceo: aj.balanceo, ayuda: aj.ayuda }); j.audio.vol = aj.volumen; if (j.audio.ok) j.audio.sal.gain.value = aj.volumen; ver($('fps'), aj.fps); }
@@ -106,8 +108,9 @@ function soltarRaton() { tomarRaton.tenia = false; document.exitPointerLock?.();
 
 const M = $('marca'); MARCA.logo ? (M.innerHTML = MARCA.logo) : (M.textContent = MARCA.nombre); M.setAttribute('aria-label', MARCA.nombre); $('lema').textContent = MARCA.lema;
 const barra = $('carga').querySelector('span'); barra.style.width = '30%';
-setTimeout(() => {
+setTimeout(async () => {
   try {
+    await Promise.all([cargarRostro(), cargarCuerpos()]);
     j = new Juego($('lienzo'), ui, { calidad: aj.calidad }); aplicar(); const t = () => { const w = innerWidth, h = innerHeight; j.tamano(w, h); }; t(); addEventListener('resize', t); controles(); barra.style.width = '80%'; j.r.compile(j.escena, j.cam); $('carga').hidden = true; menu(); $('mOperacion').onclick = preparar; $('mEntreno').onclick = () => jugar('entrenamiento'); $('mAjustes').onclick = () => ajustes(menu); requestAnimationFrame(tick);
     window.__juego = { j, jugar, parar: (v) => { pausa = v; }, PASOS, pintar };
   } catch (e) { console.error(e); $('carga').firstElementChild.textContent = 'Este navegador no pudo iniciar los gráficos 3D.'; }

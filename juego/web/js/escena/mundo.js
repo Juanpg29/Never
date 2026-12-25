@@ -69,14 +69,18 @@ export class Mundo {
     }
     g.setAttribute('tierra', new THREE.BufferAttribute(m, 1)); g.computeVertexNormals(); uvMundo(g, 3.2);
     const M = mat({ ...this.T.arena }, {
-      cabVert: 'attribute float tierra; varying float vT;', vertice: 'vT=tierra;', cabFrag: 'varying float vT; uniform sampler2D uTierra;',
+      cabVert: 'attribute float tierra; varying float vT;', vertice: 'vT=tierra;', cabFrag: 'varying float vT; uniform sampler2D uTierra; uniform float uTiempo;',
       color: `{ vec3 t1=texture2D(uTierra,vMapUv*1.3).rgb; vec3 t2=texture2D(uTierra,vMapUv*.21).rgb; vec3 t_=t1*(.95+t2*3.4);
         float o=smoothstep(.35,.65,vT+(t1.g-.15)*1.2); vec3 ar=diffuseColor.rgb*(.82+.4*texture2D(map,vMapUv*.13).r);
-        float hum=smoothstep(.55,-.1,vMundo.y); diffuseColor.rgb=mix(ar*(1.-.5*hum),t_,o); }`,
+        float hum=smoothstep(.55,-.1,vMundo.y); diffuseColor.rgb=mix(ar*(1.-.5*hum),t_,o);
+        // Cáusticas: la luz que las olas concentran sobre el fondo
+        if(vMundo.y<.02){ vec2 q=vMundo.xz*2.1,i_=q; float c_=0.; for(int k=0;k<3;k++){ float t=uTiempo*.8*(1.-.3*float(k)); i_=q+vec2(cos(t-i_.x)+sin(t+i_.y),sin(t-i_.y)+cos(t+i_.x)); c_+=1./length(vec2(sin(i_.x+t),cos(i_.y+t))*9.+.6); } diffuseColor.rgb*=1.+1.5*pow(clamp(c_*.55,0.,1.6),1.6)*smoothstep(.02,-.25,vMundo.y)*smoothstep(-2.4,-.5,vMundo.y); } }`,
       rug: 'roughnessFactor*=1.-.55*smoothstep(.4,0.,vMundo.y);',
     });
     M.userData.uniformes = { uTierra: { value: this.T.tierra.map } };
-    const t = new THREE.Mesh(g, M); t.receiveShadow = true; this.escena.add(t);
+    // 9 trozos que comparten vértices: lo que queda fuera de la vista no se dibuja
+    const K = 3, I = Array.from({ length: K * K }, () => []), ix = g.index.array, c = (v) => Math.min(K - 1, Math.floor((v / (n + 1)) * K)); for (let i = 0; i < ix.length; i += 6) { const v = ix[i]; I[c(Math.floor(v / (n + 1))) * K + c(v % (n + 1))].push(...ix.subarray(i, i + 6)); }
+    for (const l of I) { const h = new THREE.BufferGeometry(); Object.assign(h.attributes, g.attributes); h.setIndex(l); const b = new THREE.Box3(), q = new THREE.Vector3(); for (const v of l) b.expandByPoint(q.fromBufferAttribute(p, v)); h.boundingBox = b; h.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const t = new THREE.Mesh(h, M); t.receiveShadow = true; this.escena.add(t); }
     // Altura y pasto en una textura para agua y vegetación
     const q = 192, d = new Float32Array(q * q * 4);
     for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) { const x = ((i + 0.5) / q - 0.5) * 128, z = ((j + 0.5) / q - 0.5) * 128, k = (j * q + i) * 4; d[k] = this.altura(x, z); d[k + 1] = this.pasto(x, z); d[k + 3] = 1; }

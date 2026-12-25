@@ -27,7 +27,7 @@ const GLSL_CASAS = `uniform vec4 uCasas[3]; uniform vec3 uTechos;
 float dentro(vec3 p){ float d=0.; for(int i=0;i<3;i++){ vec4 c=uCasas[i]; float e=min(min(p.x-c.x,c.z-p.x),min(p.z-c.y,c.w-p.z)); float t=i==0?uTechos.x:i==1?uTechos.y:uTechos.z; d=max(d,smoothstep(-.06,.09,e)*step(p.y,t)); } return d; }`;
 export { GLSL_CASAS };
 
-export function parche(m, { vertice = '', cabVert = '', cabFrag = '', color = '', rug = '' } = {}) {
+export function parche(m, { vertice = '', cabVert = '', cabFrag = '', color = '', rug = '', luz = '' } = {}) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, m.userData.uniformes || {});
     s.vertexShader = s.vertexShader
@@ -45,28 +45,30 @@ export function parche(m, { vertice = '', cabVert = '', cabFrag = '', color = ''
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rug}
         { dentro_=dentro(vMundo+inverseTransformDirection(normalize(vNormal),viewMatrix)*.3); float mo=uMojado*(1.-dentro_);
           roughnessFactor=mix(roughnessFactor,max(.12,roughnessFactor*.42),mo); diffuseColor.rgb*=1.-.38*mo; }`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n{ float a_=mix(1.,.36,dentro_); reflectedLight.indirectDiffuse*=a_; reflectedLight.indirectSpecular*=a_; }`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n{ float a_=mix(1.,.36,dentro_); reflectedLight.indirectDiffuse*=a_; reflectedLight.indirectSpecular*=a_; }
+${luz}`);
   };
-  m.customProgramCacheKey = () => vertice + cabVert + cabFrag + color + rug;
+  m.customProgramCacheKey = () => vertice + cabVert + cabFrag + color + rug + luz;
   return m;
 }
-export const mat = (o, p) => parche(new THREE.MeshStandardMaterial(o), p);
+// La rugosidad viaja en el canal libre (alfa) de la textura de normales: una textura menos por material
+export const mat = ({ rugAlfa, ...o }, p = {}) => parche(new THREE.MeshStandardMaterial(o), { ...p, rug: (rugAlfa ? 'roughnessFactor*=texture2D(normalMap,vNormalMapUv).a;' : '') + (p.rug || '') });
 
 // f(u,v) -> [alto 0..1, r, g, b, rugosidad]; genera color, normal y rugosidad
 function textura(n, f, fuerza) {
-  const alto = new Float32Array(n * n), col = new Uint8Array(n * n * 4), nor = new Uint8Array(n * n * 4), rug = new Uint8Array(n * n * 4);
+  const alto = new Float32Array(n * n), col = new Uint8Array(n * n * 4), nor = new Uint8Array(n * n * 4), rug = new Uint8Array(n * n);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const k = y * n + x, [h, r, g, b, q] = f(x / n, y / n); alto[k] = h;
     col[k * 4] = lim(r) * 255; col[k * 4 + 1] = lim(g) * 255; col[k * 4 + 2] = lim(b) * 255; col[k * 4 + 3] = 255;
-    rug[k * 4 + 1] = lim(q) * 255; rug[k * 4 + 3] = 255;
+    rug[k] = lim(q) * 255;
   }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const h = (i, j) => alto[((y + j + n) % n) * n + ((x + i + n) % n)];
     const dx = (h(-1, 0) - h(1, 0)) * fuerza, dy = (h(0, -1) - h(0, 1)) * fuerza, l = 1 / Math.hypot(dx, dy, 1), k = (y * n + x) * 4;
-    nor[k] = (dx * l * 0.5 + 0.5) * 255; nor[k + 1] = (dy * l * 0.5 + 0.5) * 255; nor[k + 2] = (l * 0.5 + 0.5) * 255; nor[k + 3] = 255;
+    nor[k] = (dx * l * 0.5 + 0.5) * 255; nor[k + 1] = (dy * l * 0.5 + 0.5) * 255; nor[k + 2] = (l * 0.5 + 0.5) * 255; nor[k + 3] = rug[k / 4];
   }
   const t = (d, srgb) => { const x = new THREE.DataTexture(d, n, n); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.anisotropy = 4; if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return x; };
-  return { map: t(col, true), normalMap: t(nor), roughnessMap: t(rug) };
+  return { map: t(col, true), normalMap: t(nor), rugAlfa: true };
 }
 const grieta = (u, v) => { const a = Math.abs(fbm(u * 5, v * 5, 4, 5) - 0.5); return 1 - lim(a * 45); };
 

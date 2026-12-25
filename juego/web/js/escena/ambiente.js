@@ -3,12 +3,18 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { U, GLSL_CASAS, mat, lim, mez, acercar, semilla, suave } from './base.js';
 
-const SOL = new THREE.Vector3(-0.62, 0.36, 0.52).normalize();
+export const SOL = new THREE.Vector3(-0.62, 0.36, 0.52).normalize();
 const RUIDO = `float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*rn(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 const CIELO = `uniform vec3 uAlto,uBajo,uLuz,uSol;
 vec3 cielo(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uBajo,uAlto,pow(1.-exp(-y*3.2),.9)); float s=max(dot(d,uSol),0.); return c+uLuz*(.10*pow(s,6.)+.22*pow(s,60.)); }`;
+
+// Espectro JONSWAP (viento 5,5 m/s) repartido en trenes de olas; las largas mueven la malla, las cortas solo la normal
+const OLAS = (() => {
+  const az = semilla(41), tabla = (n, l0, l1, abre, g) => Array.from({ length: n }, (_, i) => { const q = (i + 0.5) / n, l = l0 * (l1 / l0) ** q, k = (2 * Math.PI) / l, w = Math.sqrt(9.8 * k), wp = 1.75, sg = w < wp ? 0.07 : 0.09, S = (0.0081 * 96 / w ** 5) * Math.exp(-1.25 * (wp / w) ** 4) * 3.3 ** Math.exp(-((w - wp) ** 2) / (2 * (sg * wp) ** 2)), dw = w * Math.log(l0 / l1) / n / 2, a = Math.sqrt(2 * S * dw) * g, t = Math.PI / 2 + 0.1 + (az() - 0.5) * abre; return `vec4(${[Math.cos(t), Math.sin(t), k, a].map((v) => v.toFixed(5)).join()})`; });
+  const L = tabla(7, 17, 2.6, 1.6, 1.25), C = tabla(6, 2.2, 0.34, 2.8, 2.1); return { largas: `const int NL=${L.length}; const vec4 OL[NL]=vec4[NL](${L.join()});`, cortas: `const int NC=${C.length}; const vec4 OC[NC]=vec4[NC](${C.join()});`, L };
+})();
 
 export class Ambiente {
   constructor(escena, renderer, mundo, calidad) {
@@ -27,7 +33,7 @@ export class Ambiente {
         #include <colorspace_fragment>
         }` }));
     this.cielo.frustumCulled = false; this.cielo.renderOrder = -1; escena.add(this.cielo);
-    this.sol = new THREE.DirectionalLight(0xffffff, 3); this.sol.castShadow = true; const s = this.sol.shadow; s.mapSize.set(calidad.sombra, calidad.sombra); s.bias = -0.0004; s.normalBias = 0.03; Object.assign(s.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 110 }); escena.add(this.sol, this.sol.target);
+    this.sol = new THREE.DirectionalLight(0xffffff, 3); this.sol.castShadow = true; const s = this.sol.shadow; s.mapSize.set(calidad.sombra, calidad.sombra); s.bias = -0.0004; s.normalBias = 0.045; s.radius = 1.9; Object.assign(s.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 110 }); escena.add(this.sol, this.sol.target);
     escena.fog = new THREE.FogExp2(0xffffff, 0.008);
     this.pmrem = new THREE.PMREMGenerator(renderer); this.escEnv = new THREE.Scene(); this.escEnv.add(new THREE.Mesh(g, this.cielo.material));
     const piso = new THREE.Mesh(new THREE.CircleGeometry(300, 24).rotateX(-Math.PI / 2).translate(0, -30, 0), new THREE.MeshBasicMaterial({ color: 0x4a4235, fog: false })); this.escEnv.add(piso); this.pisoEnv = piso; this.ultimo = -9;
@@ -46,21 +52,22 @@ export class Ambiente {
     const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = (p.getZ(i) - 15) / 130; p.setZ(i, 15 + 130 * (0.35 * z + 0.65 * z ** 2.4)); const x = p.getX(i) / 120; p.setX(i, 120 * (0.45 * x + 0.55 * x ** 3)); }
     this.UA = { ...this.UC, uTiempo: U.uTiempo, uAltura: { value: this.mundo.mapaAltura }, uOndas: { value: this.ondas }, uFog: { value: this.escena.fog.color }, uDens: { value: 0 }, uFuerza: { value: 1 }, uCasas: U.uCasas, uTechos: U.uTechos, uDestello: { value: 0 } };
     this.mar = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, uniforms: this.UA,
-      vertexShader: `uniform float uTiempo,uFuerza; uniform sampler2D uAltura; varying vec3 vP; varying vec2 vN; varying float vF;
-        void ola(vec2 p,vec2 d,float l,float a,float v,inout float y,inout vec2 n){ float k=6.2831/l,f=k*dot(d,p)+uTiempo*v*k; y+=a*sin(f); n+=d*k*a*cos(f); }
-        void main(){ vec3 p=position; float h=texture2D(uAltura,p.xz/128.+.5).r; if(abs(p.x)>63.||p.z>63.)h=-3.; float pr=clamp(-h/2.2,0.,1.); float y=0.; vec2 n=vec2(0);
-        ola(p.xz,normalize(vec2(.25,1.)),9.,.13*uFuerza,1.9,y,n); ola(p.xz,normalize(vec2(-.5,1.)),5.3,.06*uFuerza,1.5,y,n); ola(p.xz,normalize(vec2(.8,.6)),3.1,.028*uFuerza,1.2,y,n);
-        float am=mix(.25,1.,pr); p.y+=y*am+.05*sin(uTiempo*.6); vF=y; vN=n*am; vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      fragmentShader: `uniform float uTiempo,uDens,uFuerza,uDestello; uniform sampler2D uAltura; uniform vec4 uOndas[10]; uniform vec3 uFog; varying vec3 vP; varying vec2 vN; varying float vF; ${CIELO} ${RUIDO}
+      vertexShader: `uniform float uTiempo,uFuerza; uniform sampler2D uAltura; varying vec3 vP; varying vec3 vO; varying vec2 vN; varying float vF,vJ; ${OLAS.largas}
+        void main(){ vec3 p=position; vO=p; float h=texture2D(uAltura,p.xz/128.+.5).r; if(abs(p.x)>63.||p.z>63.)h=-3.; float am=mix(.22,1.,clamp(-h/2.2,0.,1.))*uFuerza;
+        // Olas de Gerstner: el agua gira en círculos, la cresta se afila y el plegado (jacobiano) marca dónde rompe
+        vec2 n=vec2(0.), dx=vec2(0.); float y=0., j=1.; for(int i=0;i<NL;i++){ vec4 o=OL[i]; vec2 d=o.xy; float k=o.z,a=o.w*am,f=k*dot(d,p.xz)+uTiempo*sqrt(9.8*k*tanh(k*3.)),se=sin(f),co=cos(f); y+=a*se; dx-=d*a*co*.95; n+=d*k*a*co; j-=k*a*se*.95; }
+        p.y+=y+.05*sin(uTiempo*.6); p.xz-=dx*vec2(1.); vF=y; vJ=j; vN=n/max(j,.35); vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: `uniform float uTiempo,uDens,uFuerza,uDestello; uniform sampler2D uAltura; uniform vec4 uOndas[10]; uniform vec3 uFog; varying vec3 vP; varying vec3 vO; varying vec2 vN; varying float vF,vJ; ${CIELO} ${RUIDO} ${OLAS.cortas}
         vec2 gr(vec2 p){ float e=.06,a=rn(p); return vec2(rn(p+vec2(e,0))-a,rn(p+vec2(0,e))-a)/e; }
         void main(){ vec3 v=normalize(cameraPosition-vP); float dist=length(cameraPosition-vP); float cerca=1./(1.+dist*.05);
-        vec2 n=vN+cerca*(gr(vP.xz*1.9+uTiempo*vec2(.5,.8))*.16+gr(vP.xz*4.7-uTiempo*vec2(.7,.4))*.07)*mix(1.,1.7,uFuerza-1.);
+        float alto_=mix(.35,1.,clamp((vP.y-texture2D(uAltura,vP.xz/128.+.5).r)/1.2,0.,1.)); vec2 n=vN; for(int i=0;i<NC;i++){ vec4 o=OC[i]; float k=o.z; n+=o.xy*k*o.w*alto_*cos(k*dot(o.xy,vO.xz)+uTiempo*sqrt(9.8*k))*smoothstep(70./k,14./k,dist*.22); } n+=cerca*(gr(vP.xz*1.9+uTiempo*vec2(.5,.8))*.11+gr(vP.xz*4.7-uTiempo*vec2(.7,.4))*.07)*mix(1.,1.7,uFuerza-1.);
         float esp=0.; for(int i=0;i<10;i++){ vec4 o=uOndas[i]; float t=uTiempo-o.z; if(t<0.||t>3.)continue; vec2 d=vP.xz-o.xy; float r=length(d)+.001,a=o.w*exp(-t*1.4)*exp(-abs(r-t*1.3)*4.5); n+=d/r*cos((r-t*1.3)*16.)*a*.5; esp+=a*smoothstep(.75,1.,cos((r-t*1.3)*16.))*.5; }
         vec3 N=normalize(vec3(-n.x,1.,-n.y)); float h=texture2D(uAltura,vP.xz/128.+.5).r; if(abs(vP.x)>63.||vP.z>63.)h=-3.;
         float prof=max(vP.y-h,0.), F=.02+.98*pow(1.-max(dot(N,v),0.),5.); vec3 R=reflect(-v,N); R.y=abs(R.y);
-        float lum=dot(uBajo,vec3(.33)); vec3 agua=mix(vec3(.16,.36,.33),vec3(.012,.07,.085),1.-exp(-prof*.75))*(lum*1.5+.05)+uLuz*.05*max(vF,0.);
+        float lum=dot(uBajo,vec3(.33)); vec3 agua=mix(vec3(.16,.36,.33),vec3(.012,.07,.085),1.-exp(-prof*.75))*(lum*1.5+.05)+uLuz*.05*max(vF,0.); // luz que atraviesa la cresta fina a contraluz
+        float tras=pow(max(dot(-v,normalize(uSol+N*.25)),0.),3.)*smoothstep(.02,.32,vF); agua+=uLuz*vec3(.07,.42,.34)*tras*.55;
         vec3 c=mix(agua,cielo(R),F); c+=uLuz*pow(max(dot(R,uSol),0.),420.)*9.+uLuz*pow(max(dot(R,uSol),0.),60.)*.35;
-        float orilla=smoothstep(.42,.02,prof+.12*sin(uTiempo*.8+vP.x*.35)+.18*(rn(vP.xz*2.2+uTiempo*.25)-.5)), es=orilla*smoothstep(.32,.62,fb(vP.xz*3.1+vec2(0.,uTiempo*.3)))+esp; es+=smoothstep(.17,.24,vF)*rn(vP.xz*5.)*(uFuerza-1.)*.8;
+        float orilla=smoothstep(.42,.02,prof+.12*sin(uTiempo*.8+vP.x*.35)+.18*(rn(vP.xz*2.2+uTiempo*.25)-.5)), es=orilla*smoothstep(.32,.62,fb(vP.xz*3.1+vec2(0.,uTiempo*.3)))+esp; es+=smoothstep(.84,.6,vJ)*smoothstep(.42,.72,fb(vO.xz*2.4+uTiempo*.1))*.85;
         c=mix(c,vec3(.95)*(lum*1.35+.06),clamp(es,0.,.92)); c+=uDestello*.25; float f=1.-exp(-uDens*uDens*dist*dist); c=mix(c,uFog,f);
         gl_FragColor=vec4(c,clamp(max(smoothstep(0.,.55,prof)*.9+F*.3,es),0.,1.));
         #include <tonemapping_fragment>

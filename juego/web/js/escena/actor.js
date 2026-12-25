@@ -3,15 +3,17 @@ import * as THREE from 'three';
 import { lim, mez, acercar, angulo } from './base.js';
 import { Salud } from '../nucleo/salud.js';
 import { rol } from '../nucleo/mision.js';
+import { hayRostro } from './rostro.js';
+import { SOL } from './ambiente.js';
 import { Cuerpo, REGION_SEG } from './cuerpo.js';
 import { Arma, CADENCIA } from './arma.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const CARGADOR = 30;
 
 export class Actor {
   constructor(j, { equipo, rolId = 'apoyo', x, z, yaw = 0, nombre, propio = false }) {
     this.j = j; this.equipo = equipo; this.rolId = rolId; this.rol = rol(rolId); this.nombre = nombre; this.propio = propio; this.pos = V(x, j.mundo.suelo(x, z), z); this.vel = V(); this.yaw = yaw; this.pitch = 0; this.salud = new Salud(this.rol); this.cap = this.salud.capacidades();
-    this.cuerpo = new Cuerpo(j.escena, equipo, j.T, { propio }); this.cuerpo.yaw = yaw; this.arma = new Arma(j.escena, j.T, equipo); this.cargador = CARGADOR; this.reserva = Math.round(90 * this.rol.reserva); this.botiquines = this.rol.botiquines; this.agachado = false; this.apunta = false; this.corriendo = false; this.gatillo = 0; this.espera = 0; this.accion = null; this.dispersion = 0; this.marcado = 0; this.ultimoDano = -99; this.dt = 0.016;
+    this.cuerpo = new Cuerpo(j.escena, equipo, j.T, { propio, rostro: hayRostro() && equipo === 'alfa' && !propio ? nombre : null }); this.cuerpo.yaw = yaw; this.arma = new Arma(j.escena, j.T, equipo); this.cargador = CARGADOR; this.reserva = Math.round(90 * this.rol.reserva); this.botiquines = this.rol.botiquines; this.agachado = false; this.apunta = false; this.corriendo = false; this.gatillo = 0; this.espera = 0; this.accion = null; this.dispersion = 0; this.marcado = 0; this.ultimoDano = -99; this.dt = 0.016;
     this.cuerpo.alPisar = (p, i, v) => { const s = j.mundo.superficie(p.x, p.z), f = lim(v / 4, 0.15, 1.2) * (this.agachado ? 0.4 : 1) * this.rol.sigilo, coj = i ? this.cap.cojeraD : this.cap.cojeraI; j.audio.suena('paso', p, [s, f * (1 - 0.45 * coj)]); if (v > 1.2) j.ruido(p, (this.corriendo ? 16 : 8) * f, equipo); if (s === 'agua') { j.ambiente.onda(p.x, p.z, 0.35 + 0.3 * f); j.efectos.nube(p, 5, { c: [0.85, 0.9, 0.9], a: 0.5, v: 1.2 * f, d: 0.5, s: 0.05, g: 7 }); } else if ((s === 'arena' || s === 'tierra') && v > 3) j.efectos.nube(p, 2, { c: [0.6, 0.52, 0.4], a: 0.22, v: 0.4, d: 0.8, s: 0.2, g: 0 }); };
   }
   get activo() { return this.salud.activo; }
@@ -57,9 +59,12 @@ export class Actor {
   }
   posar(dt) {
     this.cuerpo.posar({ pos: this.pos, yaw: this.yaw, pitch: this.pitch, vel: this.vel, agachado: this.agachado, cap: this.cap, armado: 1, suelo: (x, z) => this.j.mundo.suelo(x, z), agarre: (c) => this.arma.colocar(c, this, dt) }, dt);
+    this.cuerpo.detalle(this.j.cam); this.cuerpo.rostro?.paso(this.gesto(), dt);
     if (this.cuerpo.trapo) { const g = this.arma.g; if (!this.cayoArma) { this.cayoArma = true; this.va = V(0, 0.5, 0); } this.arma.fogon.visible = false; const s = this.j.mundo.suelo(g.position.x, g.position.z) + 0.03; if (g.position.y > s) { this.va.y -= 9.8 * dt; g.position.addScaledVector(this.va, dt); if (g.position.y < s) { g.position.y = s; g.rotation.set(0, g.rotation.y, Math.PI / 2); } } } else this.cayoArma = false;
   }
-  quitar() { this.cuerpo.mallas.forEach((m) => m.removeFromParent()); this.cuerpo.esq.dispose(); this.arma.g.removeFromParent(); }
+  // Lo que expresa la cara según el estado real del personaje
+  gesto() { const c = this.cuerpo, m = this.cerebro?.memoria, J = this.j.jugador, cam = this.j.cam.position, s = this.salud; let foco = null; if (m && m.t < 2 && m.quien) foco = m.quien.pecho; else if (J && J !== this && d2(J.pos, this.pos) < 5) foco = J.cuerpo.ojo; return { p: c.P[3], q: c.R[3], cam, foco, dolor: Math.max(c.dolorT, 0.55 * this.cap.dolor, s.caido ? 0.5 : 0), esfuerzo: Math.max(s.fatiga || 0, this.corriendo ? 0.5 : 0), caido: s.caido && !s.fuera, fuera: s.fuera, alerta: !!(m && m.t < 5), alSol: (p) => this.j.mundo.visible(p, V().copy(p).addScaledVector(SOL, 60)) }; }
+  quitar() { this.cuerpo.rostro?.quitar(); this.cuerpo.mallas.forEach((m) => m.removeFromParent()); this.cuerpo.esq.dispose(); this.arma.g.removeFromParent(); }
 }
 const w2 = (v) => v.x * v.x + v.z * v.z;
 export function rayoCapsula(o, d, a, b, r) { const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, ox = o.x - a.x, oy = o.y - a.y, oz = o.z - a.z, bb = bx * bx + by * by + bz * bz, bd = bx * d.x + by * d.y + bz * d.z, bo = bx * ox + by * oy + bz * oz, od = d.x * ox + d.y * oy + d.z * oz, oo = ox * ox + oy * oy + oz * oz, A = bb - bd * bd, B = bb * od - bo * bd, C = bb * oo - bo * bo - r * r * bb, h = B * B - A * C; if (h >= 0 && A > 1e-9) { const t = (-B - Math.sqrt(h)) / A, y = bo + t * bd; if (y > 0 && y < bb) return t > 0 ? t : null; } const e = (cx, cy, cz) => { const x = o.x - cx, y = o.y - cy, z = o.z - cz, q = d.x * x + d.y * y + d.z * z, w = x * x + y * y + z * z - r * r, k = q * q - w; if (k < 0) return null; const t = -q - Math.sqrt(k); return t > 0 ? t : null; }; const p = e(a.x, a.y, a.z), q = e(b.x, b.y, b.z); return p == null ? q : q == null ? p : Math.min(p, q); }

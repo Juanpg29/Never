@@ -7,7 +7,7 @@ export class Rejilla {
       const [x, z] = this.centro(j * this.n + i);
       if (bloqueada(x, z)) this.b[j * this.n + i] = 1;
     }
-    this.g = new Float32Array(this.n * this.n); this.de = new Int32Array(this.n * this.n); this.marca = new Int32Array(this.n * this.n); this.vez = 0;
+    this.g = new Float32Array(this.n * this.n); this.de = new Int32Array(this.n * this.n); this.marca = new Int32Array(this.n * this.n); this.cerr = new Int32Array(this.n * this.n); this.M = new Int32Array(this.n * this.n * 4); this.F = new Float64Array(this.n * this.n * 4); this.vez = 0;
   }
   centro(k) { return [((k % this.n) + 0.5) * this.celda - this.medio, (Math.floor(k / this.n) + 0.5) * this.celda - this.medio]; }
   indice(x, z) {
@@ -32,18 +32,14 @@ export class Rejilla {
   buscar(ax, az, bx, bz, maximo = 9000) {
     const ini = this.cercana(ax, az), fin = this.cercana(bx, bz);
     if (ini < 0 || fin < 0) return null;
-    const { n, g, de, marca } = this, vez = ++this.vez, fi = fin % n, fj = Math.floor(fin / n);
-    const h = (k) => { const dx = Math.abs((k % n) - fi), dz = Math.abs(Math.floor(k / n) - fj); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
-    const monton = [[h(ini), ini]]; g[ini] = 0; marca[ini] = vez; de[ini] = -1;
-    const cerrado = new Set();
-    const sacar = () => {
-      const cima = monton[0], ult = monton.pop();
-      if (monton.length) { let i = 0; monton[0] = ult; for (;;) { let m = i; const l = 2 * i + 1, r = l + 1; if (l < monton.length && monton[l][0] < monton[m][0]) m = l; if (r < monton.length && monton[r][0] < monton[m][0]) m = r; if (m === i) break; [monton[i], monton[m]] = [monton[m], monton[i]]; i = m; } }
-      return cima;
-    };
-    const meter = (x) => { let i = monton.push(x) - 1; while (i) { const p = (i - 1) >> 1; if (monton[p][0] <= monton[i][0]) break; [monton[i], monton[p]] = [monton[p], monton[i]]; i = p; } };
-    while (monton.length && cerrado.size < maximo) {
-      const [, k] = sacar(); if (cerrado.has(k)) continue; cerrado.add(k);
+    // Montículo y conjunto cerrado en memoria fija: sin basura por búsqueda
+    const { n, g, de, marca, cerr, M, F } = this, vez = ++this.vez, fi = fin % n, fj = Math.floor(fin / n); let N = 0, vistos = 0;
+    const h = (k) => { const dx = Math.abs((k % n) - fi), dz = Math.abs(Math.floor(k / n) - fj); return (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)) * 1.0001; };
+    const meter = (q, f) => { let i = N++; while (i) { const p = (i - 1) >> 1; if (F[p] <= f) break; M[i] = M[p]; F[i] = F[p]; i = p; } M[i] = q; F[i] = f; };
+    const sacar = () => { const k = M[0], q = M[--N], f = F[N]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= N) break; if (c + 1 < N && F[c + 1] < F[c]) c++; if (F[c] >= f) break; M[i] = M[c]; F[i] = F[c]; i = c; } M[i] = q; F[i] = f; return k; };
+    g[ini] = 0; marca[ini] = vez; de[ini] = -1; meter(ini, h(ini));
+    while (N && vistos < maximo) {
+      const k = sacar(); if (cerr[k] === vez) continue; cerr[k] = vez; vistos++;
       if (k === fin) {
         const celdas = []; for (let q = k; q !== -1; q = de[q]) celdas.push(this.centro(q));
         celdas.reverse();
@@ -56,7 +52,7 @@ export class Rejilla {
         if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= n || nj >= n) continue;
         const q = nj * n + ni; if (this.b[q] || (di && dj && (this.b[j * n + ni] || this.b[nj * n + i]))) continue;
         const c = g[k] + (di && dj ? 1.414 : 1);
-        if (marca[q] !== vez || c < g[q]) { marca[q] = vez; g[q] = c; de[q] = k; meter([c + h(q), q]); }
+        if (marca[q] !== vez || c < g[q]) { marca[q] = vez; g[q] = c; de[q] = k; if (N < M.length) meter(q, c + h(q)); }
       }
     }
     return null;

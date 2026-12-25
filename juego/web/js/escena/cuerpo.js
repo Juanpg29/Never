@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lim, mez, acercar, angulo, mat, suave } from './base.js';
-import { parametrosMarcha, pie } from '../nucleo/marcha.js';
+import { Rostro } from './rostro.js';
+import { parametrosMarcha, pie, pelvis, pivote } from '../nucleo/marcha.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const HUESOS = ['cadera', 'abdomen', 'pecho', 'cabeza', 'brazoI', 'antebrazoI', 'manoI', 'brazoD', 'antebrazoD', 'manoD', 'musloI', 'espinillaI', 'pieI', 'musloD', 'espinillaD', 'pieD'];
 const B = { cadera: V(0, 0.98, 0), abdomen: V(0, 1.12, 0), pecho: V(0, 1.32, 0), cabeza: V(0, 1.53, 0) };
 for (const [k, s] of [['I', -1], ['D', 1]]) Object.assign(B, { ['brazo' + k]: V(0.18 * s, 1.44, 0), ['antebrazo' + k]: V(0.46 * s, 1.44, 0), ['mano' + k]: V(0.72 * s, 1.44, 0), ['muslo' + k]: V(0.1 * s, 0.93, 0), ['espinilla' + k]: V(0.1 * s, 0.5, 0), ['pie' + k]: V(0.1 * s, 0.09, 0) });
-const L1 = 0.28, L2 = 0.26, P1 = 0.43, P2 = 0.41, PUNTA = 0.13;
+const L1 = 0.28, L2 = 0.26, P1 = 0.43, P2 = 0.41;
 // Dedos (mano derecha, relativos a la muñeca): base, dirección, falanges, radio
 const DEDOS = [[[0.024, -0.008, -0.026], [0.62, -0.18, -0.76], [0.042, 0.032, 0.026], 0.0118], [[0.094, 0, -0.03], [1, 0, -0.05], [0.042, 0.026, 0.021], 0.0095], [[0.098, 0.002, -0.009], [1, 0, 0], [0.047, 0.029, 0.022], 0.0097], [[0.094, 0, 0.012], [1, 0, 0.04], [0.043, 0.027, 0.021], 0.0092], [[0.086, -0.003, 0.031], [1, 0, 0.09], [0.034, 0.02, 0.018], 0.0082]];
 const nHueso = (i, d, f) => 16 + (i ? 15 : 0) + d * 3 + f; // i: 0 izquierda, 1 derecha
@@ -25,10 +26,11 @@ function dist(p, x, y, z) {
   const zz = p.a.z + (z - p.a.z) / p.fz, bx = p.b.x - p.a.x, by = p.b.y - p.a.y, bz = p.b.z - p.a.z, h = lim(((x - p.a.x) * bx + (y - p.a.y) * by + (zz - p.a.z) * bz) / (bx * bx + by * by + bz * bz)); return Math.hypot(x - p.a.x - bx * h, y - p.a.y - by * h, zz - p.a.z - bz * h) - mez(p.ra, p.rb, h);
 }
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-function mallar(prims, paso) {
+function mallar(prims, paso, corte = null) {
   const m = paso * 3 + 0.03, lo = V(9, 9, 9), hi = V(-9, -9, -9); for (const p of prims) { const r = p.caja ? p.m : V(1, 1, 1).multiplyScalar(Math.max(p.ra, p.rb)); p.lo = p.a.clone().min(p.b || p.a).sub(r); p.hi = p.a.clone().max(p.b || p.a).add(r); lo.min(p.lo); hi.max(p.hi); } lo.subScalar(paso * 2); hi.addScalar(paso * 2);
   const nx = Math.ceil((hi.x - lo.x) / paso) + 1, ny = Math.ceil((hi.y - lo.y) / paso) + 1, nz = Math.ceil((hi.z - lo.z) / paso) + 1, F = new Float32Array(nx * ny * nz).fill(1), id = (i, j, k) => (k * ny + j) * nx + i;
   for (const p of prims) { const r = (v, o, n) => [Math.max(0, Math.floor((v[0] - m - o) / paso)), Math.min(n - 1, Math.ceil((v[1] + m - o) / paso))], [i0, i1] = r([p.lo.x, p.hi.x], lo.x, nx), [j0, j1] = r([p.lo.y, p.hi.y], lo.y, ny), [k0, k1] = r([p.lo.z, p.hi.z], lo.z, nz); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = id(i, j, k); F[q] = smin(F[q], dist(p, lo.x + i * paso, lo.y + j * paso, lo.z + k * paso), p.k); } }
+  if (corte) for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = id(i, j, k); F[q] = Math.max(F[q], -dist(corte, lo.x + i * paso, lo.y + j * paso, lo.z + k * paso)); }
   const idx = new Int32Array(F.length).fill(-1), P = [], I = [];
   const ar = [[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 1], [1, 0, 0, 1, 1, 0], [1, 0, 0, 1, 0, 1], [0, 1, 0, 1, 1, 0], [0, 1, 0, 0, 1, 1], [0, 0, 1, 1, 0, 1], [0, 0, 1, 0, 1, 1], [1, 1, 0, 1, 1, 1], [1, 0, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1]];
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { let n = 0, x = 0, y = 0, z = 0; for (const [a, b, c, d, e, f] of ar) { const u = F[id(i + a, j + b, k + c)], v = F[id(i + d, j + e, k + f)]; if (u < 0 === v < 0) continue; const t = u / (u - v); x += a + (d - a) * t; y += b + (e - b) * t; z += c + (f - c) * t; n++; } if (n) { idx[id(i, j, k)] = P.length / 3; P.push(lo.x + (i + x / n) * paso, lo.y + (j + y / n) * paso, lo.z + (k + z / n) * paso); } }
@@ -36,7 +38,7 @@ function mallar(prims, paso) {
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const s = F[id(i, j, k)] < 0; if (s !== F[id(i + 1, j, k)] < 0) cara(idx[id(i, j - 1, k - 1)], idx[id(i, j, k - 1)], idx[id(i, j, k)], idx[id(i, j - 1, k)], !s); if (s !== F[id(i, j + 1, k)] < 0) cara(idx[id(i - 1, j, k - 1)], idx[id(i - 1, j, k)], idx[id(i, j, k)], idx[id(i, j, k - 1)], !s); if (s !== F[id(i, j, k + 1)] < 0) cara(idx[id(i - 1, j - 1, k)], idx[id(i, j - 1, k)], idx[id(i, j, k)], idx[id(i - 1, j, k)], !s); }
   const n = P.length / 3, N = new Float32Array(n * 3), C = new Float32Array(n * 3), R = new Float32Array(n), uv = new Float32Array(n * 2), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new THREE.Color();
   for (let v = 0; v < n; v++) {
-    const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], cerca = prims.filter((p) => x > p.lo.x - 0.06 && x < p.hi.x + 0.06 && y > p.lo.y - 0.06 && y < p.hi.y + 0.06 && z > p.lo.z - 0.06 && z < p.hi.z + 0.06), f = (a, b, c) => { let d = 1; for (const p of cerca) d = smin(d, dist(p, a, b, c), p.k); return d; }, e = paso * 0.35;
+    const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], cerca = prims.filter((p) => x > p.lo.x - 0.06 && x < p.hi.x + 0.06 && y > p.lo.y - 0.06 && y < p.hi.y + 0.06 && z > p.lo.z - 0.06 && z < p.hi.z + 0.06), f = (a, b, c) => { let d = 1; for (const p of cerca) d = smin(d, dist(p, a, b, c), p.k); return corte ? Math.max(d, -dist(corte, a, b, c)) : d; }, e = paso * 0.35;
     const nn = V(f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)).normalize(); nn.toArray(N, v * 3);
     let md = 9, mp = cerca[0]; const w = {}; for (const p of cerca) { const d = dist(p, x, y, z); if (d < md) { md = d; mp = p; } } for (const p of cerca) { const q = Math.exp(-(dist(p, x, y, z) - md) / 0.014); w[p.h] = Math.max(w[p.h] || 0, q); }
     const o = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), t = o.reduce((a, b) => a + b[1], 0); o.forEach(([h, q], i) => { si[v * 4 + i] = +h; sw[v * 4 + i] = q / t; });
@@ -56,6 +58,9 @@ function primitivas(c) {
     cono(l + 1, [0.1 * s, 0.22, 0.01], [0.1 * s, 0.1, 0.01], 0.055, 0.052, c.bot, 0.015, 1, 0.7), cono(l + 2, [0.1 * s, 0.075, 0.025], [0.1 * s, 0.055, -0.13], 0.052, 0.044, c.bot, 0.03, 1, 0.7), caja(l + 2, [0.1 * s, 0.018, -0.045], [0.05, 0.018, 0.142], 0.014, 0x15130f, 0.006, 0.9)); });
   return p;
 }
+// Cabeza descubierta: casco abierto con gafas subidas; el rostro va aparte (rostro.js)
+const CORTE = { caja: true, a: V(0, 1.55, -0.1), m: V(0.3, 0.162, 0.118), r: 0.012 };
+const cabezaAbierta = (c) => [cono(3, [0, 1.46, 0.012], [0, 1.552, 0.016], 0.069, 0.067, c.cam, 0.03), cono(3, [0, 1.735, 0.004], [0, 1.725, 0.036], 0.119, 0.121, c.cas, 0.012, 1, 0.65), caja(3, [0, 1.7, 0.03], [0.09, 0.07, 0.085], 0.05, c.cas, 0.02, 0.7), caja(3, [0, 1.775, -0.108], [0.078, 0.03, 0.026], 0.022, 0x0c1416, 0.006, 0.12), ...[-1, 1].flatMap((s) => [caja(3, [0.1 * s, 1.645, 0.018], [0.024, 0.044, 0.034], 0.016, 0x24261f, 0.008, 0.7), caja(3, [0.112 * s, 1.75, 0.0], [0.014, 0.012, 0.07], 0.006, 0x1a1b19, 0.004, 0.6)]), cono(3, [-0.1, 1.615, -0.015], [-0.052, 1.578, -0.112], 0.0035, 0.0045, 0x111111, 0.004)];
 const cabeza = (c) => [cono(3, [0, 1.6, 0], [0, 1.69, 0.005], 0.082, 0.096, 0x2a2b27, 0.03), caja(3, [0, 1.605, -0.075], [0.05, 0.045, 0.03], 0.024, 0x2c2d29, 0.02, 0.8), cono(3, [0, 1.735, -0.005], [0, 1.725, 0.03], 0.119, 0.121, c.cas, 0.012, 1, 0.65), caja(3, [0, 1.745, -0.12], [0.028, 0.026, 0.012], 0.008, 0x1a1b19, 0.006, 0.5), caja(3, [0, 1.662, -0.088], [0.083, 0.032, 0.03], 0.026, 0x0c1416, 0.006, 0.12), ...[-1, 1].flatMap((s) => [caja(3, [0.108 * s, 1.655, 0.01], [0.022, 0.042, 0.034], 0.016, 0x24261f, 0.008, 0.7), caja(3, [0.112 * s, 1.74, 0.0], [0.014, 0.012, 0.07], 0.006, 0x1a1b19, 0.004, 0.6)]), cono(3, [-0.1, 1.63, -0.02], [-0.04, 1.6, -0.115], 0.005, 0.006, 0x111111, 0.004)];
 function mano(m, c) {
   const s = m ? 1 : -1, W = B[m ? 'manoD' : 'manoI'], h = m ? 9 : 6, P = (x, y, z) => [W.x + x * s, W.y + y, W.z + z], o = [cono(m ? 8 : 5, P(-0.05, 0, 0), P(-0.02, 0, 0), 0.033, 0.034, c.gua, 0.012), cono(h, P(-0.02, 0, 0), P(0.02, 0, 0), 0.031, 0.027, c.gua, 0.02)];
@@ -66,10 +71,16 @@ export const COLORES = {
   alfa: { pan: 0x5d5a48, cam: 0x6c6a57, cha: 0x43493c, osc: 0x2b2e27, bot: 0x3a2d21, cas: 0x4c5243, gua: 0x39382f, equ: 0x1fa39a },
   rival: { pan: 0x3f4247, cam: 0x4a4d53, cha: 0x2c2d31, osc: 0x1b1c1f, bot: 0x191816, cas: 0x33353a, gua: 0x232427, equ: 0xd94a1e },
 };
-const cache = {};
-export function modelos(equipo, fino) {
-  return (cache[equipo + fino] ||= (() => { const c = COLORES[equipo], M = [0, 1].map((m) => mallar(mano(m, c), fino ? 0.0042 : 0.0095)); return { cuerpo: mergeGeometries([mallar(primitivas(c), fino ? 0.0125 : 0.022), ...M]), cabeza: mallar(cabeza(c), fino ? 0.016 : 0.013) }; })());
+// Fuente procedural; se hornea con herramientas/cuerpos.mjs para no generarla en el teléfono
+export function fuentes(equipo) { const c = COLORES[equipo], a = cabezaAbierta(c); return { cuerpo: mergeGeometries([mallar(primitivas(c), 0.011), ...[0, 1].map((m) => mallar(mano(m, c), 0.0042))]), cabeza: mallar(cabeza(c), 0.0075), abierta: mergeGeometries([mallar(a.slice(0, 1), 0.0075), mallar(a.slice(1, 4), 0.0075, CORTE), mallar(a.slice(4, -1), 0.0055), mallar(a.slice(-1), 0.0034)]) }; }
+const cache = {}; let H = null;
+export async function cargarCuerpos(raiz = 'recursos/') { const r = await fetch(raiz + 'cuerpos.bin'); if (!r.ok) throw new Error('cuerpos ' + r.status); usarCuerpos(await r.arrayBuffer()); }
+export function usarCuerpos(b) { const l = new DataView(b).getUint32(0, true); H = { b, o: 4 + l, m: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))).modelos }; }
+// Devuelve un nivel de detalle por entrada; todos comparten los mismos vértices
+function modelo(nombre, equipo) {
+  return (cache[nombre + equipo] ||= (() => { const m = H.m[nombre], t = (T, [o, n]) => new T(H.b, H.o + o, n), at = (T, r, k, norm) => new THREE.BufferAttribute(t(T, r), k, norm), A = { position: at(Int16Array, m.pos, 3, true), normal: at(Int8Array, m.nor, 4, true), color: at(Uint8Array, m[equipo] || m.alfa, 4, true), uv: at(Int16Array, m.uv, 2), skinIndex: at(Uint8Array, m.si, 4), skinWeight: at(Uint8Array, m.sw, 4, true) }; return m.niveles.map((r) => { const g = new THREE.BufferGeometry(); Object.assign(g.attributes, A); g.setIndex(at(Uint16Array, r, 1)); g.boundingSphere = new THREE.Sphere(V(0, 1, 0), 2); return g; }); })());
 }
+const ESCALA = 32767 / 16000, NIVEL = [[2.2, 9, 24], [6, 18]]; // metros a los que baja el detalle: cuerpo, cabeza
 
 // ---------- pose
 const m4 = new THREE.Matrix4(), UNO = V(1, 1, 1), t1 = V(), t2 = V(), t3 = V(), qa = Q(), qb = Q();
@@ -79,7 +90,7 @@ const orientar = (d0, r0, d, r, q) => { base(d0, r0, qa).invert(); return base(d
 const ABAJO = V(0, -1, 0), FRENTE = V(0, 0, -1), ATRAS = V(0, 0, 1), ARRIBA = V(0, 1, 0);
 const X = [V(-1, 0, 0), V(1, 0, 0)];
 function ik(a, meta, l1, l2, polo, codo) { // corrige meta si está fuera de alcance
-  const d = t1.subVectors(meta, a); let l = d.length() || 1e-4; const mx = (l1 + l2) * 0.997; if (l > mx) { d.multiplyScalar(mx / l); meta.copy(a).add(d); l = mx; } const mn = Math.abs(l1 - l2) + 0.06; if (l < mn) { d.multiplyScalar(mn / l); meta.copy(a).add(d); l = mn; }
+  const d = t1.subVectors(meta, a); let l = d.length() || 1e-4; const mx = (l1 + l2) * 0.9995; if (l > mx) { d.multiplyScalar(mx / l); meta.copy(a).add(d); l = mx; } const mn = Math.abs(l1 - l2) + 0.06; if (l < mn) { d.multiplyScalar(mn / l); meta.copy(a).add(d); l = mn; }
   d.divideScalar(l); const x = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); t2.copy(polo).addScaledVector(d, -polo.dot(d)); if (t2.lengthSq() < 1e-6) t2.set(d.y, -d.x, 0.01); t2.normalize(); return codo.copy(a).addScaledVector(d, x).addScaledVector(t2, h);
 }
 export const REGION_SEG = [['cabeza', 'cab', 'cima', 0.13], ['torso', 'cad', 'cue', 0.2], ['brazoI', 'hoI', 'coI', 0.075], ['brazoI', 'coI', 'muI', 0.065], ['manoI', 'muI', 'puI', 0.07], ['brazoD', 'hoD', 'coD', 0.075], ['brazoD', 'coD', 'muD', 0.065], ['manoD', 'muD', 'puD', 0.07], ['piernaI', 'caI', 'roI', 0.11], ['piernaI', 'roI', 'toI', 0.09], ['piernaD', 'caD', 'roD', 0.11], ['piernaD', 'roD', 'toD', 0.09]];
@@ -87,17 +98,29 @@ export const REGION_SEG = [['cabeza', 'cab', 'cima', 0.13], ['torso', 'cad', 'cu
 const RP = ['caI', 'caD', 'cue', 'cab', 'hoI', 'hoD', 'coI', 'coD', 'muI', 'muD', 'roI', 'roD', 'toI', 'toD'], RR = [0.12, 0.12, 0.13, 0.12, 0.1, 0.1, 0.05, 0.05, 0.05, 0.05, 0.07, 0.07, 0.07, 0.07];
 const RL = [['caI', 'caD'], ['hoI', 'hoD'], ['caI', 'hoI'], ['caD', 'hoD'], ['caI', 'hoD'], ['caD', 'hoI'], ['cue', 'hoI'], ['cue', 'hoD'], ['cue', 'caI'], ['cue', 'caD'], ['cab', 'cue'], ['cab', 'hoI'], ['cab', 'hoD'], ['hoI', 'coI'], ['hoD', 'coD'], ['coI', 'muI'], ['coD', 'muD'], ['caI', 'roI'], ['caD', 'roD'], ['roI', 'toI'], ['roD', 'toD']];
 
+// Límites articulares (rodilla 2°, cadera 25° atrás y 40° a los lados, cuello 60°), tomados del humanoide de MuJoCo: la rodilla no se dobla hacia delante
+const lA = V(), lF = V(), lM = V(), lN = V(), lE = V();
+function limites(x) {
+  lE.subVectors(x.caD, x.caI).normalize(); lA.addVectors(x.caI, x.caD).multiplyScalar(-0.5).add(x.cue).normalize(); lF.crossVectors(lE, lA).negate();
+  // Cadera: ni atrás ni abierta más allá de lo humano
+  for (const s of 'ID') { const c = x['ca' + s], r = x['ro' + s], sg = s === 'I' ? -1 : 1; lM.subVectors(r, c); const at = -lM.dot(lF) - 0.42 * P1, ab = lM.dot(lE) * sg - 0.64 * P1, ad = -lM.dot(lE) * sg - 0.35 * P1; if (at > 0) { r.addScaledVector(lF, at * 0.5); c.addScaledVector(lF, -at * 0.15); } const l = ab > 0 ? -ab : ad > 0 ? ad : 0; if (l) { r.addScaledVector(lE, sg * l * 0.5); c.addScaledVector(lE, -sg * l * 0.15); } }
+  for (const s of 'ID') { const c = x['ca' + s], r = x['ro' + s], t = x['to' + s]; lM.subVectors(r, c).normalize(); lN.copy(lF).addScaledVector(lM, -lF.dot(lM)); if (lN.lengthSq() < 0.09) lN.copy(lA).addScaledVector(lM, -lA.dot(lM)).multiplyScalar(lF.dot(lM) > 0 ? 1 : -1); lN.normalize(); const q = lE.subVectors(t, r).dot(lN) - 0.035 * P2; if (q > 0) { t.addScaledVector(lN, -q * 0.5); r.addScaledVector(lN, q * 0.25); } }
+  lM.subVectors(x.cab, x.cue); const l = lM.length(), c = lM.dot(lA); if (c < 0.5 * l) { lN.copy(lM).addScaledVector(lA, -c).normalize(); lE.copy(x.cue).addScaledVector(lA, 0.5 * l).addScaledVector(lN, 0.866 * l).sub(x.cab); x.cab.addScaledVector(lE, 0.3); x.cue.addScaledVector(lE, -0.08); }
+}
+
 export class Cuerpo {
-  constructor(escena, equipo, T, { propio = false } = {}) {
-    const g = modelos(equipo, propio); this.propio = propio;
-    this.mat = mat({ vertexColors: true, map: T.tela.map, normalMap: T.tela.normalMap, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 }, { cabVert: 'attribute float rug; varying float vR;', vertice: 'vR=rug;', cabFrag: 'varying float vR;', rug: 'roughnessFactor*=vR;' });
+  constructor(escena, equipo, T, { propio = false, rostro = null } = {}) {
+    this.propio = propio; const conCara = rostro && equipo === 'alfa'; this.niveles = [modelo('cuerpo', equipo), modelo(conCara ? 'abierta' : 'cabeza', equipo)];
+    this.mat = mat({ vertexColors: true, map: T.tela.map, normalMap: T.tela.normalMap, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 }, { cabVert: 'varying float vR;', vertice: 'vR=color.a; vColor=vec4(color.rgb*color.rgb,1.); vMapUv*=.0005; vNormalMapUv*=.0005;', cabFrag: 'varying float vR;', rug: 'roughnessFactor*=vR;' });
     this.huesos = BIND.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.esq = new THREE.Skeleton(this.huesos, BIND.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
-    this.mallas = [g.cuerpo, g.cabeza].map((q, i) => { const m = new THREE.SkinnedMesh(q, i && propio ? Object.assign(this.mat.clone(), { colorWrite: false, depthWrite: false }) : this.mat); if (i && propio) { m.material.onBeforeCompile = this.mat.onBeforeCompile; m.material.customProgramCacheKey = this.mat.customProgramCacheKey; } m.bind(this.esq, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = !(i && propio); m.frustumCulled = false; escena.add(m); return m; });
+    this.mallas = this.niveles.map((q, i) => { const m = new THREE.SkinnedMesh(q[propio ? 0 : 1], i && propio ? Object.assign(this.mat.clone(), { colorWrite: false, depthWrite: false }) : this.mat); if (i && propio) { m.material.onBeforeCompile = this.mat.onBeforeCompile; m.material.customProgramCacheKey = this.mat.customProgramCacheKey; } m.bind(this.esq, new THREE.Matrix4().makeScale(ESCALA, ESCALA, ESCALA)); m.castShadow = true; m.receiveShadow = !(i && propio); m.frustumCulled = false; escena.add(m); return m; });
     this.P = BIND.map((p) => p.clone()); this.R = BIND.map(Q); this.J = Object.fromEntries([...new Set(REGION_SEG.flatMap((s) => [s[1], s[2]]))].map((k) => [k, V()]));
     this.fase = Math.random(); this.vel = V(); this.agach = 0; this.yaw = 0; this.yawP = 0; this.t = Math.random() * 9; this.ojo = V(); this.dolorT = 0; this.golpe = V(); this.curl = [0.6, 0.6]; this.volver = 0; this.lado = 0; this.pisada = [false, false]; this.mezcla = 0; this.alturaPie = [null, null];
-    this.manoMeta = [{ p: V(), q: Q() }, { p: V(), q: Q() }];
+    this.rostro = conCara ? new Rostro(escena, rostro) : null; this.manoMeta = [{ p: V(), q: Q() }, { p: V(), q: Q() }];
   }
-  visible(v) { this.mallas.forEach((m) => (m.visible = v)); }
+  // Nivel de detalle según la distancia a la cámara; el campo de visión estrecho lo acerca
+  detalle(cam) { if (this.propio) return; const d = cam.position.distanceTo(this.P[0]) * Math.tan((cam.fov * Math.PI) / 360) / 0.7; this.mallas.forEach((m, i) => { const N = NIVEL[i]; let k = 0; while (k < N.length && d > N[k] * (m.geometry === this.niveles[i][k] ? 1.1 : 1)) k++; m.geometry = this.niveles[i][k]; }); }
+  visible(v) { this.mallas.forEach((m) => (m.visible = v)); this.rostro?.visible(v); }
   impacto(d, f) { this.golpe.addScaledVector(d, f); this.dolorT = 1; }
 
   // e: { pos, yaw, pitch, vel, agachado, cap, suelo(x,z), agarre: función que devuelve metas de manos tras conocer el ojo }
@@ -108,11 +131,11 @@ export class Cuerpo {
     const dy = angulo(e.yaw - this.yaw); this.yaw += v > 0.3 ? dy * (1 - Math.exp(-9 * dt)) : Math.abs(dy) > 0.75 ? dy * (1 - Math.exp(-5 * dt)) : 0; this.yaw = angulo(this.yaw);
     const s = Math.sin(this.yaw), k = Math.cos(this.yaw), ad = V(-s, 0, -k), der = V(k, 0, -s), dir = v > 0.05 ? V(this.vel.x / v, 0, this.vel.z / v) : ad.clone(), F = this.fase * Math.PI * 2, res = Math.sin(this.t * (1.3 + 3.2 * c.respiracion)) * (0.004 + 0.012 * c.respiracion), tm = (f, a) => (Math.sin(this.t * f) + Math.sin(this.t * f * 1.71 + 2)) * a * c.temblor;
     const cargaI = Math.cos(F - 0.6) * anda, y0 = mez(e.pos.y, this.y0 ?? e.pos.y, Math.exp(-14 * dt)); this.y0 = y0; const encoge = 0.36 * this.agach + 0.05 * c.encorvado + 0.02;
-    const cad = P[0].set(e.pos.x, y0 + 0.965 - encoge - m.rebote * anda * (0.5 + 0.5 * Math.cos(F * 2)) - Math.abs(m.caida) * anda * 0.5 * (1 - Math.sign(m.caida || 1) * cargaI), e.pos.z).addScaledVector(der, -cargaI * m.vaiven + 0.05 * (c.cojeraI - c.cojeraD)).addScaledVector(ad, 0.06 * this.agach * -1 - 0.02);
+    const cad = P[0].set(e.pos.x, y0 + 0.965 + (0.009 + pelvis(this.fase) * Math.min(1, m.zancada / 1.32)) * anda * (1 - m.correr) - encoge - m.rebote * anda * (0.5 + 0.5 * Math.cos(F * 2 - 0.6)) - Math.abs(m.caida) * anda * 0.5 * (1 - Math.sign(m.caida || 1) * cargaI), e.pos.z).addScaledVector(der, -cargaI * m.vaiven + 0.05 * (c.cojeraI - c.cojeraD)).addScaledVector(ad, 0.06 * this.agach * -1 - 0.02);
     // Los pies se fijan antes que la pierna: la pelvis baja lo justo para alcanzarlos y el talón se alza girando sobre la punta
-    const pasos = [0, 1].map((i) => { const sg = i ? 1 : -1, p = pie(this.fase + (i ? m.desfase : 0), i ? m.apoyoD : m.apoyoI, i ? m.alzaD : m.alzaI, v, m.ciclo), reposo = (i ? 0.05 : -0.09) - (i ? 0.16 : -0.04) * this.agach, tip = p.giro * anda + 0.35 * this.agach * i * (1 - anda), gira = Math.max(0, tip);
-      const q = V(e.pos.x, 0, e.pos.z).addScaledVector(der, sg * mez(0.13, 0.085, anda)).addScaledVector(dir, (p.adelante - 0.04) * anda).addScaledVector(ad, -reposo * (1 - anda) + 0.02 + PUNTA * (1 - Math.cos(gira))); let su = e.suelo(q.x, q.z); if (Math.abs(su - e.pos.y) > 0.45) su = e.pos.y;
-      this.alturaPie[i] = this.alturaPie[i] == null ? su : acercar(this.alturaPie[i], su, 18, dt); q.y = this.alturaPie[i] + 0.09 + p.alto * anda + PUNTA * Math.sin(gira); const hx = Math.hypot(q.x - cad.x - der.x * 0.1 * sg, q.z - cad.z - der.z * 0.1 * sg); cad.y = Math.max(cad.y - 0.14, Math.min(cad.y, q.y + 0.05 + Math.sqrt(Math.max(0.2, 0.69 - hx * hx)))); return { q, p, tip }; });
+    const pasos = [0, 1].map((i) => { const sg = i ? 1 : -1, p = pie(this.fase + (i ? m.desfase : 0), i ? m.apoyoD : m.apoyoI, i ? m.alzaD : m.alzaI, v, m.ciclo, m.correr), reposo = (i ? 0.05 : -0.09) - (i ? 0.16 : -0.04) * this.agach, tip = p.giro * anda + 0.35 * this.agach * i * (1 - anda), [px, py] = anda > 0.99 ? [p.dx, p.y] : pivote(tip), yp = this.yaw - sg * 0.12;
+      const q = V(e.pos.x, 0, e.pos.z).addScaledVector(der, sg * mez(0.13, 0.085, anda)).addScaledVector(dir, p.adelante * anda).addScaledVector(t1.set(-Math.sin(yp), 0, -Math.cos(yp)), px).addScaledVector(ad, -reposo * (1 - anda) - 0.02 * anda); let su = e.suelo(q.x, q.z); if (Math.abs(su - e.pos.y) > 0.45) su = e.pos.y;
+      this.alturaPie[i] = this.alturaPie[i] == null ? su : acercar(this.alturaPie[i], su, 18, dt); q.y = this.alturaPie[i] + 0.09 + py + (anda > 0.99 ? 0 : p.alto * anda); const hx = Math.hypot(q.x - cad.x - der.x * 0.1 * sg, q.z - cad.z - der.z * 0.1 * sg); cad.y = Math.max(cad.y - 0.14, Math.min(cad.y, q.y + 0.05 + Math.sqrt(Math.max(0.2, 0.704 - hx * hx)))); return { q, p, tip }; });
     const tor = -0.42, frente = this.vel.dot(ad), lat = this.vel.dot(der), inc = m.inclinacion * (0.55 + 0.45 * lim(frente / 3, -0.6, 1)); const qc = R[0].setFromEuler(new THREE.Euler(-inc * 0.35 - this.golpe.z * 0.2, this.yaw + 0.09 * Math.sin(F) * anda, (m.caida * 1.6 + 0.045) * cargaI * 1 + 0.12 * (c.cojeraI - c.cojeraD), 'YXZ'));
     const dq = lim(angulo(e.yaw - this.yaw), -1, 1), lean = e.pitch * (e.pitch < 0 && this.propio ? 0.02 : 0.32), qp = R[2].setFromEuler(new THREE.Euler(-inc + lean - this.golpe.length() * 0.12 * this.dolorT + tm(3.1, 0.004), this.yaw + dq * 0.85 + tor * e.armado - 0.07 * Math.sin(F) * anda, -lat * 0.02 - 0.09 * (c.cojeraI - c.cojeraD) - 0.12 * (c.brazoI - c.brazoD), 'YXZ')); R[1].copy(qc).slerp(qp, 0.5);
     P[1].copy(B.abdomen).sub(B.cadera).applyQuaternion(qc).add(cad); P[2].copy(B.pecho).sub(B.abdomen).applyQuaternion(R[1]).add(P[1]); P[2].y += res; P[3].copy(B.cabeza).sub(B.pecho).applyQuaternion(qp).add(P[2]).addScaledVector(this.golpe, 0.03);
@@ -150,10 +173,11 @@ export class Cuerpo {
     const T = this.trapo, { x, a, mundo } = T; T.t += dt; T.res += dt;
     if (T.quieto < 1.2 || T.arrastre) while (T.res > 1 / 60) {
       T.res -= 1 / 60; let mov = 0; const tono = Math.max(0, 1 - T.t / 0.9);
-      for (const k of RP) { const p = x[k], q = a[k], vx = (p.x - q.x) * 0.985, vy = (p.y - q.y) * 0.985, vz = (p.z - q.z) * 0.985; mov += Math.abs(vx) + Math.abs(vy) + Math.abs(vz); q.copy(p); p.x += vx; p.y += vy - 9.8 / 3600; p.z += vz; }
+      for (const k of RP) { const p = x[k], q = a[k], vx = (p.x - q.x) * 0.985, vy = (p.y - q.y) * 0.985, vz = (p.z - q.z) * 0.985; mov += Math.abs(vx) + Math.abs(vy) + Math.abs(vz); q.copy(p); p.x += vx; p.y += vy - (9.8 * (k[0] === 't' ? 1 : 1 - 0.62 * tono)) / 3600; p.z += vz; }
       if (tono > 0) for (const s of 'ID') { x['ro' + s].y += 0.0022 * tono; x['mu' + s].lerp(x.cue, 0.018 * tono); } // reflejo: encoge rodillas y protege el pecho
       if (T.arrastre) { for (const k of ['cue', 'hoI', 'hoD']) x[k].lerp(t1.copy(T.arrastre).add(t2.copy(x[k]).sub(x.cue)), 0.35); T.quieto = 0; }
-      for (let it = 0; it < 7; it++) {
+      for (let it = 0; it < 8; it++) {
+        if (it < 6) limites(x);
         for (const [p, q, l] of T.l) { const A = x[p], C = x[q], d = t1.subVectors(C, A), n = d.length() || 1e-4, e = (n - l) / n / 2; A.addScaledVector(d, e); C.addScaledVector(d, -e); }
         for (const [p, q, l] of [['caI', 'toI', 0.42], ['caD', 'toD', 0.42], ['hoI', 'muI', 0.2], ['hoD', 'muD', 0.2], ['roI', 'roD', 0.14], ['cab', 'caI', 0.5], ['cab', 'caD', 0.5]]) { const A = x[p], C = x[q], d = t1.subVectors(C, A), n = d.length() || 1e-4; if (n < l) { const e = (n - l) / n / 2; A.addScaledVector(d, e); C.addScaledVector(d, -e); } }
         RP.forEach((k, i) => { const p = x[k], s = mundo.suelo(p.x, p.z) + RR[i]; if (p.y < s) { p.y = s; a[k].x = mez(a[k].x, p.x, 0.35); a[k].z = mez(a[k].z, p.z, 0.35); a[k].y = p.y; } });
