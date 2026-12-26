@@ -26,8 +26,8 @@ def direccion(estilo, q):
     px = q.get('raya', 3.0)
     def f(P):
         x, y, z = P.T; o = np.zeros_like(P); lado = np.sign(x - px)
-        if estilo == 'atras': o[:] = np.stack([x * .05, .12 + .0 * y, -np.ones_like(x)], 1); o[:, 1] -= np.clip(np.abs(x) - 5, 0, 3) * .22
-        elif estilo == 'raya': o[:] = np.stack([lado * .9, .15 - np.clip(np.abs(x) - 4, 0, 4) * .35, -.55 + 0 * x], 1)
+        if estilo == 'atras': o[:] = np.stack([x * .05, .12 + .0 * y, -np.ones_like(x)], 1); o[:, 1] -= np.clip(np.abs(x) - 5, 0, 3) * .22; nu = alisar(-4.5, -8.5, z); o[:, 1] -= 1.6 * nu; o[:, 2] += .95 * nu
+        elif estilo == 'raya': o[:] = np.stack([lado * .9, .15 - np.clip(np.abs(x) - 4, 0, 4) * .35 - 1.3 * alisar(-4.5, -8.5, z), -.55 + .5 * alisar(-4.5, -8.5, z)], 1)
         elif estilo == 'corto': t = alisar(5.5, 7.2, np.abs(x)); o[:] = np.stack([x * .05, .55 - 1.2 * t, .55 - .85 * t - .5 * (z < -3)], 1)
         elif estilo == 'melena': o[:] = np.stack([lado * (1 - alisar(4, 7.5, np.abs(x))) * 1.1, -.12 - alisar(4, 8, np.abs(x)) * 1.0 - alisar(-3, -8, z) * .9, -.32 * alisar(-9, 6, z)], 1)
         elif estilo == 'mono': o[:] = u(np.array(q.get('mono', [0, 7.2, -10.4])) - P) * 1.2

@@ -2,10 +2,10 @@
  "bruno": {
   "id": "bruno",
   "ropa": [
-   11800,
-   4956,
-   1740,
-   590
+   11798,
+   4955,
+   1680,
+   689
   ],
   "mano": [
    6764,
@@ -14,31 +14,31 @@
    338
   ],
   "pelo": [
-   24216,
+   23016,
    216
   ],
-  "binKB": 836,
-  "crudoKB": 1590,
+  "binKB": 804,
+  "crudoKB": 1530,
   "segundos": {
-   "cuerpo": 1.4,
-   "prendas": 71.7,
-   "equipo": 86.8,
-   "atlas": 95.9,
-   "oclusion": 96.9,
-   "horneado ropa": 104.8,
-   "piel": 110.9,
-   "total": 118.3
+   "cuerpo": 0.8,
+   "prendas": 71.6,
+   "equipo": 77.8,
+   "atlas": 106.1,
+   "oclusion": 111.5,
+   "horneado ropa": 137.4,
+   "piel": 182.3,
+   "total": 204.6
   },
-  "alta": 163348,
+  "alta": 150150,
   "mahalanobis": 0.92,
   "piel_atravesada": {
-   "abajo": 5,
+   "abajo": 6,
    "arriba": 0
   },
   "correcciones": [],
   "texturasKB": {
-   "media": 2063,
-   "alta": 7993
+   "media": 2024,
+   "alta": 7852
   }
  },
  "taro": {
@@ -236,6 +236,114 @@
   "piel_atravesada": {
    "abajo": 4,
    "arriba": 19
+  },
+  "correcciones": []
+ },
+ "tu": {
+  "id": "tu",
+  "ropa": [
+   22216,
+   9329,
+   3109,
+   2096
+  ],
+  "pelo": [
+   1495,
+   216
+  ],
+  "binKB": 450,
+  "crudoKB": 838,
+  "texturasKB": {
+   "media": 2172,
+   "alta": 8197
+  },
+  "segundos": {
+   "cuerpo": 0.6,
+   "prendas": 87.7,
+   "equipo": 163.4,
+   "atlas": 208.6,
+   "oclusion": 210.1,
+   "horneado ropa": 218.2,
+   "piel": 250.3,
+   "total": 257.7
+  },
+  "alta": 368184,
+  "mahalanobis": 0.77,
+  "piel_atravesada": {
+   "abajo": 2,
+   "arriba": 1
+  },
+  "correcciones": []
+ },
+ "rival1": {
+  "id": "rival1",
+  "ropa": [
+   22215,
+   9329,
+   3110,
+   1855
+  ],
+  "pelo": [
+   6816,
+   216
+  ],
+  "binKB": 599,
+  "crudoKB": 1137,
+  "texturasKB": {
+   "media": 2224,
+   "alta": 8426
+  },
+  "segundos": {
+   "cuerpo": 0.9,
+   "prendas": 93.7,
+   "equipo": 157.9,
+   "atlas": 178.1,
+   "oclusion": 179.4,
+   "horneado ropa": 186.5,
+   "piel": 247.3,
+   "total": 254.7
+  },
+  "alta": 372732,
+  "mahalanobis": 0.84,
+  "piel_atravesada": {
+   "abajo": 1,
+   "arriba": 0
+  },
+  "correcciones": []
+ },
+ "rival2": {
+  "id": "rival2",
+  "ropa": [
+   22215,
+   11653,
+   3110,
+   1889
+  ],
+  "pelo": [
+   1862,
+   216
+  ],
+  "binKB": 462,
+  "crudoKB": 860,
+  "texturasKB": {
+   "media": 2093,
+   "alta": 7907
+  },
+  "segundos": {
+   "cuerpo": 1.1,
+   "prendas": 66.8,
+   "equipo": 124.6,
+   "atlas": 184.2,
+   "oclusion": 185.5,
+   "horneado ropa": 195.9,
+   "piel": 239.2,
+   "total": 246.2
+  },
+  "alta": 341522,
+  "mahalanobis": 0.86,
+  "piel_atravesada": {
+   "abajo": 4,
+   "arriba": 0
   },
   "correcciones": []
  }
