@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { account, post, visitor, watch } from './kit.ts'
 import { randomUUID } from 'node:crypto'
+import { connect, createServer, type AddressInfo, type Socket } from 'node:net'
 const S = process.env.SHOTS
 const logo = async (page: any) => Buffer.from((await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 420; c.height = 140; const x = c.getContext('2d')!; x.fillStyle = '#C2185B'; x.beginPath(); x.arc(70, 70, 55, 0, 7); x.fill(); x.font = 'bold 58px sans-serif'; x.fillText('Nogal', 145, 90); return c.toDataURL('image/png').split(',')[1] })) as string, 'base64')
 test('personalizar una cotización con logo, color y estilo, y verlo como cliente', async ({ page, browser }) => {
@@ -18,7 +19,19 @@ test('personalizar una cotización con logo, color y estilo, y verlo como client
 })
 const drafts = (page: any) => page.evaluate(async () => { const n = (await indexedDB.databases())[0].name!; const d = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open(n); r.onsuccess = () => ok(r.result) }); const c = await new Promise<number>((ok) => { const r = d.transaction('drafts').objectStore('drafts').count(); r.onsuccess = () => ok(r.result) }); d.close(); return c })
 const saved = (page: any) => expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'saved', { timeout: 15_000 })
+/** Red que se corta de verdad: un paso intermedio que rechaza conexiones. El navegador cree que sigue en línea, como con mala señal. */
+async function cable(port: number) {
+  let up = true; const open = new Set<Socket>(), srv = createServer((a) => { if (!up) return void a.destroy(); const b = connect(port, '127.0.0.1'); for (const x of [a, b]) { open.add(x); x.on('error', () => {}); x.on('close', () => { open.delete(x); a.destroy(); b.destroy() }) } a.pipe(b); b.pipe(a) })
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', () => r())); return { url: `http://localhost:${(srv.address() as AddressInfo).port}`, cut: () => { up = false; for (const x of open) x.destroy() }, plug: () => { up = true }, close: () => srv.close() }
+}
+test('señal perdida sin aviso del navegador: abre, edita, recarga y sincroniza', async ({ page, baseURL }) => {
+  const net = await cable(Number(new URL(baseURL!).port)); await account(page); await page.goto(net.url + '/app/quotes/new'); await page.getByLabel('Título').fill('Antes'); await saved(page)
+  await page.evaluate(() => navigator.serviceWorker.ready); await page.goto(net.url + '/app/quotes'); await expect(page.getByText('Antes')).toBeVisible(); await expect.poll(() => page.evaluate(async () => { const l = await (await fetch('/precache.json')).json(), c = await caches.open('qp-v1'); return (await Promise.all(l.map((u: string) => c.match(u)))).every(Boolean) }), { timeout: 20_000 }).toBe(true)
+  net.cut(); await page.getByText('Antes').click(); await page.getByLabel('Título').fill('Editada sin señal'); await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'local'); await page.reload(); await expect(page.getByLabel('Título')).toHaveValue('Editada sin señal')
+  net.plug(); await saved(page); await page.goto(net.url + '/app/quotes'); await expect(page.getByText('Editada sin señal')).toBeVisible(); expect(await drafts(page)).toBe(0); net.close()
+})
 test('sin conexión: edita, recarga, crea y sincroniza al volver', async ({ page, context }) => {
+  test.skip(test.info().project.name === 'iphone', 'El modo sin red de Playwright en WebKit también corta el Service Worker; la prueba anterior cubre Safari con un corte real')
   await account(page); await page.goto('/app/quotes/new'); await page.getByLabel('Título').fill('Antes'); await page.getByLabel('Concepto').first().fill('Pintura'); await page.getByLabel('Precio unitario').first().fill('10'); await saved(page); expect(await drafts(page)).toBe(0)
   await page.evaluate(() => navigator.serviceWorker.ready); await page.goto('/app'); await page.goto('/app/quotes'); await expect(page.getByText('Antes')).toBeVisible(); await expect.poll(() => page.evaluate(async () => { const l = await (await fetch('/precache.json')).json(), c = await caches.open('qp-v1'); return (await Promise.all(l.map((u: string) => c.match(u)))).every(Boolean) }), { timeout: 20_000 }).toBe(true)
   await context.setOffline(true); await page.getByText('Antes').click(); await page.getByLabel('Título').fill('Editada sin red'); await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'local'); await page.waitForTimeout(300)
