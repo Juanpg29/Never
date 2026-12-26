@@ -1,7 +1,7 @@
 {
  "id": "edna",
  "nombre": "Edna Maliq",
- "descripcion": "Mujer mayor de 68 años, piel oliva, pelo corto rizado canoso, abrigo de lana y bufanda",
+ "descripcion": "Mujer mayor de 68 años, piel oliva, pelo corto rizado canoso, abrigo largo de lana",
  "genero": 0,
  "edad": 68,
  "semilla": 34,
@@ -146,14 +146,6 @@
     0.022
    ],
    "cana": 0.07
-  },
-  {
-   "pieza": "bufanda",
-   "color": [
-    0.24,
-    0.15,
-    0.07
-   ]
   }
  ],
  "estilo": {

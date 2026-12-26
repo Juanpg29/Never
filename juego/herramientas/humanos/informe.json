@@ -92,24 +92,24 @@
    338
   ],
   "pelo": [
-   18526,
+   16926,
    216
   ],
-  "binKB": 660,
-  "crudoKB": 1251,
+  "binKB": 626,
+  "crudoKB": 1186,
   "texturasKB": {
-   "media": 1946,
-   "alta": 7653
+   "media": 1922,
+   "alta": 7556
   },
   "segundos": {
-   "cuerpo": 1.2,
-   "prendas": 88.6,
-   "equipo": 94.2,
-   "atlas": 103.4,
-   "oclusion": 104.8,
-   "horneado ropa": 113.3,
-   "piel": 120,
-   "total": 130.8
+   "cuerpo": 0.7,
+   "prendas": 1.1,
+   "equipo": 8.6,
+   "atlas": 18.8,
+   "oclusion": 20,
+   "horneado ropa": 35.9,
+   "piel": 70.3,
+   "total": 78.2
   },
   "alta": 135396,
   "mahalanobis": 0.77,
@@ -123,9 +123,9 @@
   "id": "edna",
   "ropa": [
    13499,
-   6929,
-   2329,
-   1180
+   6670,
+   1962,
+   729
   ],
   "mano": [
    6760,
@@ -134,26 +134,26 @@
    338
   ],
   "pelo": [
-   18526,
+   16926,
    216
   ],
-  "binKB": 718,
-  "crudoKB": 1343,
+  "binKB": 671,
+  "crudoKB": 1256,
   "texturasKB": {
-   "media": 2016,
-   "alta": 7864
+   "media": 2002,
+   "alta": 7834
   },
   "segundos": {
-   "cuerpo": 3.1,
-   "prendas": 85.3,
-   "equipo": 91.4,
-   "atlas": 112.6,
-   "oclusion": 113.3,
-   "horneado ropa": 120.3,
-   "piel": 173.8,
-   "total": 184.3
+   "cuerpo": 1.2,
+   "prendas": 60.4,
+   "equipo": 66.4,
+   "atlas": 76.1,
+   "oclusion": 76.9,
+   "horneado ropa": 82.7,
+   "piel": 139.3,
+   "total": 147.6
   },
-  "alta": 172894,
+  "alta": 175606,
   "mahalanobis": 0.69,
   "piel_atravesada": {
    "abajo": 0,
@@ -170,24 +170,24 @@
    2465
   ],
   "pelo": [
-   1050,
+   1057,
    216
   ],
   "binKB": 445,
-  "crudoKB": 833,
+  "crudoKB": 834,
   "texturasKB": {
-   "media": 2200,
-   "alta": 8272
+   "media": 2175,
+   "alta": 8168
   },
   "segundos": {
-   "cuerpo": 1.5,
-   "prendas": 82.7,
-   "equipo": 166.6,
-   "atlas": 206.5,
-   "oclusion": 208.4,
-   "horneado ropa": 216.9,
-   "piel": 251.8,
-   "total": 258.9
+   "cuerpo": 1,
+   "prendas": 1.4,
+   "equipo": 56.2,
+   "atlas": 93.8,
+   "oclusion": 97.5,
+   "horneado ropa": 118,
+   "piel": 147.6,
+   "total": 157.3
   },
   "alta": 335252,
   "mahalanobis": 0.83,
