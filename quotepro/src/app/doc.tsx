@@ -7,7 +7,7 @@ import { fileBlob } from './api.ts'
 import { shareFile, NATIVE } from './native.ts'
 
 const urls = new Map<string, Promise<string>>()
-export function Img({ path, alt }: { path: string; alt: string }) { const [u, s] = useState(''); useEffect(() => { let on = true; if (!urls.has(path)) urls.set(path, fileBlob(path).then((b) => URL.createObjectURL(b))); urls.get(path)!.then((x) => on && s(x)).catch(() => urls.delete(path)); return () => { on = false } }, [path]); return u ? <img src={u} alt={alt} loading="lazy" /> : <div style={{ aspectRatio: '4 / 3' }} /> }
+export function Img({ path, alt }: { path: string; alt: string }) { const [u, s] = useState(''); useEffect(() => { let on = true; if (!urls.has(path)) urls.set(path, fileBlob(path).then((b) => URL.createObjectURL(b))); urls.get(path)!.then((x) => on && s(x)).catch(() => urls.delete(path)); return () => { on = false } }, [path]); return u ? <img src={u} alt={alt} /> : <div style={{ aspectRatio: '4 / 3' }} /> }
 /** pdfmake admite JPG y PNG: todo se normaliza. */
 export async function dataUrl(path: string, max = 1000): Promise<string | null> {
   try { const b = await createImageBitmap(await fileBlob(path)), k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; const x = c.getContext('2d')!; const logo = max <= 400; if (!logo) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height) } x.drawImage(b, 0, 0, c.width, c.height); return logo ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82) } catch { return null }

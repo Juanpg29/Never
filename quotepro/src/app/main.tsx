@@ -38,8 +38,8 @@ function App() {
   useEffect(() => { if (msg) { const i = setTimeout(() => setMsg(undefined), 4500); return () => clearTimeout(i) } }, [msg])
   useEffect(() => {
     const on = () => { setOnline(true); syncDrafts() }, off = () => setOnline(false), out = () => setMe(null), syn = () => toast(t('Tus cambios sin conexión ya están guardados.'))
-    addEventListener('online', on); addEventListener('offline', off); addEventListener('qp-logout', out); addEventListener('qp-synced', syn)
-    return () => { removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('qp-logout', out); removeEventListener('qp-synced', syn) }
+    const iv = setInterval(syncDrafts, 30_000); addEventListener('online', on); addEventListener('offline', off); addEventListener('qp-logout', out); addEventListener('qp-synced', syn)
+    return () => { clearInterval(iv); removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('qp-logout', out); removeEventListener('qp-synced', syn) }
   }, [t, toast])
   const ctx = useMemo<Ctx>(() => ({ me, lang, setLang, reload, toast, t, err, online, can: (p) => !!me?.perms?.includes(p), has: (f) => !!me?.plan?.features?.includes(f) }), [me, lang, setLang, reload, toast, t, err, online])
   return <AppCtx.Provider value={ctx}><Boundary lang={lang}>

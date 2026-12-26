@@ -25,7 +25,7 @@ export default function QuotePage({ id }: { id: string }) {
 type St = 'saved' | 'saving' | 'local' | 'conflict' | 'error'
 function Page({ id }: { id: string }) {
   const { t, me, can, err, toast, reload } = useApp(), [, nav] = useLocation(), [srv, setSrv] = useState<any>(), [doc, setDoc] = useState<QuoteDoc>(), [client, setClient] = useState<string | null>(null), [branch, setBranch] = useState<string | null>(null), [fail, setFail] = useState<any>(), [st, setSt] = useState<St>('saved'), [msg, setMsg] = useState(''), [tab, setTab] = useState(''), [dlg, setDlg] = useState('')
-  const w = useRef({ rev: 0, sec: 0, last: 0, touched: false, at: 0, timer: 0 as any, busy: null as Promise<void> | null, num: '' }), cur = useRef<any>({})
+  const w = useRef({ rev: 0, sec: 0, last: 0, touched: false, at: 0, timer: 0 as any, busy: null as Promise<void> | null, num: '', wait: 0, gone: false }), cur = useRef<any>({})
   cur.current = { doc, client, branch }
   const load = useCallback(async () => {
     const isNew = new URLSearchParams(location.search).has('n'), d = await draftGet(id); let s: any, e: any
@@ -37,7 +37,7 @@ function Page({ id }: { id: string }) {
     else setFail(e)
     setTab((x) => x || (!s || s.status === 'draft' || s.status === 'changes' ? 'edit' : 'act'))
   }, [id])
-  useEffect(() => { editing.add(id); load(); return () => { editing.delete(id); clearTimeout(w.current.timer); if (w.current.touched && w.current.at) flush() } }, [load])
+  useEffect(() => { editing.add(id); w.current.gone = false; load(); return () => { w.current.gone = true; editing.delete(id); clearTimeout(w.current.timer); if (w.current.touched && w.current.at) flush() } }, [load])
   useEffect(() => { const f = () => { if (w.current.touched) flush() }, h = () => { if (document.visibilityState === 'hidden') f() }; addEventListener('online', f); document.addEventListener('visibilitychange', h); return () => { removeEventListener('online', f); document.removeEventListener('visibilitychange', h) } }, [])
   /** Guarda primero en el dispositivo y después en el servidor; nunca hay dos envíos a la vez. */
   async function persist() { const c = cur.current; if (!c.doc) return; const at = Date.now(); w.current.at = at; await draftPut({ id, doc: c.doc, client_id: c.client, branch_id: c.branch, rev: w.current.rev, at, seconds: Math.round(w.current.sec) }); clearTimeout(w.current.timer); w.current.timer = setTimeout(flush, 1100) }
@@ -47,16 +47,18 @@ function Page({ id }: { id: string }) {
       const d = await draftGet(id); if (!d) return setSt('saved'); if (d.conflict && !force) return
       setSt('saving'); const first = !w.current.num
       try {
-        const r = await pushDraft({ ...d, rev: w.current.rev }, force); w.current.rev = r.rev; w.current.num = r.number; w.current.sec = Math.max(0, w.current.sec - d.seconds)
+        const r = await pushDraft({ ...d, rev: w.current.rev }, force); w.current.wait = 0; w.current.rev = r.rev; w.current.num = r.number; w.current.sec = Math.max(0, w.current.sec - d.seconds)
         if (w.current.at === d.at || force) { w.current.touched = false; setSt('saved') } else w.current.timer = setTimeout(flush, 600)
         setSrv((s: any) => { const n = { versions: [], events: [], version: 0, ...s, ...r, doc: d.doc, client_id: d.client_id, total: Number(computeTotals(d.doc).total) }; cachePut('/quotes/' + id, n); return n })
         if (first) { reload(); if (location.search) history.replaceState(history.state, '', location.pathname) }
       } catch (e: any) {
-        if (e.code === 'offline') { setSt('local'); track('use_offline') } else if (e.code === 'conflict') { await draftPut({ ...d, conflict: true }); setSt('conflict') } else { setSt('error'); setMsg(err(e)) }
+        if (e.code === 'offline') { setSt('local'); if (!w.current.gone) { w.current.wait = Math.min(60_000, w.current.wait * 2 || 3000); w.current.timer = setTimeout(retry, w.current.wait) } track('use_offline') } else if (e.code === 'conflict') { await draftPut({ ...d, conflict: true }); setSt('conflict') } else { setSt('error'); setMsg(err(e)) }
       }
     })()
     w.current.busy = run; await run; w.current.busy = null
   }
+  /** El aviso «online» del navegador puede llegar antes que la red: se reintenta sin molestar. */
+  function retry() { if (navigator.onLine) flush(); else w.current.timer = setTimeout(retry, 3000) }
   const change = (f: (d: QuoteDoc) => QuoteDoc) => { const n = Date.now(); w.current.sec += Math.min(10, (n - (w.current.last || n)) / 1000); w.current.last = n; w.current.touched = true; setDoc((d) => { const x = f(d!); cur.current.doc = x; return x }); setSt((s) => (s === 'conflict' ? s : 'saving')); setTimeout(persist, 0) }
   const setMeta = (c: string | null, b: string | null) => { setClient(c); setBranch(b); cur.current.client = c; cur.current.branch = b; w.current.touched = true; setTimeout(persist, 0) }
   if (fail) return <div className="empty"><h1>{t('No pudimos abrirla')}</h1><p role="alert">{err(fail)}</p><Link className="btn" href="/quotes">{t('Ver cotizaciones')}</Link></div>

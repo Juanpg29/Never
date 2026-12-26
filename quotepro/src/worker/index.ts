@@ -8,6 +8,7 @@ import stores from './stores.ts'
 import admin from './admin.ts'
 import site, { contact, missing } from './site.ts'
 import { daily, logError } from './cron.ts'
+import { ready } from './schema.ts'
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>()
 const HOOKS = new Set(['/api/stripe/webhook', '/api/store/apple', '/api/store/google'])
@@ -20,6 +21,7 @@ app.use('*', async (c, next) => {
   if (url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && !HOOKS.has(url.pathname)) {
     if (!c.req.header('x-qp') || (origin && origin !== url.origin && !native)) return c.json({ error: 'csrf' }, 403)
   }
+  if (!/^\/(app|sw\.js|manifest|precache|favicon|\.well-known)/.test(url.pathname)) await ready(c.env)
   await next()
   const h = c.res.headers, file = h.get('content-security-policy')
   h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', url.pathname.startsWith('/p/') || url.pathname.startsWith('/app') ? 'no-referrer' : 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'DENY')
@@ -63,5 +65,5 @@ app.notFound((c) => missing(c, c.req.path.startsWith('/en') ? 'en' : 'es'))
 
 export default {
   fetch: app.fetch,
-  scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => ctx.waitUntil(daily(env, env.PUBLIC_URL ?? null).catch(async (e) => { console.error('cron', e); await logError({ env }, 'cron', String(e?.message ?? e)) })),
+  scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => ctx.waitUntil(ready(env).then(() => daily(env, env.PUBLIC_URL ?? null)).catch(async (e) => { console.error('cron', e); await logError({ env }, 'cron', String(e?.message ?? e)) })),
 } satisfies ExportedHandler<Env>

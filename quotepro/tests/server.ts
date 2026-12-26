@@ -1,5 +1,5 @@
 /** Servidor de pruebas: Worker real (wrangler dev), base D1 local nueva y un Stripe simulado. */
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -11,7 +11,6 @@ const der = (k: any) => k.privateKey.export({ type: 'pkcs8', format: 'der' }).to
 export async function start() {
   const keys = { APPLE_KEY: der(generateKeyPairSync('ec', { namedCurve: 'P-256' })), APPLE_KEY_ID: 'K1', APPLE_ISSUER: 'iss', APPLE_BUNDLE: 'app.quotepro.mobile', APPLE_API: `http://127.0.0.1:${MOCK}/apple`, APPLE_SANDBOX_API: `http://127.0.0.1:${MOCK}/apple-sandbox`, GOOGLE_SA: JSON.stringify({ client_email: 'sa@example.com', private_key: der(generateKeyPairSync('rsa', { modulusLength: 2048 })) }), GOOGLE_PACKAGE: 'app.quotepro.mobile', GOOGLE_API: `http://127.0.0.1:${MOCK}/google`, STORE_FEE: '15' }, stores: Record<string, any> = {}
   const dir = mkdtempSync(join(tmpdir(), 'qp-')), env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }
-  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', dir], { env, stdio: 'ignore' })
   const log: any[] = [], prices: Record<string, any> = {}
   const mock = createServer((q, s) => {
     let b = ''; q.on('data', (x) => (b += x)); q.on('end', () => {
