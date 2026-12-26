@@ -29,6 +29,18 @@ Síntoma: puntas negras a la altura de la cintura. Causa: el ancho se medía en 
 ## Pestañas deformadas con el resto del pelo
 Síntoma: al parpadear se quedaban abiertas. Salida: copia propia de posiciones, movida por los mismos pesos que el párpado.
 
+## Equipo casi negro
+Síntoma: casco y chaleco oscuros aunque su color fuera verde. Causa: las piezas por campo de distancia salían con las caras hacia dentro y la luz les llegaba por detrás. Salida: `empaquetar.mjs` compara cara y normal y gira la pieza entera.
+
+## Empujar los bajos fuera de la bota en línea recta
+Síntoma: la tela explotaba en picos. Salida: empuje en polar alrededor de la caña, con tope de 22 mm.
+
+## Codo partido al llevar el brazo atrás
+Síntoma: el antebrazo se separaba de la manga. Causa: la dirección del codo cambiaba de lado a mitad del balanceo y parte del faldón pesaba en el brazo. Salida: codo siempre hacia atrás y pesos que ignoran la tela que mira hacia otro lado.
+
+## Dar por buenas las pruebas del cuerpo ligero
+Síntoma: la recarga fallaba 78 mm y el laboratorio de equipo se cerraba, pero las pruebas anteriores estaban en verde. Causa: corrían antes de tener las personas detalladas y medían el cuerpo de reserva. Salida: repetir toda la batería con los recursos definitivos.
+
 ## Lo que no se intentó y por qué
 - FLAME, SMPL-X y MANO: sus licencias no permiten el uso comercial sin acuerdo.
 - Generadores de caras por difusión: no dan malla animable ni garantizan que la cara no sea de alguien.

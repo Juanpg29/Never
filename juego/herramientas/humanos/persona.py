@@ -54,7 +54,9 @@ def main(ficha, sal, T=2048):
     def pesos(p, X):
         k = p['W']
         if isinstance(k, int) and k in (3,): w = np.zeros((len(X), 46), np.float32); w[:, k] = 1; return w
-        d, i = arbW.query(X, k=6); g = 1 / (d + .003) ** 2; w = (W[:13380][i] * g[..., None]).sum(1) / g.sum(1)[:, None]
+        d, i = arbW.query(X, k=20 if k == 'cuerpo' else 6); g = 1 / (d + .003) ** 2
+        if k == 'cuerpo': g = g * np.clip((p['nb'](X)[:, None] * Nb[:13380][i]).sum(2), .01, 1) ** 2 * (d < d[:, :1] * 1.6 + .02)  # un faldón junto al antebrazo mira hacia fuera: no se pega al brazo
+        w = (W[:13380][i] * g[..., None]).sum(1) / g.sum(1)[:, None]
         if isinstance(k, int): L = [k - 1, k]; z = np.zeros_like(w); z[:, L] = w[:, L] + 1e-6; w = z
         elif k == 'torso': z = np.zeros_like(w); z[:, [0, 1, 2]] = w[:, [0, 1, 2]] + 1e-6; a = np.clip((X[:, 1] - RR[1][1]) / (RR[2][1] - RR[1][1]) * 1.1 + .15, 0, 1); 
         if k == 'torso': o = p['nombre'] == 'chaleco'; z = z / z.sum(1, keepdims=True); z = z * (.25 if o else 1); z[:, 2] += (.75 * a if o else 0); z[:, 1] += (.75 * (1 - a) if o else 0); w = z
@@ -64,7 +66,7 @@ def main(ficha, sal, T=2048):
         return ajuste.cuatro(w / w.sum(1, keepdims=True))
     fa = next((d for d in q['ropa'] if d['pieza'] == 'arriba' and d.get('faldon')), None)
     if fa:  # lo que el abrigo tapa siempre no se dibuja: así la pierna no lo atraviesa al andar
-        p = next(p for p in PZ if p['nombre'] == 'abajo'); a_ = next(p for p in PZ if p['nombre'] == 'arriba'); y = a_['v'][:, 1].min() + .09; k = (p['v'][p['f']][:, :, 1] < y).any(1); p['f'], p['uv'] = p['f'][k], p['uv'][k]
+        p = next(p for p in PZ if p['nombre'] == 'abajo'); a_ = next(p for p in PZ if p['nombre'] == 'arriba'); y = a_['v'][:, 1].min() + .012; k = (p['v'][p['f']][:, :, 1] < y).any(1); p['f'], p['uv'] = p['f'][k], p['uv'][k]
     U = vestir.unir(PZ, pesos); reloj('atlas'); oy = cKDTree(VV); 
     # el cuello y los hombros de la cabeza se recogen bajo la ropa
     cy = P[3][1] - .035; bj = np.flatnonzero(H[:11248, 1] < cy); d, i = ro.t.query(H[bj]); s = ((H[bj] - ro.v[i]) * ro.n[i]).sum(1); mete = (s > -.006) & (d < .06); H[bj[mete]] -= ro.n[i][mete] * (s[mete] + .006)[:, None]; H[bj[mete & (H[bj, 1] < cy - .05)], 1] -= .0

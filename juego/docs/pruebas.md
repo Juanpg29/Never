@@ -29,6 +29,18 @@
 
 Partidas del jugador automático con el equipo nuevo: serena 7 de 7 ganadas, normal 9 de 14; intensa, 1 de 12 en una medición anterior al último ajuste del jugador automático. Una persona tardará más, pero el ritmo real está por medir.
 
+Con las personas detalladas: serena 6 de 6, normal 7 de 9, intensa 2 de 7. Son muestras pequeñas.
+
+## Personas
+
+| Caso | Resultado |
+|---|---|
+| H1 a H6: reparto, vecinos, capas vivas, niveles, laboratorio y arranque sin archivos | En verde |
+| Pruebas de reglas y geometría | 52 de 52 |
+| Marcha frente a la referencia | Error medio de 3,8° en cadera, 8,9° en rodilla y 5,0° en tobillo |
+| Pie apoyado | Peor deslizamiento medido, 0,15 m/s |
+| Realismo, crítico independiente | 50 a 57 sobre 100: ver [CHARACTER_DATABASE](../HUMAN_REALITY_BRAIN/CHARACTER_DATABASE.md) |
+
 ## Fallos encontrados y corregidos
 
 - Apuntar no levantaba el arma ni alineaba la mira.
@@ -46,7 +58,7 @@ Partidas del jugador automático con el equipo nuevo: serena 7 de 7 ganadas, nor
 - **FPS en teléfono sin medir.** Las metas de 30 y 60 no están confirmadas. El juego ajusta la resolución y muestra la fluidez en la pausa y al terminar.
 - El sonido funciona, pero nadie lo ha escuchado para juzgar su calidad.
 - Sin multijugador, voz, campaña ni segundo mapa.
-- Los rostros tienen expresiones básicas, sin sincronía exacta entre labios y voz.
+- Los labios siguen el texto por aproximación, sin sincronía exacta con la voz.
 - El acabado es de prototipo, lejos de una producción AAA.
 - El progreso se guarda solo en el navegador.
 - Un rival cercano en dificultad intensa puede acabar la partida en menos de 30 s.

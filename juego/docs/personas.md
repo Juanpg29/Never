@@ -14,6 +14,7 @@ Seis personajes y tres cuerpos de operación hechos desde cero con una fábrica 
 | Bruno y Noa | Hombre y mujer civiles | Vecinos |
 | Anselmo y Edna | Hombre y mujer mayores | Vecinos |
 | Tú, Rival 1 y Rival 2 | Cuerpos de operación | Jugador y rivales |
+| Marta | Pescadora creada solo con una frase por la fábrica | Laboratorio |
 
 Los vecinos siguen una rutina, hablan si te acercas, se refugian de la lluvia y del ruido y detienen cualquier disparo sin recibir daño.
 
