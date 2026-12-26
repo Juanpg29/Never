@@ -4,13 +4,18 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lim, mez, acercar, angulo, mat, suave } from './base.js';
 import { Rostro } from './rostro.js';
+import { Humano, listo } from './humano.js';
 import { parametrosMarcha, pie, pelvis, pivote } from '../nucleo/marcha.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const HUESOS = ['cadera', 'abdomen', 'pecho', 'cabeza', 'brazoI', 'antebrazoI', 'manoI', 'brazoD', 'antebrazoD', 'manoD', 'musloI', 'espinillaI', 'pieI', 'musloD', 'espinillaD', 'pieD'];
 const B = { cadera: V(0, 0.98, 0), abdomen: V(0, 1.12, 0), pecho: V(0, 1.32, 0), cabeza: V(0, 1.53, 0) };
 for (const [k, s] of [['I', -1], ['D', 1]]) Object.assign(B, { ['brazo' + k]: V(0.18 * s, 1.44, 0), ['antebrazo' + k]: V(0.46 * s, 1.44, 0), ['mano' + k]: V(0.72 * s, 1.44, 0), ['muslo' + k]: V(0.1 * s, 0.93, 0), ['espinilla' + k]: V(0.1 * s, 0.5, 0), ['pie' + k]: V(0.1 * s, 0.09, 0) });
-const L1 = 0.28, L2 = 0.26, P1 = 0.43, P2 = 0.41;
+// Proporciones que usa la animación: las del cuerpo base o las de una persona concreta (46 articulaciones de la fábrica)
+export function medidas(P = null, suela = 0) {
+  const p = P || BIND, r = (i, j) => p[i].clone().sub(p[j]), l = (i, j) => p[i].distanceTo(p[j]), m = { P: p, L1: l(4, 5), L2: l(5, 6), P1: l(10, 11), P2: l(11, 12), abd: r(1, 0), pec: r(2, 1), cab: r(3, 2), hom: [r(4, 2), r(7, 2)], mus: [r(10, 0), r(13, 0)], tob: p[12].y - suela };
+  const pierna = m.P1 + m.P2; m.largo = (pierna * 0.99887) ** 2; m.cadera = P ? pierna * 0.984 + m.tob - m.mus[0].y : 0.965; m.k = pierna / 0.84; m.brazo = (m.L1 + m.L2) / 0.54; return m;
+}
 // Dedos (mano derecha, relativos a la muñeca): base, dirección, falanges, radio
 const DEDOS = [[[0.024, -0.008, -0.026], [0.62, -0.18, -0.76], [0.042, 0.032, 0.026], 0.0118], [[0.094, 0, -0.03], [1, 0, -0.05], [0.042, 0.026, 0.021], 0.0095], [[0.098, 0.002, -0.009], [1, 0, 0], [0.047, 0.029, 0.022], 0.0097], [[0.094, 0, 0.012], [1, 0, 0.04], [0.043, 0.027, 0.021], 0.0092], [[0.086, -0.003, 0.031], [1, 0, 0.09], [0.034, 0.02, 0.018], 0.0082]];
 const nHueso = (i, d, f) => 16 + (i ? 15 : 0) + d * 3 + f; // i: 0 izquierda, 1 derecha
@@ -106,7 +111,7 @@ const RL = [['caI', 'caD'], ['hoI', 'hoD'], ['caI', 'hoI'], ['caD', 'hoD'], ['ca
 
 // Límites articulares (rodilla 2°, cadera 25° atrás y 40° a los lados, cuello 60°), tomados del humanoide de MuJoCo: la rodilla no se dobla hacia delante
 const lA = V(), lF = V(), lM = V(), lN = V(), lE = V();
-function limites(x) {
+function limites(x, P1, P2) {
   lE.subVectors(x.caD, x.caI).normalize(); lA.addVectors(x.caI, x.caD).multiplyScalar(-0.5).add(x.cue).normalize(); lF.crossVectors(lE, lA).negate();
   // Cadera: ni atrás ni abierta más allá de lo humano
   for (const s of 'ID') { const c = x['ca' + s], r = x['ro' + s], sg = s === 'I' ? -1 : 1; lM.subVectors(r, c); const at = -lM.dot(lF) - 0.42 * P1, ab = lM.dot(lE) * sg - 0.64 * P1, ad = -lM.dot(lE) * sg - 0.35 * P1; if (at > 0) { r.addScaledVector(lF, at * 0.5); c.addScaledVector(lF, -at * 0.15); } const l = ab > 0 ? -ab : ad > 0 ? ad : 0; if (l) { r.addScaledVector(lE, sg * l * 0.5); c.addScaledVector(lE, -sg * l * 0.15); } }
@@ -116,50 +121,55 @@ function limites(x) {
 
 const FLOJA = cerrar(0.35), SUELTA = cerrar(0.45);
 export class Cuerpo {
-  constructor(escena, equipo, T, { propio = false, rostro = null } = {}) {
-    this.propio = propio; const conCara = rostro && equipo === 'alfa'; this.niveles = [modelo('cuerpo', equipo), modelo(conCara ? 'abierta' : 'cabeza', equipo)];
-    this.mat = mat({ vertexColors: true, map: T.tela.map, normalMap: T.tela.normalMap, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 }, { cabVert: 'varying float vR;', vertice: 'vR=color.a; vColor=vec4(color.rgb*color.rgb,1.); vMapUv*=.0005; vNormalMapUv*=.0005;', cabFrag: 'varying float vR;', rug: 'roughnessFactor*=vR;' });
-    this.huesos = BIND.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.esq = new THREE.Skeleton(this.huesos, BIND.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
-    this.mallas = this.niveles.map((q, i) => { const m = new THREE.SkinnedMesh(q[propio ? 0 : 1], i && propio ? Object.assign(this.mat.clone(), { colorWrite: false, depthWrite: false }) : this.mat); if (i && propio) { m.material.onBeforeCompile = this.mat.onBeforeCompile; m.material.customProgramCacheKey = this.mat.customProgramCacheKey; } m.bind(this.esq, new THREE.Matrix4().makeScale(ESCALA, ESCALA, ESCALA)); m.castShadow = true; m.receiveShadow = !(i && propio); m.frustumCulled = false; escena.add(m); return m; });
-    this.P = BIND.map((p) => p.clone()); this.R = BIND.map(Q); this.J = Object.fromEntries([...new Set(REGION_SEG.flatMap((s) => [s[1], s[2]]))].map((k) => [k, V()]));
+  constructor(escena, equipo, T, { propio = false, rostro = null, persona = null } = {}) {
+    this.propio = propio; const hum = persona && listo(persona), conCara = !hum && rostro && equipo === 'alfa'; this.md = medidas(); this.huesos = BIND.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); if (hum) this.encarnar(escena, persona, equipo); else this.maniqui(escena, equipo, T, conCara);
+    this.P = this.md.P.map((p) => p.clone()); this.R = BIND.map(Q); this.J = Object.fromEntries([...new Set(REGION_SEG.flatMap((s) => [s[1], s[2]]))].map((k) => [k, V()]));
     this.fase = Math.random(); this.vel = V(); this.agach = 0; this.yaw = 0; this.yawP = 0; this.t = Math.random() * 9; this.ojo = V(); this.dolorT = 0; this.golpe = V(); this.flex = [cerrar(0.6), cerrar(0.6)]; this.pulso = 1; this.desvio = [0, 0]; this.volver = 0; this.lado = 0; this.pisada = [false, false]; this.mezcla = 0; this.alturaPie = [null, null];
-    this.rostro = conCara ? new Rostro(escena, rostro) : null; this.manoMeta = [{ p: V(), q: Q() }, { p: V(), q: Q() }];
+    this.rostro = conCara ? new Rostro(escena, rostro) : hum && !propio ? this.humano : null; this.manoMeta = [{ p: V(), q: Q() }, { p: V(), q: Q() }]; this.porte = { postura: 0, balanceo: 1, cadencia: 1 }; if (hum) Object.assign(this.porte, this.humano.d.c.estilo);
+  }
+  encarnar(escena, persona, equipo) { const q = new THREE.Skeleton(this.huesos, []); this.esq = q; const h = (this.humano = new Humano(escena, persona, q, { propio: this.propio, equipo })); q.boneInverses = h.d.P.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)); this.md = medidas(h.d.P, h.d.suela); this.mallas = h.mallas; }
+  maniqui(escena, equipo, T, conCara) {
+    const propio = this.propio; this.niveles = [modelo('cuerpo', equipo), modelo(conCara ? 'abierta' : 'cabeza', equipo)];
+    this.mat = mat({ vertexColors: true, map: T.tela.map, normalMap: T.tela.normalMap, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 }, { cabVert: 'varying float vR;', vertice: 'vR=color.a; vColor=vec4(color.rgb*color.rgb,1.); vMapUv*=.0005; vNormalMapUv*=.0005;', cabFrag: 'varying float vR;', rug: 'roughnessFactor*=vR;' });
+    this.esq = new THREE.Skeleton(this.huesos, BIND.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
+    this.mallas = this.niveles.map((q, i) => { const m = new THREE.SkinnedMesh(q[propio ? 0 : 1], i && propio ? Object.assign(this.mat.clone(), { colorWrite: false, depthWrite: false }) : this.mat); if (i && propio) { m.material.onBeforeCompile = this.mat.onBeforeCompile; m.material.customProgramCacheKey = this.mat.customProgramCacheKey; } m.bind(this.esq, new THREE.Matrix4().makeScale(ESCALA, ESCALA, ESCALA)); m.castShadow = true; m.receiveShadow = !(i && propio); m.frustumCulled = false; escena.add(m); return m; });
   }
   // Nivel de detalle según la distancia a la cámara; el campo de visión estrecho lo acerca
-  detalle(cam) { if (this.propio) return; const d = cam.position.distanceTo(this.P[0]) * Math.tan((cam.fov * Math.PI) / 360) / 0.7; this.mallas.forEach((m, i) => { const N = NIVEL[i]; let k = 0; while (k < N.length && d > N[k] * (m.geometry === this.niveles[i][k] ? 1.1 : 1)) k++; m.geometry = this.niveles[i][k]; }); }
-  visible(v) { this.mallas.forEach((m) => (m.visible = v)); this.rostro?.visible(v); }
+  detalle(cam) { if (this.humano) return this.humano.detalle(cam); if (this.propio) return; const d = cam.position.distanceTo(this.P[0]) * Math.tan((cam.fov * Math.PI) / 360) / 0.7; this.mallas.forEach((m, i) => { const N = NIVEL[i]; let k = 0; while (k < N.length && d > N[k] * (m.geometry === this.niveles[i][k] ? 1.1 : 1)) k++; m.geometry = this.niveles[i][k]; }); }
+  visible(v) { if (this.humano) return this.humano.visible(v); this.mallas.forEach((m) => (m.visible = v)); this.rostro?.visible(v); }
   impacto(d, f) { this.golpe.addScaledVector(d, f); this.dolorT = 1; }
 
   // e: { pos, yaw, pitch, vel, agachado, cap, suelo(x,z), agarre: función que devuelve metas de manos tras conocer el ojo }
   posar(e, dt) {
     if (this.trapo) return this.posarTrapo(dt);
-    const c = e.cap, P = this.P, R = this.R; this.t += dt; this.agach = acercar(this.agach, e.agachado ? 1 : 0, 9, dt); this.vel.lerp(e.vel, 1 - Math.exp(-10 * dt)); const v = Math.hypot(this.vel.x, this.vel.z), m = parametrosMarcha(c, v, this.agach); this.fase = (this.fase + dt / m.ciclo) % 1; const anda = suave(0.08, 0.5, v); this.golpe.multiplyScalar(Math.exp(-6 * dt)); this.dolorT = Math.max(0, this.dolorT - dt * 1.2);
+    const c = e.cap, P = this.P, R = this.R, D = this.md, G = this.porte; this.t += dt; this.agach = acercar(this.agach, e.agachado ? 1 : 0, 9, dt); this.vel.lerp(e.vel, 1 - Math.exp(-10 * dt)); const v = Math.hypot(this.vel.x, this.vel.z), m = parametrosMarcha(c, v, this.agach); const gc = G.cadencia * (e.lastre?.cadencia || 1); m.ciclo /= gc; m.zancada /= gc; this.lastre = acercar(this.lastre || 0, (e.lastre?.encorva || 0) + 0.05 * (e.fatiga || 0), 3, dt); this.fase = (this.fase + dt / m.ciclo) % 1; const anda = suave(0.08, 0.5, v); this.golpe.multiplyScalar(Math.exp(-6 * dt)); this.dolorT = Math.max(0, this.dolorT - dt * 1.2);
     // La pelvis sigue a la mirada con retraso cuando el personaje está quieto
     const dy = angulo(e.yaw - this.yaw); this.yaw += v > 0.3 ? dy * (1 - Math.exp(-9 * dt)) : Math.abs(dy) > 0.75 ? dy * (1 - Math.exp(-5 * dt)) : 0; this.yaw = angulo(this.yaw);
     const s = Math.sin(this.yaw), k = Math.cos(this.yaw), ad = V(-s, 0, -k), der = V(k, 0, -s), dir = v > 0.05 ? V(this.vel.x / v, 0, this.vel.z / v) : ad.clone(), F = this.fase * Math.PI * 2, res = Math.sin(this.t * (1.3 + 3.2 * c.respiracion)) * (0.004 + 0.012 * c.respiracion), tm = (f, a) => (Math.sin(this.t * f) + Math.sin(this.t * f * 1.71 + 2)) * a * c.temblor;
-    const cargaI = Math.cos(F - 0.6) * anda, y0 = mez(e.pos.y, this.y0 ?? e.pos.y, Math.exp(-(e.aire ? 60 : 14) * dt)); this.y0 = y0; this.aterriza = Math.max(0, (this.aterriza || 0) - dt * 3.2); const encoge = 0.13 * Math.sin(Math.min(1, this.aterriza) * Math.PI) + 0.36 * this.agach + 0.05 * c.encorvado + 0.02;
-    const cad = P[0].set(e.pos.x, y0 + 0.965 + (0.009 + pelvis(this.fase) * Math.min(1, m.zancada / 1.32)) * anda * (1 - m.correr) - encoge - m.rebote * anda * (0.5 + 0.5 * Math.cos(F * 2 - 0.6)) - Math.abs(m.caida) * anda * 0.5 * (1 - Math.sign(m.caida || 1) * cargaI), e.pos.z).addScaledVector(der, -cargaI * m.vaiven + 0.05 * (c.cojeraI - c.cojeraD)).addScaledVector(ad, 0.06 * this.agach * -1 - 0.02);
+    const cargaI = Math.cos(F - 0.6) * anda, y0 = mez(e.pos.y, this.y0 ?? e.pos.y, Math.exp(-(e.aire ? 60 : 14) * dt)); this.y0 = y0; this.aterriza = Math.max(0, (this.aterriza || 0) - dt * 3.2); const encoge = 0.13 * Math.sin(Math.min(1, this.aterriza) * Math.PI) + 0.36 * this.agach + 0.05 * c.encorvado + 0.02 + 0.012 * G.postura + 0.25 * (this.lastre || 0);
+    const sen = (this.sent = acercar(this.sent || 0, e.sentado ? 1 : 0, 3.2, dt)); const cad = P[0].set(e.pos.x, y0 + D.cadera + (0.009 + pelvis(this.fase) * Math.min(1, m.zancada / 1.32)) * anda * (1 - m.correr) - encoge * (1 - sen) - m.rebote * anda * (0.5 + 0.5 * Math.cos(F * 2 - 0.6)) - Math.abs(m.caida) * anda * 0.5 * (1 - Math.sign(m.caida || 1) * cargaI), e.pos.z).addScaledVector(der, -cargaI * m.vaiven + 0.05 * (c.cojeraI - c.cojeraD)).addScaledVector(ad, 0.06 * this.agach * -1 - 0.02);
+    if (sen > 0.001) { cad.y = mez(cad.y, y0 + (e.asiento || 0.46) + 0.115, sen); cad.addScaledVector(ad, -0.02 * sen); }
     // Los pies se fijan antes que la pierna: la pelvis baja lo justo para alcanzarlos y el talón se alza girando sobre la punta
-    const pasos = [0, 1].map((i) => { const sg = i ? 1 : -1, p = pie(this.fase + (i ? m.desfase : 0), i ? m.apoyoD : m.apoyoI, i ? m.alzaD : m.alzaI, v, m.ciclo, m.correr), reposo = (i ? 0.05 : -0.09) - (i ? 0.16 : -0.04) * this.agach, tip = p.giro * anda + 0.35 * this.agach * i * (1 - anda), [px, py] = anda > 0.99 ? [p.dx, p.y] : pivote(tip), yp = this.yaw - sg * 0.12;
-      const q = V(e.pos.x, 0, e.pos.z).addScaledVector(der, sg * mez(0.13, 0.085, anda)).addScaledVector(dir, p.adelante * anda).addScaledVector(t1.set(-Math.sin(yp), 0, -Math.cos(yp)), px).addScaledVector(ad, -reposo * (1 - anda) - 0.02 * anda); let su = e.suelo(q.x, q.z); if (Math.abs(su - e.pos.y) > 0.45 || e.aire) su = e.pos.y + (e.aire ? 0.05 + 0.07 * i : 0);
-      this.alturaPie[i] = this.alturaPie[i] == null ? su : acercar(this.alturaPie[i], su, 18, dt); q.y = this.alturaPie[i] + 0.09 + py + (anda > 0.99 ? 0 : p.alto * anda); const hx = Math.hypot(q.x - cad.x - der.x * 0.1 * sg, q.z - cad.z - der.z * 0.1 * sg); cad.y = Math.max(cad.y - 0.14, Math.min(cad.y, q.y + 0.05 + Math.sqrt(Math.max(0.2, 0.704 - hx * hx)))); return { q, p, tip }; });
+    const pasos = [0, 1].map((i) => { const sg = i ? 1 : -1, p = pie(this.fase + (i ? m.desfase : 0), i ? m.apoyoD : m.apoyoI, i ? m.alzaD : m.alzaI, v, m.ciclo, m.correr), reposo = (i ? 0.05 : -0.09) - (i ? 0.16 : -0.04) * this.agach - (i ? 0.47 : 0.40) * sen, tip = p.giro * anda + 0.35 * this.agach * i * (1 - anda), [px, py] = anda > 0.99 ? [p.dx, p.y] : pivote(tip), yp = this.yaw - sg * 0.12;
+      const q = V(e.pos.x, 0, e.pos.z).addScaledVector(der, sg * mez(0.13, 0.085, anda) * (0.45 + 5.5 * Math.abs(D.mus[i].x))).addScaledVector(dir, p.adelante * anda).addScaledVector(t1.set(-Math.sin(yp), 0, -Math.cos(yp)), px).addScaledVector(ad, -reposo * (1 - anda) - 0.02 * anda); let su = e.suelo(q.x, q.z); if (Math.abs(su - e.pos.y) > 0.45 || e.aire) su = e.pos.y + (e.aire ? 0.05 + 0.07 * i : 0);
+      this.alturaPie[i] = this.alturaPie[i] == null ? su : acercar(this.alturaPie[i], su, 18, dt); q.y = this.alturaPie[i] + D.tob + py + (anda > 0.99 ? 0 : p.alto * anda); const hx = Math.hypot(q.x - cad.x - der.x * D.mus[i].x, q.z - cad.z - der.z * D.mus[i].x); cad.y = Math.max(cad.y - 0.14, Math.min(cad.y, q.y - D.mus[i].y + Math.sqrt(Math.max(0.2, D.largo - hx * hx)))); return { q, p, tip }; });
     const tor = -0.42, frente = this.vel.dot(ad), lat = this.vel.dot(der), inc = m.inclinacion * (0.55 + 0.45 * lim(frente / 3, -0.6, 1)); const qc = R[0].setFromEuler(new THREE.Euler(-inc * 0.35 - this.golpe.z * 0.2, this.yaw + 0.09 * Math.sin(F) * anda, (m.caida * 1.6 + 0.045) * cargaI * 1 + 0.12 * (c.cojeraI - c.cojeraD), 'YXZ'));
-    const dq = lim(angulo(e.yaw - this.yaw), -1, 1), lean = e.pitch * (e.pitch < 0 && this.propio ? 0.02 : 0.32), qp = R[2].setFromEuler(new THREE.Euler(-inc + lean - this.golpe.length() * 0.12 * this.dolorT + tm(3.1, 0.004), this.yaw + dq * 0.85 + tor * e.armado - 0.07 * Math.sin(F) * anda, -lat * 0.02 - 0.09 * (c.cojeraI - c.cojeraD) - 0.12 * (c.brazoI - c.brazoD), 'YXZ')); R[1].copy(qc).slerp(qp, 0.5);
-    P[1].copy(B.abdomen).sub(B.cadera).applyQuaternion(qc).add(cad); P[2].copy(B.pecho).sub(B.abdomen).applyQuaternion(R[1]).add(P[1]); P[2].y += res; P[3].copy(B.cabeza).sub(B.pecho).applyQuaternion(qp).add(P[2]).addScaledVector(this.golpe, 0.03);
-    R[3].setFromEuler(new THREE.Euler(e.pitch * 0.85 - 0.1 * c.dolor * this.dolorT, e.yaw, 0.1 * c.cabeza + tm(2, 0.01), 'YXZ')); this.ojo.set(0, 0.125, -0.085).applyQuaternion(R[3]).add(P[3]); if (this.propio) this.ojo.set(0, 0.13, -0.1).applyEuler(new THREE.Euler(e.pitch * 0.25, e.yaw, 0, 'YXZ')).add(P[3]).addScaledVector(ad, 0.05 * suave(-0.4, -1.1, e.pitch) + 0.05 * this.agach);
+    const dq = lim(angulo(e.yaw - this.yaw), -1, 1), lean = e.pitch * (e.pitch < 0 && this.propio ? 0.02 : 0.32), qp = R[2].setFromEuler(new THREE.Euler(-inc - 0.16 * G.postura - (this.lastre || 0) + lean - this.golpe.length() * 0.12 * this.dolorT + tm(3.1, 0.004), this.yaw + dq * 0.85 + tor * e.armado - 0.07 * Math.sin(F) * anda, -lat * 0.02 - 0.09 * (c.cojeraI - c.cojeraD) - 0.12 * (c.brazoI - c.brazoD), 'YXZ')); R[1].copy(qc).slerp(qp, 0.5);
+    P[1].copy(D.abd).applyQuaternion(qc).add(cad); P[2].copy(D.pec).applyQuaternion(R[1]).add(P[1]); P[2].y += res; P[3].copy(D.cab).applyQuaternion(qp).add(P[2]).addScaledVector(this.golpe, 0.03);
+    R[3].setFromEuler(new THREE.Euler(e.pitch * 0.85 + (this.humano && !this.propio ? this.humano.cara.cabY : 0) - 0.1 * c.dolor * this.dolorT, e.yaw - (this.humano && !this.propio && !e.sinCara ? this.humano.cara.cabX : 0), 0.1 * c.cabeza + tm(2, 0.01), 'YXZ')); this.ojo.set(0, 0.125, -0.085).applyQuaternion(R[3]).add(P[3]); if (this.propio) this.ojo.set(0, 0.13, -0.1).applyEuler(new THREE.Euler(e.pitch * 0.25, e.yaw, 0, 'YXZ')).add(P[3]).addScaledVector(ad, 0.05 * suave(-0.4, -1.1, e.pitch) + 0.05 * this.agach);
     // Piernas
     for (let i = 0; i < 2; i++) {
-      const sg = i ? 1 : -1, h = 10 + i * 3, { q, p, tip } = pasos[i], a = P[h].set(0.1 * sg, -0.05, 0).applyQuaternion(qc).add(cad);
-      const polo = ad.clone().addScaledVector(der, sg * (0.12 + 0.25 * this.agach)); ik(a, q, P1, P2, polo, P[h + 1]); P[h + 2].copy(q);
+      const sg = i ? 1 : -1, h = 10 + i * 3, { q, p, tip } = pasos[i], a = P[h].copy(D.mus[i]).applyQuaternion(qc).add(cad);
+      const polo = ad.clone().addScaledVector(der, sg * (0.12 + 0.25 * this.agach)); ik(a, q, D.P1, D.P2, polo, P[h + 1]); P[h + 2].copy(q);
       orientar(ABAJO, FRENTE, V().subVectors(P[h + 1], a).normalize(), polo, R[h]); orientar(ABAJO, FRENTE, V().subVectors(q, P[h + 1]).normalize(), polo, R[h + 1]); R[h + 2].setFromEuler(new THREE.Euler(-tip, this.yaw - sg * 0.12, 0, 'YXZ'));
       const ap = p.apoyado || anda < 0.3; if (ap && !this.pisada[i] && anda > 0.4) this.alPisar?.(q, i, v); this.pisada[i] = ap;
     }
     // Brazos: las manos van a su agarre; si el brazo está lesionado cae y se protege
-    const ho = [4, 7].map((h, i) => P[h].set((i ? 0.18 : -0.18), 0.12 - 0.03 * (i ? c.brazoD : c.brazoI), 0).applyQuaternion(qp).add(P[2])); const ag = e.agarre?.(this) || null;
+    const ho = [4, 7].map((h, i) => P[h].set(D.hom[i].x, D.hom[i].y - 0.03 * (i ? c.brazoD : c.brazoI) + res * 1.4, D.hom[i].z).applyQuaternion(qp).add(P[2])); const ag = e.agarre?.(this) || null;
     for (let i = 0; i < 2; i++) {
       const h = 4 + i * 3, sg = i ? 1 : -1, M = this.manoMeta[i], a = ag?.[i];
-      if (a) { M.p.copy(a.p); M.q.copy(a.q); } else { const bal = Math.sin(F + (i ? 0 : Math.PI)) * anda * (0.16 + 0.2 * m.correr), les = i ? c.brazoD : c.brazoI; M.p.set(0.27 * sg, -0.42, -0.06 - bal).lerp(V(0.05 * sg, -0.16, -0.24), les).applyQuaternion(qp).add(P[2]); const f = V(0.05 * -sg, -1, -0.25 - bal).applyQuaternion(qp).normalize(), pal = V(-sg, 0, 0.1).applyQuaternion(qp); orientar(X[i], ABAJO, f, pal, M.q); }
-      if (!a) { M.p.x += tm(7 + i, 0.0016); M.p.y += tm(8.3 - i, 0.0016); } const polo = V(sg * 0.55, -1, 0.35).applyQuaternion(R[2]); ik(ho[i], M.p, L1, L2, polo, P[h + 1]); P[h + 2].copy(M.p); R[h + 2].copy(M.q); this.desvio[i] = a ? M.p.distanceTo(a.p) : 0; this.pulso = 1 - Math.exp(-22 * dt); this.brazo(i, polo); this.dedos(i, a?.flex || SUELTA);
+      if (a) { M.p.copy(a.p); M.q.copy(a.q); } else { const bal = Math.sin(F + (i ? 0 : Math.PI)) * anda * (0.16 + 0.2 * m.correr) * G.balanceo, les = i ? c.brazoD : c.brazoI; M.p.set((Math.abs(D.hom[i].x) + 0.035) * sg, D.hom[i].y - 0.505 * D.brazo + 0.35 * bal * bal, -0.05 - bal).lerp(V(0.05 * sg, -0.16, -0.24), les).applyQuaternion(qp).add(P[2]); const f = V(0.05 * -sg, -1, -0.25 - bal).applyQuaternion(qp).normalize(), pal = V(-sg, 0, 0.1).applyQuaternion(qp); orientar(X[i], ABAJO, f, pal, M.q); }
+      if (!a) { M.p.x += tm(7 + i, 0.0016); M.p.y += tm(8.3 - i, 0.0016); } const polo = V(sg * 0.55, -1, 0.35).applyQuaternion(R[2]); ik(ho[i], M.p, D.L1, D.L2, polo, P[h + 1]); P[h + 2].copy(M.p); R[h + 2].copy(M.q); this.desvio[i] = a ? M.p.distanceTo(a.p) : 0; this.pulso = 1 - Math.exp(-22 * dt); this.brazo(i, polo); this.dedos(i, a?.flex || SUELTA);
     }
     this.articulaciones();
     if (this.volver > 0) { this.volver = Math.max(0, this.volver - dt / 1.4); const w = suave(0, 1, this.volver); for (let i = 0; i < 46; i++) { P[i].lerp(this.vP[i], w); R[i].slerp(this.vR[i], w); } }
@@ -171,7 +181,7 @@ export class Cuerpo {
   escribir() { for (let i = 0; i < 46; i++) { const b = this.huesos[i]; b.matrixWorld.compose(this.P[i], this.R[i], UNO); } }
 
   // ---------- ragdoll
-  caer(empuje, mundo) { if (this.trapo) return; const x = {}, a = {}; for (const k of RP) { x[k] = this.J[k].clone(); a[k] = this.J[k].clone().addScaledVector(this.vel, -1 / 60).addScaledVector(empuje, (k === 'cab' || k === 'cue' ? -1.3 : -0.7) / 60); } this.trapo = { x, a, l: RL.map(([p, q]) => { const d = { co: L1, mu: L2, ro: P1, to: P2 }[q.slice(0, 2)]; return [p, q, d || this.J[p].distanceTo(this.J[q])]; }), t: 0, mundo, quieto: 0, res: 0 }; }
+  caer(empuje, mundo) { if (this.trapo) return; const x = {}, a = {}; for (const k of RP) { x[k] = this.J[k].clone(); a[k] = this.J[k].clone().addScaledVector(this.vel, -1 / 60).addScaledVector(empuje, (k === 'cab' || k === 'cue' ? -1.3 : -0.7) / 60); } this.trapo = { x, a, l: RL.map(([p, q]) => { const d = { co: this.md.L1, mu: this.md.L2, ro: this.md.P1, to: this.md.P2 }[q.slice(0, 2)]; return [p, q, d || this.J[p].distanceTo(this.J[q])]; }), t: 0, mundo, quieto: 0, res: 0 }; }
   levantarse() { if (!this.trapo) return; this.vP = this.P.map((p) => p.clone()); this.vR = this.R.map((r) => r.clone()); this.trapo = null; this.volver = 1; this.y0 = null; this.y0 = undefined; this.alturaPie = [null, null]; }
   posarTrapo(dt) {
     const T = this.trapo, { x, a, mundo } = T; T.t += dt; T.res += dt;
@@ -181,7 +191,7 @@ export class Cuerpo {
       if (tono > 0) for (const s of 'ID') { x['ro' + s].y += 0.0022 * tono; x['mu' + s].lerp(x.cue, 0.018 * tono); } // reflejo: encoge rodillas y protege el pecho
       if (T.arrastre) { for (const k of ['cue', 'hoI', 'hoD']) x[k].lerp(t1.copy(T.arrastre).add(t2.copy(x[k]).sub(x.cue)), 0.35); T.quieto = 0; }
       for (let it = 0; it < 8; it++) {
-        if (it < 6) limites(x);
+        if (it < 6) limites(x, this.md.P1, this.md.P2);
         for (const [p, q, l] of T.l) { const A = x[p], C = x[q], d = t1.subVectors(C, A), n = d.length() || 1e-4, e = (n - l) / n / 2; A.addScaledVector(d, e); C.addScaledVector(d, -e); }
         for (const [p, q, l] of [['caI', 'toI', 0.42], ['caD', 'toD', 0.42], ['hoI', 'muI', 0.2], ['hoD', 'muD', 0.2], ['roI', 'roD', 0.14], ['cab', 'caI', 0.5], ['cab', 'caD', 0.5]]) { const A = x[p], C = x[q], d = t1.subVectors(C, A), n = d.length() || 1e-4; if (n < l) { const e = (n - l) / n / 2; A.addScaledVector(d, e); C.addScaledVector(d, -e); } }
         RP.forEach((k, i) => { const p = x[k], s = mundo.suelo(p.x, p.z) + RR[i]; if (p.y < s) { p.y = s; a[k].x = mez(a[k].x, p.x, 0.35); a[k].z = mez(a[k].z, p.z, 0.35); a[k].y = p.y; } });
@@ -190,11 +200,12 @@ export class Cuerpo {
       T.quieto = mov < 0.02 ? T.quieto + 1 / 60 : 0;
     }
     const P = this.P, R = this.R, ce = P[0].addVectors(x.caI, x.caD).multiplyScalar(0.5), der = V().subVectors(x.caD, x.caI).normalize(), arr = V().subVectors(x.cue, ce).normalize(), f = V().crossVectors(der, arr).negate(); const eje = (r, u, q) => { const z = V().crossVectors(r, u).normalize(), y = V().crossVectors(z, r); return q.setFromRotationMatrix(m4.makeBasis(r, y, z)); };
-    ce.addScaledVector(arr, 0.05); eje(der, arr, R[0]); const dh = V().subVectors(x.hoD, x.hoI).normalize(); eje(dh, arr, R[2]); R[1].copy(R[0]).slerp(R[2], 0.5); P[1].copy(B.abdomen).sub(B.cadera).applyQuaternion(R[0]).add(ce); P[2].copy(x.cue).add(t1.set(0, -0.13, 0).applyQuaternion(R[2])); P[2].addScaledVector(f, this.vivo ? Math.sin(T.t * 2.2) * 0.006 : 0); P[3].copy(B.cabeza).sub(B.pecho).applyQuaternion(R[2]).add(P[2]); const ca = V().subVectors(x.cab, P[3]).normalize(); eje(dh.clone().addScaledVector(ca, -dh.dot(ca)).normalize(), ca, R[3]); this.ojo.set(0, 0.125, -0.085).applyQuaternion(R[3]).add(P[3]);
+    ce.addScaledVector(arr, 0.05); eje(der, arr, R[0]); const dh = V().subVectors(x.hoD, x.hoI).normalize(); eje(dh, arr, R[2]); R[1].copy(R[0]).slerp(R[2], 0.5); P[1].copy(this.md.abd).applyQuaternion(R[0]).add(ce); P[2].copy(x.cue).add(t1.set(0, -0.13, 0).applyQuaternion(R[2])); P[2].addScaledVector(f, this.vivo ? Math.sin(T.t * 2.2) * 0.006 : 0); P[3].copy(this.md.cab).applyQuaternion(R[2]).add(P[2]); const ca = V().subVectors(x.cab, P[3]).normalize(); eje(dh.clone().addScaledVector(ca, -dh.dot(ca)).normalize(), ca, R[3]); this.ojo.set(0, 0.125, -0.085).applyQuaternion(R[3]).add(P[3]);
     for (const [i, s] of [[0, 'I'], [1, 'D']]) { const h = 4 + i * 3, l = 10 + i * 3; P[h].copy(x['ho' + s]); P[h + 1].copy(x['co' + s]); P[h + 2].copy(x['mu' + s]); P[l].copy(x['ca' + s]); P[l + 1].copy(x['ro' + s]); P[l + 2].copy(x['to' + s]); const d = V().subVectors(P[h + 2], P[h + 1]).normalize(); orientar(X[i], ABAJO, d, t1.copy(f).negate().clone(), R[h + 2]); const polo = V().subVectors(P[h + 1], V().addVectors(P[h], P[h + 2]).multiplyScalar(0.5)); if (polo.lengthSq() < 1e-4) polo.copy(arr); this.brazo(i, polo); this.dedos(i, FLOJA); const pr = V().subVectors(P[l + 1], V().addVectors(P[l], P[l + 2]).multiplyScalar(0.5)); if (pr.lengthSq() < 9e-4) pr.copy(f); pr.normalize(); orientar(ABAJO, FRENTE, V().subVectors(P[l + 1], P[l]).normalize(), pr, R[l]); orientar(ABAJO, FRENTE, V().subVectors(P[l + 2], P[l + 1]).normalize(), pr, R[l + 1]); R[l + 2].copy(R[l + 1]).multiply(qb.setFromAxisAngle(X[1], -0.4)); }
     this.articulaciones(); this.escribir();
   }
 }
+Object.assign(Cuerpo.prototype, { md: medidas(), porte: { postura: 0, balanceo: 1, cadencia: 1 } });
 // Metas de las manos: eje de los dedos, palma y punto de agarre en el espacio de un objeto
 export function agarre(i, punto, dedos, palma, q, pos, curl, indice) { const f = V(...dedos).normalize(), p = V(...palma); p.addScaledVector(f, -p.dot(f)).normalize(); const h = orientar(X[i], ABAJO, f, p, Q()).premultiply(q); const w = V(...punto).applyQuaternion(q).add(pos).sub(V(i ? 0.078 : -0.078, -0.027, 0).applyQuaternion(h)); return { p: w, q: h, flex: cerrar(curl, indice) }; }
 // Lo mismo a partir de un contacto ya resuelto por la fábrica (nucleo/contactos.js)

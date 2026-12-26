@@ -1,0 +1,168 @@
+{
+ "id": "edna",
+ "nombre": "Edna Maliq",
+ "descripcion": "Mujer mayor de 68 años, piel oliva, pelo corto rizado canoso, abrigo de lana y bufanda",
+ "genero": 0,
+ "edad": 68,
+ "semilla": 34,
+ "estatura": 1.61,
+ "musculo": 0.35,
+ "peso": 0.62,
+ "mezcla": [
+  1,
+  0.35,
+  0.35
+ ],
+ "cara": {
+  "medidas": {
+   "narizLargo": 0.7,
+   "labioSup": -0.5,
+   "ancho": 0.6,
+   "mandibula": 0.3
+  },
+  "variacion": 0.8,
+  "grasa": 0.6
+ },
+ "piel": {
+  "mel": 0.55,
+  "hem": 0.62,
+  "manchas": 0.7,
+  "lunares": 5,
+  "ojeras": 0.9,
+  "grasa": 0.45,
+  "labio": 0.5,
+  "arrugas": 0.9
+ },
+ "pelo": {
+  "estilo": "rizado",
+  "tono": "castanoOscuro",
+  "canas": 0.72,
+  "largo": 0.8,
+  "volumen": 0.55,
+  "densidad": 1.0,
+  "raiz": 1.0,
+  "ceja": 1.0
+ },
+ "ojos": {
+  "iris": [
+   0.09,
+   0.045,
+   0.02
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "algodon",
+   "color": [
+    0.03,
+    0.03,
+    0.036
+   ],
+   "holgura": 0.018,
+   "sobra": 0.06,
+   "bajo": -0.02,
+   "cintura": 0.1
+  },
+  {
+   "pieza": "arriba",
+   "tela": "lana",
+   "color": [
+    0.06,
+    0.026,
+    0.034
+   ],
+   "holgura": 0.03,
+   "sobra": 0.05,
+   "largo": 0.055,
+   "faldon": 0.24,
+   "vuelo": 0.0055,
+   "solapa": 0,
+   "alto_cuello": 0.03,
+   "cuello": -0.035,
+   "escote": 0.3,
+   "manga": 0.98,
+   "boton": [
+    0.03,
+    0.02,
+    0.02
+   ],
+   "detalles": [
+    {
+     "t": "tapeta",
+     "y0": [
+      "cadera",
+      -0.32
+     ],
+     "y1": [
+      "cuello",
+      -0.06
+     ],
+     "ancho": 0.03,
+     "paso": 0.11
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.1,
+      [
+       "cadera",
+       0.02
+      ]
+     ],
+     "m": [
+      0.062,
+      0.07
+     ],
+     "tapa": 0.03,
+     "cara": 1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.1,
+      [
+       "cadera",
+       0.02
+      ]
+     ],
+     "m": [
+      0.062,
+      0.07
+     ],
+     "tapa": 0.03,
+     "cara": 1
+    }
+   ],
+   "alisado": 20
+  }
+ ],
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.03,
+    0.024,
+    0.022
+   ],
+   "cana": 0.07
+  },
+  {
+   "pieza": "bufanda",
+   "color": [
+    0.24,
+    0.15,
+    0.07
+   ]
+  }
+ ],
+ "estilo": {
+  "marcha": "corta",
+  "balanceo": 0.75,
+  "cadencia": 0.92,
+  "postura": 0.4,
+  "voz": {
+   "tono": 1.05
+  }
+ }
+}

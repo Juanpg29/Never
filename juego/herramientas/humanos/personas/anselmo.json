@@ -1,0 +1,187 @@
+{
+ "id": "anselmo",
+ "nombre": "Anselmo Rueda",
+ "descripcion": "Hombre mayor de 72 años, delgado, calvicie avanzada con canas, gafas y chaqueta de punto",
+ "genero": 1,
+ "edad": 72,
+ "semilla": 21,
+ "estatura": 1.71,
+ "musculo": 0.32,
+ "peso": 0.42,
+ "mezcla": [
+  1,
+  0.05,
+  0.1
+ ],
+ "cara": {
+  "medidas": {
+   "narizLargo": 1.2,
+   "narizSale": 0.7,
+   "labioSup": -1.0,
+   "alto": 0.4,
+   "ancho": -0.4
+  },
+  "variacion": 0.8
+ },
+ "piel": {
+  "mel": 0.26,
+  "hem": 0.74,
+  "pecas": 0.15,
+  "manchas": 1.0,
+  "lunares": 6,
+  "ojeras": 0.9,
+  "grasa": 0.4,
+  "labio": 0.2,
+  "arrugas": 1.0
+ },
+ "pelo": {
+  "estilo": "atras",
+  "tono": "castano",
+  "canas": 0.9,
+  "calva": 0.85,
+  "entradas": 1,
+  "densidad": 0.75,
+  "largo": 0.7,
+  "lados": 0.6,
+  "raiz": 0.3,
+  "barba": 0.3,
+  "ceja": 1.25
+ },
+ "ojos": {
+  "iris": [
+   0.16,
+   0.24,
+   0.3
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "lana",
+   "color": [
+    0.075,
+    0.066,
+    0.055
+   ],
+   "holgura": 0.02,
+   "sobra": 0.06,
+   "bajo": -0.03,
+   "cintura": 0.1,
+   "detalles": [
+    {
+     "t": "linea",
+     "y": [
+      "cadera",
+      0.08
+     ]
+    }
+   ]
+  },
+  {
+   "pieza": "arriba",
+   "tela": "punto",
+   "color": [
+    0.055,
+    0.085,
+    0.075
+   ],
+   "holgura": 0.02,
+   "sobra": 0.07,
+   "largo": 0.05,
+   "alto_cuello": 0.03,
+   "cuello": -0.02,
+   "escote": 0.35,
+   "manga": 0.98,
+   "boton": [
+    0.12,
+    0.07,
+    0.035
+   ],
+   "detalles": [
+    {
+     "t": "tapeta",
+     "y0": [
+      "cadera",
+      -0.03
+     ],
+     "y1": [
+      "cuello",
+      -0.07
+     ],
+     "ancho": 0.018
+    },
+    {
+     "t": "canale",
+     "y0": [
+      "cadera",
+      -0.09
+     ],
+     "y1": [
+      "cadera",
+      0.0
+     ]
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.085,
+      [
+       "abdomen",
+       -0.07
+      ]
+     ],
+     "m": [
+      0.055,
+      0.06
+     ],
+     "tapa": 0,
+     "cara": 1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.085,
+      [
+       "abdomen",
+       -0.07
+      ]
+     ],
+     "m": [
+      0.055,
+      0.06
+     ],
+     "tapa": 0,
+     "cara": 1
+    }
+   ]
+  }
+ ],
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.07,
+    0.036,
+    0.02
+   ],
+   "cana": 0.05
+  },
+  {
+   "pieza": "gafas",
+   "color": [
+    0.03,
+    0.018,
+    0.01
+   ]
+  }
+ ],
+ "estilo": {
+  "marcha": "cauta",
+  "balanceo": 0.7,
+  "cadencia": 0.88,
+  "postura": 0.55,
+  "voz": {
+   "tono": 0.88
+  }
+ }
+}

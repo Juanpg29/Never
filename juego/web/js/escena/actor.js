@@ -1,10 +1,13 @@
 // Un actor es cualquier persona del mundo. El jugador y los NPC comparten cuerpo, salud, movimiento y reglas.
+import { kilos, efecto } from '../nucleo/carga.js';
 import * as THREE from 'three';
 import { lim, mez, acercar, angulo } from './base.js';
 import { Salud } from '../nucleo/salud.js';
 import { rol } from '../nucleo/mision.js';
 import { hayRostro } from './rostro.js';
-import { SOL } from './ambiente.js';
+import { PERSONA, RIVALES } from './humano.js';
+import { animo } from '../nucleo/facs.js';
+import { ojos, vida } from './civil.js';
 import { Cuerpo, REGION_SEG } from './cuerpo.js';
 import { Arma } from './arma.js';
 import { ARMAS, manejo } from '../nucleo/arsenal.js';
@@ -15,7 +18,7 @@ const LIBRES = ['recargar', 'cambiar', 'inspeccionar', 'lanzar']; // se hacen an
 export class Actor {
   constructor(j, { equipo, rolId = 'apoyo', x, z, yaw = 0, nombre, propio = false, equipamiento = [{ id: 'pl7' }] }) {
     this.j = j; this.equipo = equipo; this.rolId = rolId; this.rol = rol(rolId); this.nombre = nombre; this.propio = propio; this.pos = V(x, j.mundo.suelo(x, z), z); this.vel = V(); this.yaw = yaw; this.pitch = 0; this.salud = new Salud(this.rol); this.cap = this.salud.capacidades();
-    this.cuerpo = new Cuerpo(j.escena, equipo, j.T, { propio, rostro: hayRostro() && equipo === 'alfa' && !propio ? nombre : null }); this.cuerpo.yaw = yaw; this.arma = new Arma(j.escena, equipo, equipamiento, propio, { suena: (q, p) => j.audio.suena(q, propio ? null : p), soltar: (...x) => j.efectos.soltar(...x), casquillos: (p, d, n, id) => { if (propio || p.distanceTo(j.cam.position) < 14) j.efectos.casquillo(p, d.multiplyScalar(id === 'r6' ? 0.5 : 1.9), n, id, this.vel); } }); this.carga = equipamiento.map(({ id }) => ({ n: ARMAS[id].capacidad, r: Math.round(ARMAS[id].reserva * this.rol.reserva), gastadas: 0 })); this.humos = propio ? 2 : 0; this.vy = 0; this.aire = 0; this.radioT = 0; this.tiros = {}; this.botiquines = this.rol.botiquines; this.agachado = false; this.apunta = false; this.corriendo = false; this.gatillo = 0; this.espera = 0; this.accion = null; this.dispersion = 0; this.marcado = 0; this.ultimoDano = -99; this.dt = 0.016;
+    this.cuerpo = new Cuerpo(j.escena, equipo, j.T, { propio, rostro: hayRostro() && equipo === 'alfa' && !propio ? nombre : null, persona: propio ? 'tu' : PERSONA[nombre] || (equipo === 'rival' ? RIVALES[(parseInt(nombre?.match(/\d+/)) || 0) % 2] : null) }); this.cuerpo.yaw = yaw; this.arma = new Arma(j.escena, equipo, equipamiento, propio, { suena: (q, p) => j.audio.suena(q, propio ? null : p), soltar: (...x) => j.efectos.soltar(...x), casquillos: (p, d, n, id) => { if (propio || p.distanceTo(j.cam.position) < 14) j.efectos.casquillo(p, d.multiplyScalar(id === 'r6' ? 0.5 : 1.9), n, id, this.vel); } }); this.carga = equipamiento.map(({ id }) => ({ n: ARMAS[id].capacidad, r: Math.round(ARMAS[id].reserva * this.rol.reserva), gastadas: 0 })); this.humos = propio ? 2 : 0; this.vy = 0; this.aire = 0; this.radioT = 0; this.tiros = {}; this.botiquines = this.rol.botiquines; this.agachado = false; this.apunta = false; this.corriendo = false; this.gatillo = 0; this.espera = 0; this.accion = null; this.dispersion = 0; this.marcado = 0; this.ultimoDano = -99; this.dt = 0.016;
     this.cuerpo.alPisar = (p, i, v) => { const s = j.mundo.superficie(p.x, p.z), f = lim(v / 4, 0.15, 1.2) * (this.agachado ? 0.4 : 1) * this.rol.sigilo, coj = i ? this.cap.cojeraD : this.cap.cojeraI; j.audio.suena('paso', p, [s, f * (1 - 0.45 * coj)]); if (v > 1.2) j.ruido(p, (this.corriendo ? 16 : 8) * f, equipo); if (s === 'agua') { j.ambiente.onda(p.x, p.z, 0.35 + 0.3 * f); j.efectos.nube(p, 5, { c: [0.85, 0.9, 0.9], a: 0.5, v: 1.2 * f, d: 0.5, s: 0.05, g: 7 }); } else if ((s === 'arena' || s === 'tierra') && v > 3) j.efectos.nube(p, 2, { c: [0.6, 0.52, 0.4], a: 0.22, v: 0.4, d: 0.8, s: 0.2, g: 0 }); };
   }
   // Munición de lo que lleva en las manos
@@ -34,7 +37,7 @@ export class Actor {
     if (c.equilibrio < 0.6 && this.vel.lengthSq() > 1) { const t = this.j.t; this.vel.x += Math.sin(t * 1.7 + this.pos.z) * (0.6 - c.equilibrio) * 0.12; this.vel.z += Math.cos(t * 1.3 + this.pos.x) * (0.6 - c.equilibrio) * 0.12; }
     const p = this.pos, x = p.x, z = p.z; p.x += this.vel.x * dt; p.z += this.vel.z * dt; this.j.mundo.chocar(p, 0.28, this.agachado ? 1.2 : 1.75, Math.hypot(this.vel.x, this.vel.z) * 1.4); if (this.j.mundo.suelo(p.x, p.z) < -1.15) { p.x = x; p.z = z; }
     const su = this.j.mundo.suelo(p.x, p.z); if (this.vy || this.aire) { this.vy -= 9.8 * dt; p.y += this.vy * dt; this.aire += dt; if (p.y <= su && this.vy <= 0) { const f = lim(-this.vy / 3.2, 0.3, 1.6); p.y = su; this.vy = this.aire = 0; this.golpeSuelo = f; this.cuerpo.alPisar(p, 0, 3.5 * f); if (f > 0.5) this.cuerpo.aterriza = f; } } else p.y = acercar(p.y, su, 16, dt); if (dt > 0) { const r = Math.hypot(p.x - x, p.z - z) / dt, w = Math.hypot(this.vel.x, this.vel.z); if (r < w * 0.8) this.vel.multiplyScalar(Math.max(0.05, r / (w || 1))); }
-    this.salud.paso(dt, quiere ? 1 : this.traslada && w2(this.vel) > 0.1 ? 0.7 : 0);
+    const k = (this.lastre = efecto(kilos({ armas: this.arma.mod.map((m, i) => ({ id: m.id, tiros: this.carga[i].n + this.carga[i].r })), botiquines: this.botiquines, humos: this.humos, traslada: !!this.traslada }))); this.salud.paso(dt, quiere ? k.cansa : this.traslada && w2(this.vel) > 0.1 ? 0.7 : 0);
   }
   disparar() {
     const A = this.ficha, c = this.cap, M = manejo(A, c), ac = this.accion; if (ac?.tipo === 'inspeccionar') this.accion = null; if (ac?.tipo === 'recargar' && A.por === 'cartucho' && this.cargador > 0) { this.accion = null; this.espera = Math.max(this.espera, 0.25); }
@@ -74,13 +77,13 @@ export class Actor {
     this.muroCerca = 0; if (this.activo && !this.agacheMuro) { const h = this.j.mundo.rayo(this.cuerpo.ojo, this.mirada(), 0.75, { sinVidrio: true }); if (h) this.muroCerca = lim((0.75 - h.t) / 0.45); }
   }
   posar(dt) {
-    this.cuerpo.posar({ pos: this.pos, yaw: this.yaw, pitch: this.pitch, vel: this.vel, agachado: this.agachado, cap: this.cap, armado: 1, aire: this.aire, suelo: (x, z) => this.j.mundo.suelo(x, z), agarre: (c) => this.arma.colocar(c, this, dt) }, dt);
-    this.cuerpo.detalle(this.j.cam); this.cuerpo.rostro?.paso(this.gesto(), dt);
+    this.cuerpo.posar({ pos: this.pos, yaw: this.yaw, pitch: this.pitch, vel: this.vel, agachado: this.agachado, lastre: this.lastre, fatiga: this.salud.fatiga, cap: this.cap, armado: 1, aire: this.aire, suelo: (x, z) => this.j.mundo.suelo(x, z), agarre: (c) => this.arma.colocar(c, this, dt) }, dt);
+    this.cuerpo.detalle(this.j.cam); if (this.cuerpo.humano) vida(this.j, this, this.cuerpo.humano, dt); this.cuerpo.rostro?.paso(this.gesto(), dt);
     this.arma.detalle(this.cuerpo.P[2].distanceTo(this.j.cam.position)); if (this.cuerpo.trapo) { this.arma.caer(dt, (x, z) => this.j.mundo.suelo(x, z)); this.arma.guardada(this.cuerpo); } else this.arma.cayo = null;
   }
   // Lo que expresa la cara según el estado real del personaje
-  gesto() { const c = this.cuerpo, m = this.cerebro?.memoria, J = this.j.jugador, cam = this.j.cam.position, s = this.salud; let foco = null; if (m && m.t < 2 && m.quien) foco = m.quien.pecho; else if (J && J !== this && d2(J.pos, this.pos) < 5) foco = J.cuerpo.ojo; return { p: c.P[3], q: c.R[3], cam, foco, dolor: Math.max(c.dolorT, 0.55 * this.cap.dolor, s.caido ? 0.5 : 0), esfuerzo: Math.max(s.fatiga || 0, this.corriendo ? 0.5 : 0), caido: s.caido && !s.fuera, fuera: s.fuera, alerta: !!(m && m.t < 5), alSol: (p) => this.j.mundo.visible(p, V().copy(p).addScaledVector(SOL, 60)) }; }
-  quitar() { this.cuerpo.rostro?.quitar(); this.cuerpo.mallas.forEach((m) => m.removeFromParent()); this.cuerpo.esq.dispose(); this.arma.quitar(); }
+  gesto() { const c = this.cuerpo, m = this.cerebro?.memoria, J = this.j.jugador, s = this.salud; let foco = null; if (m && m.t < 2 && m.quien) foco = m.quien.pecho; else if (J && J !== this && d2(J.pos, this.pos) < 5) foco = J.cuerpo.ojo; const dolor = Math.max(c.dolorT, 0.55 * this.cap.dolor, s.caido ? 0.5 : 0), alerta = !!(m && m.t < 5), [emocion, fuerza] = animo({ dolor, alerta, fatiga: s.fatiga || 0, bajoFuego: this.j.t - this.ultimoDano < 4, asistiendo: this.accion?.tipo === 'asistir', companeroCaido: !!this.cerebro?.caido, vitalidad: this.vitalidad, tormenta: this.j.ambiente.clima.lluvia, celebra: !!(this.j.resumen?.ganada && this.equipo === 'alfa') }); return { ...ojos(this.j, c), foco, dolor, esfuerzo: Math.max(s.fatiga || 0, this.corriendo ? 0.5 : 0), fatiga: (s.fatiga || 0) * 0.7, resp: c.t * (1.3 + 3.2 * this.cap.respiracion) / 6.283, emocion, fuerza, caido: s.caido && !s.fuera, fuera: s.fuera, alerta }; }
+  quitar() { (this.cuerpo.humano || this.cuerpo.rostro)?.quitar(); this.cuerpo.mallas.forEach((m) => m.removeFromParent()); this.cuerpo.esq.dispose(); this.arma.quitar(); }
 }
 const w2 = (v) => v.x * v.x + v.z * v.z;
 export function rayoCapsula(o, d, a, b, r) { const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, ox = o.x - a.x, oy = o.y - a.y, oz = o.z - a.z, bb = bx * bx + by * by + bz * bz, bd = bx * d.x + by * d.y + bz * d.z, bo = bx * ox + by * oy + bz * oz, od = d.x * ox + d.y * oy + d.z * oz, oo = ox * ox + oy * oy + oz * oz, A = bb - bd * bd, B = bb * od - bo * bd, C = bb * oo - bo * bo - r * r * bb, h = B * B - A * C; if (h >= 0 && A > 1e-9) { const t = (-B - Math.sqrt(h)) / A, y = bo + t * bd; if (y > 0 && y < bb) return t > 0 ? t : null; } const e = (cx, cy, cz) => { const x = o.x - cx, y = o.y - cy, z = o.z - cz, q = d.x * x + d.y * y + d.z * z, w = x * x + y * y + z * z - r * r, k = q * q - w; if (k < 0) return null; const t = -q - Math.sqrt(k); return t > 0 ? t : null; }; const p = e(a.x, a.y, a.z), q = e(b.x, b.y, b.z); return p == null ? q : q == null ? p : Math.min(p, q); }

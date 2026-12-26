@@ -1,0 +1,221 @@
+{
+ "id": "rival1",
+ "nombre": "Rival 1",
+ "descripcion": "Hombre de la unidad rival, 41 años, pelirrojo canoso con barba cerrada, equipo gris oscuro",
+ "genero": 1,
+ "edad": 41,
+ "semilla": 52,
+ "estatura": 1.83,
+ "musculo": 0.62,
+ "peso": 0.62,
+ "mezcla": [
+  1,
+  0,
+  0.1
+ ],
+ "cara": {
+  "medidas": {
+   "narizLargo": -0.4,
+   "narizAncho": 0.6,
+   "menton": 0.6,
+   "arco": 0.8,
+   "labioSup": -0.6
+  },
+  "variacion": 0.85,
+  "grasa": 0.3
+ },
+ "piel": {
+  "mel": 0.18,
+  "hem": 0.8,
+  "pecas": 0.5,
+  "lunares": 3,
+  "ojeras": 0.6,
+  "grasa": 0.7,
+  "labio": 0.2
+ },
+ "pelo": {
+  "estilo": "rapado",
+  "tono": "rojizo",
+  "canas": 0.15,
+  "raiz": 0.4,
+  "barba": 1.0,
+  "barba_largo": 0.6,
+  "ceja": 0.9
+ },
+ "ojos": {
+  "iris": [
+   0.12,
+   0.2,
+   0.27
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "ripstop",
+   "color": [
+    0.048,
+    0.052,
+    0.058
+   ],
+   "holgura": 0.02,
+   "sobra": 0.075,
+   "bajo": 0.12,
+   "puno": 1,
+   "cintura": 0.085,
+   "detalles": [
+    {
+     "t": "bolsillo",
+     "c": [
+      0.15,
+      [
+       "cadera",
+       -0.24
+      ]
+     ],
+     "m": [
+      0.055,
+      0.075
+     ],
+     "tapa": 0.04,
+     "cara": 1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.15,
+      [
+       "cadera",
+       -0.24
+      ]
+     ],
+     "m": [
+      0.055,
+      0.075
+     ],
+     "tapa": 0.04,
+     "cara": 1
+    },
+    {
+     "t": "linea",
+     "y": [
+      "rodilla",
+      0.09
+     ]
+    },
+    {
+     "t": "linea",
+     "y": [
+      "rodilla",
+      -0.08
+     ]
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.08,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.058,
+      0.065
+     ],
+     "tapa": 0.035,
+     "cara": -1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.08,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.058,
+      0.065
+     ],
+     "tapa": 0.035,
+     "cara": -1
+    }
+   ]
+  },
+  {
+   "pieza": "arriba",
+   "tela": "ripstop",
+   "color": [
+    0.058,
+    0.062,
+    0.07
+   ],
+   "holgura": 0.021,
+   "sobra": 0.06,
+   "largo": 0.03,
+   "solapa": 0,
+   "alto_cuello": 0.035,
+   "cuello": -0.04,
+   "escote": 0.42,
+   "manga": 0.97,
+   "detalles": [
+    {
+     "t": "cierre",
+     "y0": [
+      "pecho",
+      0.0
+     ],
+     "y1": [
+      "cuello",
+      0.0
+     ]
+    }
+   ],
+   "alisado": 20
+  }
+ ],
+ "guantes": {
+  "color": [
+   0.02,
+   0.02,
+   0.022
+  ]
+ },
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.022,
+    0.021,
+    0.02
+   ],
+   "cana": 0.16
+  },
+  {
+   "pieza": "chaleco",
+   "color": [
+    0.026,
+    0.028,
+    0.031
+   ],
+   "mochila": 1,
+   "ancho": 0.14
+  },
+  {
+   "pieza": "casco",
+   "color": [
+    0.026,
+    0.028,
+    0.031
+   ]
+  }
+ ],
+ "estilo": {
+  "marcha": "pesada",
+  "balanceo": 0.9,
+  "cadencia": 0.96,
+  "postura": 0.05
+ }
+}

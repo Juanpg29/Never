@@ -1,0 +1,164 @@
+{
+ "bruno": {
+  "id": "bruno",
+  "ropa": [
+   11800,
+   4956,
+   1740,
+   590
+  ],
+  "mano": [
+   6764,
+   2704,
+   810,
+   338
+  ],
+  "pelo": [
+   24216,
+   216
+  ],
+  "binKB": 836,
+  "crudoKB": 1590,
+  "segundos": {
+   "cuerpo": 1.4,
+   "prendas": 71.7,
+   "equipo": 86.8,
+   "atlas": 95.9,
+   "oclusion": 96.9,
+   "horneado ropa": 104.8,
+   "piel": 110.9,
+   "total": 118.3
+  },
+  "alta": 163348,
+  "mahalanobis": 0.92,
+  "piel_atravesada": {
+   "abajo": 5,
+   "arriba": 0
+  },
+  "correcciones": [],
+  "texturasKB": {
+   "media": 2063,
+   "alta": 7993
+  }
+ },
+ "taro": {
+  "id": "taro",
+  "ropa": [
+   22217,
+   9331,
+   3109,
+   1942
+  ],
+  "pelo": [
+   216,
+   216
+  ],
+  "binKB": 417,
+  "crudoKB": 774,
+  "texturasKB": {
+   "media": 2232,
+   "alta": 8459
+  },
+  "segundos": {
+   "cuerpo": 3.4,
+   "prendas": 77.3,
+   "equipo": 155,
+   "atlas": 205.8,
+   "oclusion": 207.7,
+   "horneado ropa": 233.1,
+   "piel": 241.4,
+   "total": 254.4
+  },
+  "alta": 368374,
+  "mahalanobis": 0.8,
+  "piel_atravesada": {
+   "abajo": 4,
+   "arriba": 1
+  },
+  "correcciones": []
+ },
+ "noa": {
+  "id": "noa",
+  "ropa": [
+   11800,
+   5433,
+   1652,
+   636
+  ],
+  "mano": [
+   6760,
+   2704,
+   811,
+   338
+  ],
+  "pelo": [
+   18526,
+   216
+  ],
+  "binKB": 660,
+  "crudoKB": 1251,
+  "texturasKB": {
+   "media": 1946,
+   "alta": 7653
+  },
+  "segundos": {
+   "cuerpo": 1.2,
+   "prendas": 88.6,
+   "equipo": 94.2,
+   "atlas": 103.4,
+   "oclusion": 104.8,
+   "horneado ropa": 113.3,
+   "piel": 120,
+   "total": 130.8
+  },
+  "alta": 135396,
+  "mahalanobis": 0.77,
+  "piel_atravesada": {
+   "abajo": 12,
+   "arriba": 1
+  },
+  "correcciones": []
+ },
+ "edna": {
+  "id": "edna",
+  "ropa": [
+   13499,
+   6929,
+   2329,
+   1180
+  ],
+  "mano": [
+   6760,
+   2704,
+   810,
+   338
+  ],
+  "pelo": [
+   18526,
+   216
+  ],
+  "binKB": 718,
+  "crudoKB": 1343,
+  "texturasKB": {
+   "media": 2016,
+   "alta": 7864
+  },
+  "segundos": {
+   "cuerpo": 3.1,
+   "prendas": 85.3,
+   "equipo": 91.4,
+   "atlas": 112.6,
+   "oclusion": 113.3,
+   "horneado ropa": 120.3,
+   "piel": 173.8,
+   "total": 184.3
+  },
+  "alta": 172894,
+  "mahalanobis": 0.69,
+  "piel_atravesada": {
+   "abajo": 0,
+   "arriba": 0
+  },
+  "correcciones": []
+ }
+}

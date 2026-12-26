@@ -1,0 +1,169 @@
+{
+ "id": "noa",
+ "nombre": "Noa Ferrán",
+ "descripcion": "Mujer civil de 29 años, fotógrafa, piel clara con pecas, melena castaña y chaqueta de cuero",
+ "genero": 0,
+ "edad": 29,
+ "semilla": 5,
+ "estatura": 1.68,
+ "musculo": 0.5,
+ "peso": 0.42,
+ "mezcla": [
+  1,
+  0.05,
+  0.15
+ ],
+ "cara": {
+  "medidas": {
+   "ojosAlto": 0.7,
+   "narizAncho": -0.6,
+   "labioInf": 0.6,
+   "menton": -0.3,
+   "ancho": 0.3
+  },
+  "variacion": 0.8
+ },
+ "piel": {
+  "mel": 0.2,
+  "hem": 0.72,
+  "pecas": 1.0,
+  "lunares": 4,
+  "ojeras": 0.4,
+  "grasa": 0.5,
+  "labio": 0.75
+ },
+ "pelo": {
+  "estilo": "melena",
+  "tono": "rojizo",
+  "raya": 2.2,
+  "largo": 0.95,
+  "raiz": 1.0,
+  "ceja": 0.75
+ },
+ "ojos": {
+  "iris": [
+   0.1,
+   0.17,
+   0.12
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "algodon",
+   "color": [
+    0.022,
+    0.022,
+    0.026
+   ],
+   "holgura": 0.013,
+   "sobra": 0.05,
+   "bajo": 0.0,
+   "cintura": 0.09,
+   "detalles": [
+    {
+     "t": "linea",
+     "y": [
+      "cadera",
+      0.066
+     ]
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.075,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.055,
+      0.06
+     ],
+     "tapa": 0,
+     "cara": -1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.075,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.055,
+      0.06
+     ],
+     "tapa": 0,
+     "cara": -1
+    }
+   ]
+  },
+  {
+   "pieza": "arriba",
+   "tela": "cuero",
+   "color": [
+    0.06,
+    0.034,
+    0.02
+   ],
+   "holgura": 0.022,
+   "sobra": 0.045,
+   "largo": -0.03,
+   "solapa": 0,
+   "alto_cuello": 0.034,
+   "cuello": -0.035,
+   "escote": 0.35,
+   "manga": 0.98,
+   "boton": [
+    0.5,
+    0.5,
+    0.48
+   ],
+   "detalles": [
+    {
+     "t": "cierre",
+     "y0": [
+      "cadera",
+      0.0
+     ],
+     "y1": [
+      "cuello",
+      -0.05
+     ]
+    },
+    {
+     "t": "linea",
+     "y": [
+      "cadera",
+      0.05
+     ]
+    }
+   ],
+   "alisado": 20
+  }
+ ],
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.028,
+    0.024,
+    0.022
+   ],
+   "cana": 0.045
+  }
+ ],
+ "estilo": {
+  "marcha": "ligera",
+  "balanceo": 0.95,
+  "cadencia": 1.05,
+  "postura": -0.05,
+  "voz": {
+   "tono": 1.22
+  }
+ }
+}

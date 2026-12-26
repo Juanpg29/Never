@@ -18,7 +18,7 @@ La licencia se leyó en el archivo del propio repositorio. Esto no sustituye una
 | Rodilla doblada al revés durante una caída | MuJoCo | 4,3 % de los cuadros | **0,1 %** |
 | Cadera fuera de rango en una caída | MuJoCo | 14,3 % | **0 %** |
 | Tiempo de caída (referencia: 0,89 s) | MuJoCo | 0,60 s | **0,92 s** |
-| Rostros | MakeHuman | Máscara fija | **Mirada, parpadeo, dolor y habla** |
+| Rostros | ICT-FaceKit y MakeHuman | Máscara fija | **53 expresiones, mirada, parpadeo, emoción y habla** |
 | Triángulos por cuadro, media de 6 puntos del mapa | meshoptimizer | 637 mil | **465 mil** |
 | Memoria de texturas de los materiales | Reorganización propia | 21,5 MB | **17,7 MB** |
 | Tiempo de búsqueda de rutas, media | Comparación con Recast | 0,97 ms | **0,31 ms** |
@@ -119,7 +119,7 @@ La comparación con Recast mostró dónde perdía tiempo el A* propio. Se reescr
 | Simulación muscular | [MyoConverter](https://github.com/MyoHub/myoconverter) | Apache-2.0; 2023-09-28 | Pasa modelos de OpenSim a MuJoCo |
 | Captura de movimiento | [100STYLE](https://ianxmason.github.io/100style/) | CC BY 4.0 según sus autores | Primera opción para locomoción; pide crédito |
 | Captura de movimiento | [LaFAN1](https://github.com/ubisoft/ubisoft-laforge-animation-dataset) | CC BY-NC-ND | Rechazado: no permite uso comercial |
-| Captura de movimiento | [Bandai Namco](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset) | Sin archivo de licencia en la raíz | No usar hasta aclararlo |
+| Captura de movimiento | [Bandai Namco](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset) | CC BY-NC 4.0: no permite uso comercial | Descartado |
 | Animación procedimental e IK | [Traverser](https://github.com/unitycoder/Traverser) | MIT; 2021-09-16 | Trepar y saltar en Unity. Sin mantenimiento |
 | Animación procedimental e IK | [kinema](https://github.com/Nekuzaky/kinema) | Sin archivo de licencia en la raíz; 2026-07-22 | [Un listado](https://awesome.ecosyste.ms/projects/github.com%2Fnekuzaky%2Fkinema) dice MIT; confirmar antes de usar |
 | Movimiento ocular | Implementación propia | Propia | Mirada con saltos rápidos y parpadeo. No apareció una biblioteca que la mejore |
@@ -182,7 +182,7 @@ Licencia leída en el repositorio. Solo xatlas se ejecutó; las demás se revisa
 ## 6. Atribuciones obligatorias
 
 - **Marcha.** Derivada de OpenSim gait2392, sujeto 01. Autores: Scott Delp, Peter Loan, Melissa Hoy, Felix Zajac, Eric Topp, Joseph Rosen, Darryl Thelen, Frank Anderson y Ajay Seth. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Modificada: muestreada, normalizada y ajustada a otras velocidades. El crédito aparece también en Ajustes.
-- **Rostros.** Derivados de los recursos CC0 de MakeHuman. El crédito es voluntario.
+- **Personas.** Cuerpo derivado de la malla CC0 de MakeHuman; cabeza y expresiones de ICT-FaceKit (MIT, aviso en `web/recursos/humanos/LICENCIAS.txt`). Compresión con meshoptimizer (MIT) y Basis Universal (Apache 2.0, aviso en `web/recursos/basis`). Los rostros ligeros de reserva siguen usando recursos CC0 de MakeHuman.
 - **three.js**, **meshoptimizer**, **glTF-Transform** y **xatlas.** MIT.
 - **Basis Universal.** Apache-2.0; su licencia acompaña al lector en `web/recursos/basis`.
 

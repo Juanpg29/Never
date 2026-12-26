@@ -1,0 +1,196 @@
+{
+ "id": "bruno",
+ "nombre": "Bruno Salcedo",
+ "descripcion": "Hombre civil de 34 años, mecánico, moreno, barba corta y pelo ondulado con raya",
+ "genero": 1,
+ "edad": 34,
+ "semilla": 3,
+ "estatura": 1.8,
+ "musculo": 0.42,
+ "peso": 0.46,
+ "mezcla": [
+  1,
+  0.25,
+  0.3
+ ],
+ "cara": {
+  "medidas": {
+   "narizLargo": 0.9,
+   "narizSale": 0.8,
+   "mandibula": 0.6,
+   "ceja": -0.4,
+   "boca": 0.5
+  },
+  "variacion": 0.85
+ },
+ "piel": {
+  "mel": 0.62,
+  "hem": 0.62,
+  "lunares": 5,
+  "ojeras": 0.55,
+  "grasa": 0.7,
+  "labio": 0.35
+ },
+ "pelo": {
+  "estilo": "raya",
+  "tono": "castanoOscuro",
+  "raya": 3,
+  "largo": 1.0,
+  "lados": 0.4,
+  "raiz": 1.0,
+  "barba": 0.85,
+  "barba_largo": 0.45,
+  "ceja": 1.25
+ },
+ "ojos": {
+  "iris": [
+   0.12,
+   0.055,
+   0.022
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "mezclilla",
+   "color": [
+    0.045,
+    0.062,
+    0.1
+   ],
+   "holgura": 0.022,
+   "sobra": 0.07,
+   "bajo": -0.028,
+   "cintura": 0.085,
+   "detalles": [
+    {
+     "t": "bolsillo",
+     "c": [
+      0.085,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.062,
+      0.068
+     ],
+     "tapa": 0,
+     "cara": -1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.085,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.062,
+      0.068
+     ],
+     "tapa": 0,
+     "cara": -1
+    },
+    {
+     "t": "linea",
+     "y": [
+      "cadera",
+      0.062
+     ]
+    }
+   ]
+  },
+  {
+   "pieza": "arriba",
+   "tela": "algodon",
+   "color": [
+    0.2,
+    0.045,
+    0.03
+   ],
+   "holgura": 0.024,
+   "sobra": 0.06,
+   "largo": 0.055,
+   "solapa": 0.05,
+   "alto_cuello": 0.03,
+   "cuello": -0.045,
+   "escote": 0.5,
+   "manga": 0.97,
+   "boton": [
+    0.35,
+    0.3,
+    0.22
+   ],
+   "detalles": [
+    {
+     "t": "tapeta",
+     "y0": [
+      "cadera",
+      -0.06
+     ],
+     "y1": [
+      "cuello",
+      -0.045
+     ]
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.082,
+      [
+       "pecho",
+       0.01
+      ]
+     ],
+     "m": [
+      0.05,
+      0.06
+     ],
+     "tapa": 0.035,
+     "cara": 1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.082,
+      [
+       "pecho",
+       0.01
+      ]
+     ],
+     "m": [
+      0.05,
+      0.06
+     ],
+     "tapa": 0.035,
+     "cara": 1
+    }
+   ],
+   "alisado": 26
+  }
+ ],
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.1,
+    0.05,
+    0.024
+   ],
+   "cana": 0.045
+  }
+ ],
+ "estilo": {
+  "marcha": "suelta",
+  "balanceo": 1.15,
+  "cadencia": 0.97,
+  "postura": 0.1,
+  "voz": {
+   "tono": 0.92
+  }
+ }
+}
