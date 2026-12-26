@@ -22,7 +22,9 @@ async function tex(id, k, cal) {
   t.colorSpace = k.endsWith('color') ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 6; t.needsUpdate = true; return t;
 }
 const MAPAS = ['ropa_color', 'ropa_normal', 'ropa_orm', 'piel_color', 'piel_normal', 'piel_mapa'];
-export async function cargarHumanos() {
+let espera = null; // una sola carga aunque la pidan el menú, la partida y el laboratorio a la vez
+export const cargarHumanos = () => (espera ||= cargarBase().then((ok) => { if (!ok) espera = null; return ok; }));
+async function cargarBase() {
   try { await MeshoptDecoder.ready; const [c, p] = await Promise.all([caja('comun.bin'), new THREE.TextureLoader().loadAsync(RAIZ + 'pelo.webp')]); if (c.expr.join() !== EXPRESIONES.join()) throw Error('expresiones'); p.flipY = false; p.colorSpace = THREE.NoColorSpace; p.anisotropy = 4; PELO = p; COM = c; comun(); FINO = finos(); } catch (e) { console.warn('Sin humanos detallados:', e.message); COM = null; } return !!COM;
 }
 function comun() { // expresiones dispersas: solo se guardan los vértices que se mueven

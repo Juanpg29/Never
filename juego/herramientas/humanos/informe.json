@@ -160,5 +160,83 @@
    "arriba": 0
   },
   "correcciones": []
+ },
+ "iria": {
+  "id": "iria",
+  "ropa": [
+   22218,
+   9331,
+   3100,
+   2465
+  ],
+  "pelo": [
+   1050,
+   216
+  ],
+  "binKB": 445,
+  "crudoKB": 833,
+  "texturasKB": {
+   "media": 2200,
+   "alta": 8272
+  },
+  "segundos": {
+   "cuerpo": 1.5,
+   "prendas": 82.7,
+   "equipo": 166.6,
+   "atlas": 206.5,
+   "oclusion": 208.4,
+   "horneado ropa": 216.9,
+   "piel": 251.8,
+   "total": 258.9
+  },
+  "alta": 335252,
+  "mahalanobis": 0.83,
+  "piel_atravesada": {
+   "abajo": 0,
+   "arriba": 3
+  },
+  "correcciones": []
+ },
+ "anselmo": {
+  "id": "anselmo",
+  "ropa": [
+   12899,
+   6099,
+   1898,
+   749
+  ],
+  "mano": [
+   6756,
+   2702,
+   809,
+   337
+  ],
+  "pelo": [
+   11976,
+   216
+  ],
+  "binKB": 570,
+  "crudoKB": 1069,
+  "texturasKB": {
+   "media": 2065,
+   "alta": 8095
+  },
+  "segundos": {
+   "cuerpo": 1,
+   "prendas": 132.6,
+   "equipo": 136.9,
+   "atlas": 150.2,
+   "oclusion": 151.1,
+   "horneado ropa": 158.3,
+   "piel": 242,
+   "total": 259.9
+  },
+  "alta": 158594,
+  "mahalanobis": 0.82,
+  "piel_atravesada": {
+   "abajo": 4,
+   "arriba": 19
+  },
+  "correcciones": []
  }
 }
