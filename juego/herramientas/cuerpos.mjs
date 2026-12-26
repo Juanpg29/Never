@@ -1,0 +1,17 @@
+// Hornea los cuerpos: malla fina del modelo procedural -> niveles de detalle con meshoptimizer (MIT) y atributos compactos.
+// Uso: node herramientas/cuerpos.mjs  ->  web/recursos/cuerpos.bin
+import { writeFileSync } from 'node:fs'; import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer'; import { fuentes } from '../web/js/escena/cuerpo.js';
+await S.ready; await E.ready; const partes = [], cab = { modelos: {} }; let o = 0;
+const guarda = (T) => { const b = Buffer.from(T.buffer, T.byteOffset, T.byteLength), r = [o, T.length]; partes.push(b, Buffer.alloc(-b.length & 3)); o += b.length + (-b.length & 3); return r; };
+const PLAN = { cuerpo: [[24000, 0.0006], [9000, 0.002], [3600, 0.006], [1300, 0.018]], cabeza: [[5000, 0.0012], [1700, 0.005], [500, 0.02]], abierta: [[5000, 0.0012], [1700, 0.005], [500, 0.02]] };
+for (const [nombre, plan] of Object.entries(PLAN)) {
+  const g = fuentes('alfa')[nombre], r = nombre === 'abierta' ? null : fuentes('rival')[nombre], A = (k, q = g) => q.attributes[k].array, P = A('position'), n = P.length / 3, C = A('color'), W = new Float32Array(n * 8); for (let v = 0; v < n; v++) { W.set(A('normal').subarray(v * 3, v * 3 + 3), v * 8); W.set(C.subarray(v * 3, v * 3 + 3), v * 8 + 3); W[v * 8 + 6] = A('rug')[v]; W[v * 8 + 7] = 0; }
+  const I0 = Uint32Array.from(g.index.array), caja = S.getScale(P, 3), niveles = []; let ant = I0;
+  for (const [tri, err] of plan) { const [i, e] = S.simplifyWithAttributes(ant, P, 3, W, 8, [0.35, 0.35, 0.35, 1.2, 1.2, 1.2, 0.4, 0], null, tri * 3, err / caja * 1.0, []); niveles.push(i); ant = i; console.log(nombre, 'de', I0.length / 3, 'a', i.length / 3, 'error', (e * caja * 1000).toFixed(2), 'mm'); }
+  const [mapa, u] = E.reorderMesh(niveles[0], true, false); for (let k = 1; k < niveles.length; k++) { for (let i = 0; i < niveles[k].length; i++) niveles[k][i] = mapa[niveles[k][i]]; }
+  const pos = new Int16Array(u * 3), nor = new Int8Array(u * 4), cA = new Uint8Array(u * 4), cR = new Uint8Array(u * 4), uv = new Float32Array(u * 2), si = new Uint8Array(u * 4), sw = new Uint8Array(u * 4);
+  for (let v = 0; v < n; v++) { const d = mapa[v]; if (d === 0xffffffff) continue; for (let k = 0; k < 3; k++) { pos[d * 3 + k] = Math.round(P[v * 3 + k] * 16000); nor[d * 4 + k] = Math.round(A('normal')[v * 3 + k] * 127); cA[d * 4 + k] = Math.round(Math.sqrt(C[v * 3 + k]) * 255); if (r) cR[d * 4 + k] = Math.round(Math.sqrt(A('color', r)[v * 3 + k]) * 255); } cA[d * 4 + 3] = cR[d * 4 + 3] = Math.round(A('rug')[v] * 255); for (let k = 0; k < 2; k++) uv[d * 2 + k] = A('uv')[v * 2 + k]; let t = 0, m = 0; for (let k = 0; k < 4; k++) { si[d * 4 + k] = A('skinIndex')[v * 4 + k]; const q = Math.round(A('skinWeight')[v * 4 + k] * 255); sw[d * 4 + k] = q; t += q; if (q > sw[d * 4 + m]) m = k; } sw[d * 4 + m] += 255 - t; }
+  const uq = new Int16Array(u * 2); for (let i = 0; i < u * 2; i++) uq[i] = Math.round(uv[i] * 2000);
+  cab.modelos[nombre] = { n: u, pos: guarda(pos), nor: guarda(nor), alfa: guarda(cA), ...(r ? { rival: guarda(cR) } : {}), uv: guarda(uq), si: guarda(si), sw: guarda(sw), niveles: niveles.map((i) => guarda(Uint16Array.from(i))) }; if (u > 65535) throw Error('demasiados vértices');
+}
+let h = JSON.stringify(cab); h += ' '.repeat(-h.length & 3); const l = Buffer.alloc(4); l.writeUInt32LE(h.length); const f = new URL('../web/recursos/cuerpos.bin', import.meta.url), b = Buffer.concat([l, Buffer.from(h), ...partes]); writeFileSync(f, b); console.log('cuerpos.bin', b.length);
