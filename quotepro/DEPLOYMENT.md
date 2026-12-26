@@ -65,6 +65,10 @@ Abre `https://TU-DIRECCION/api/health`. Debe responder:
 5. Abre **Panel del CEO → Sitio** y completa nombre legal, correo público, dirección y jurisdicción: aparecen en los términos y la privacidad.
 6. Borra el secreto `ADMIN_SETUP_CODE` en Cloudflare.
 
+## Publicación en un solo archivo
+
+`npm run pack && npx wrangler deploy -c .packed/wrangler.json` incluye las imágenes y pantallas dentro del programa. Sirve cuando no se pueden subir los archivos por separado. Funciona igual, pero cada archivo cuenta dentro de las 100,000 peticiones diarias gratis. Al conectar GitHub como en el paso 1, se vuelve a la forma normal.
+
 ## 5. Actualizar
 
 Cada cambio que llegue a la rama de producción se publica solo. GitHub ejecuta antes las pruebas; mira el resultado en la pestaña **Actions**. Para impedir que se publique algo con pruebas fallidas, protege la rama en GitHub y exige que pasen antes de combinar.

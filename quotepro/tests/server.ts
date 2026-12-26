@@ -35,7 +35,7 @@ export async function start() {
       end({ id: sub?.[1] ?? 'ok' })
     })
   }).listen(MOCK, '127.0.0.1')
-  const p = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--inspector-port', '0', '--test-scheduled', '--persist-to', dir, '--log-level', 'error', '--env-file', '/dev/null', ...Object.entries({ ...VARS, ...keys }).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { env, detached: true, stdio: process.env.QP_LOG ? 'inherit' : 'ignore' })
+  const p = spawn('npx', ['wrangler', 'dev', ...(process.env.QP_CONFIG ? ['-c', process.env.QP_CONFIG] : []), '--port', String(PORT), '--inspector-port', '0', '--test-scheduled', '--persist-to', dir, '--log-level', 'error', '--env-file', '/dev/null', ...Object.entries({ ...VARS, ...keys }).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { env, detached: true, stdio: process.env.QP_LOG ? 'inherit' : 'ignore' })
   const stop = async () => { mock.close(); try { process.kill(-p.pid!, 'SIGTERM') } catch {} await new Promise((r) => setTimeout(r, 800)); rmSync(dir, { recursive: true, force: true }) }
   for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/api/health`)).ok) return { dir, stop } } catch {} await new Promise((r) => setTimeout(r, 500)) }
   await stop(); throw new Error('el servidor no arrancó')
