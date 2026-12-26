@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { B, id, key, mock, sql, totp, User, user } from './kit.ts'
+import { B, id, key, mock, PNG, sql, totp, User, user } from './kit.ts'
 test('registro, sesión, salida y entrada', async () => {
   const u = new User(), r = await u.register()
   expect(r.recovery).toMatch(/^([A-Z2-9]{4}-){5}[A-Z2-9]{4}$/); expect((await u.get('/auth/me')).b.plan.id).toBe('free')
@@ -51,6 +51,10 @@ test('panel del propietario: código + 2FA, y solo una vez', async () => {
   expect((await u.get('/admin/overview')).b.payments.total).toBeGreaterThanOrEqual(3999)
   expect((await u.post(`/admin/orgs/${o}/disabled`, { disabled: true })).s).toBe(200); expect((await w.get('/quotes')).s).toBe(403)
   const pl = (await u.get('/admin/plans')).b.find((p: any) => p.id === 'professional'); expect((await u.put('/admin/plans/professional', { ...pl, price_month: 2099 })).s).toBe(200); expect((await new User().get('/billing/plans')).b.plans.find((p: any) => p.id === 'professional').price_month).toBe(2099); await u.put('/admin/plans/professional', pl)
+  // el propietario abre el logotipo al plan gratis sin tocar código
+  const fr = (await u.get('/admin/plans')).b.find((p: any) => p.id === 'free'), x = new User(); await x.register(); expect((await x.get('/auth/me')).b.plan.features).not.toContain('branding')
+  await u.put('/admin/plans/free', { ...fr, features: ['branding', 'pro_templates'] }); expect((await x.get('/auth/me')).b.plan.features).toContain('branding')
+  const f = (await x.req('POST', '/files', PNG)).b.id; expect((await x.put('/org', { logo: f, settings: {} })).s).toBe(200); expect((await x.get('/auth/me')).b.org.logo).toBe(f); await u.put('/admin/plans/free', fr)
   expect((await u.put('/admin/config/contact', { company: 'X', email: 'a@example.com' })).s).toBe(200)
   expect((await u.post('/admin/costs', { name: 'Dominio', amount: 1200, ym: '2026-12' })).s).toBe(200)
 })

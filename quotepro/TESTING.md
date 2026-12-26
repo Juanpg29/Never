@@ -9,13 +9,15 @@ Solo se listan pruebas ejecutadas de verdad.
 | Tipos | Local y GitHub | Sin errores |
 | Unitarias: dinero, asesor, PDF, traducciones, migraciones | Local y GitHub | 34 de 34 |
 | API contra el Worker y una base reales locales | Local y GitHub | 36 de 36 |
-| Navegador: Chromium escritorio | GitHub | @@DESK@@ |
-| Navegador: Chromium móvil (Pixel 7) | GitHub | @@MOB@@ |
-| Navegador: Firefox | GitHub | @@FF@@ |
-| Navegador: Safari (WebKit, iPhone 15 emulado) | GitHub | @@WK@@ |
+| Navegador: Chromium escritorio | GitHub | 18 de 18 |
+| Navegador: Chromium móvil (Pixel 7) | GitHub | 5 de 5 |
+| Navegador: Firefox | GitHub | 10 de 10 |
+| Navegador: Safari (WebKit, iPhone 15 emulado) | GitHub | 9 de 9; 1 omitida (†) |
 | Compilación Android sin firmar | GitHub | Correcta |
-| Compilación iPhone sin firmar | GitHub | @@IOS@@ |
+| Compilación iPhone sin firmar | GitHub | Correcta |
 | Dependencias con fallas conocidas altas | `npm audit` | Ninguna |
+
+† El modo «sin red» de Playwright en WebKit también corta el Service Worker, así que esa prueba no es válida ahí. Otra prueba corta la conexión de verdad y pasa en Chrome, Firefox y Safari.
 
 ## Qué cubren
 
@@ -30,7 +32,7 @@ Solo se listan pruebas ejecutadas de verdad.
 | Diseñador | Desbordes y accesibilidad automática (axe) en claro y oscuro |
 | Móvil sin señal | Editar, recargar, crear y sincronizar |
 
-**Rendimiento local:** la página principal muestra su contenido en 0.82 s y la entrada en 1.4 s. Medido en un servidor de pruebas; en internet dependerá de la red.
+**Rendimiento local:** la página principal muestra su contenido en 0.73 s y la entrada en 1.3 s. Medido en un servidor de pruebas; en internet dependerá de la red.
 
 ## Sin probar
 
