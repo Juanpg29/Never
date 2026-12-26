@@ -57,6 +57,13 @@ function cajones({ L, w, d, h, a, b }, cols, filas, y0 = .1) {
 function puertasGab(L, w, h, z, y, a, marco, n) {
   for (let i = 0; i < n; i++) { const cw = w / n, x = -w / 2 + cw * (i + .5); L.caja(Mat(a, .55), cw - .03, h - .04, .02, x, y + .02, z); L.cil(Mat('#8a7a66', .4, .6), .014, .014, .012, x + (i % 2 ? -1 : 1) * (cw / 2 - .05), y + h * .5, z + .014, 10).rotation.x = Math.PI / 2; }
 }
+function cama({ L, w, d, h, a, b }, n) {
+  const m = Mat(b, .65), t = Mat(a, .95), bl = Mat('#f6f4ef', .95); L.suave(m, w, h, .08, 0, 0, -d / 2 + .04, .03); L.caja(m, w - .04, .2, d - .1, 0, .1, .03); patas(L, m, w - .1, d - .14, .1, .03, .08);
+  L.suave(bl, w - .06, .26, d - .12, 0, .28, .03, .08); L.suave(t, w - .01, .2, d * .62, 0, .38, d * .17, .07); L.suave(bl, w - .02, .05, .28, 0, .555, -d * .11, .02);
+  const cw = (w - .16) / n; for (let i = 0; i < n; i++) { const o = L.suave(bl, cw - .06, .15, .42, -w / 2 + .08 + cw * (i + .5), .52, -d / 2 + .34, .07); o.rotation.x = -.18; }
+}
+function lavadora({ L, w, d, h, a, b }) { const m = Mat(a, .35); L.suave(m, w, h, d, 0, 0, 0, .02); L.caja(Mat('#33373b', .5), w - .06, .1, .01, 0, h - .13, d / 2); const o = L.cil(Mat(b, .3, .5), w * .33, w * .33, .03, 0, 0, 0, 36); o.rotation.x = Math.PI / 2; o.position.set(0, h * .46, d / 2 + .01); const v = L.cil(Mat('#23282c', .12), w * .25, w * .25, .04, 0, 0, 0, 36); v.rotation.x = Math.PI / 2; v.position.set(0, h * .46, d / 2 + .012); }
+function patio({ L, w, d, h, a, b }, n) { const m = Mat(b, .7), t = Mat(a, .95); patas(L, m, w, d, .32, .025, .04); L.caja(m, w, .05, d, 0, .3); [-1, 1].forEach(s => { L.caja(m, .05, .04, d, s * (w / 2 - .025), .58); L.caja(m, .05, .28, .05, s * (w / 2 - .025), .32, d / 2 - .03); }); for (let i = 0; i < 4; i++) L.caja(m, w, .06, .03, 0, .4 + i * .1, -d / 2 + .02); const cw = (w - .12) / n; for (let i = 0; i < n; i++) { const x = -w / 2 + .06 + cw * (i + .5); L.suave(t, cw - .02, .13, d - .14, x, .35, .04, .05); const o = L.suave(t, cw - .03, h - .5, .13, x, .47, -d / 2 + .13, .05); o.rotation.x = -.12; } }
 function cortina({ L, w, d, h, a, b }) {
   const m = Mat(a, .95, 0, 'doble'), lado = pw => {
     const n = 48, geo = new THREE.PlaneGeometry(pw, h - .04, n, 1), p = geo.attributes.position;
@@ -157,10 +164,25 @@ const CATALOGO = {
   gabBano: { n: 'Mueble con lavamanos', g: 'Baño', t: [.7, .46, .85], c: ['madera', '#f6f5f2'], s: 'lavamanos', f: ({ L, w, d, h, a, b }) => { L.caja(Mat(a, .6), w - .02, h - .3, d - .03, 0, .25); puertasGab(L, w - .03, h - .32, d / 2, .26, a, a, 2); L.suave(Mat(b, .25), w, .05, d, 0, h - .05, 0, .01); const c = L.pon(new THREE.CylinderGeometry(.17, .13, .1, 32), Mat(b, .2), 0, h + .05, .02); L.cil(Mat('#b8bbbd', .2, .8), .012, .012, .2, 0, h, -d / 2 + .06); } },
   ducha: { n: 'Plato de ducha', g: 'Baño', t: [.8, .75, .1], c: ['#c4c5c2', '#8d8f90'], s: 'ducha', f: ({ L, w, d, h, a, b }) => { L.caja(Mat(a, .6), w, .05, d); [[w, .04, 0, d / 2 - .02], [w, .04, 0, -d / 2 + .02]].forEach(q => L.caja(Mat('#efeeea', .5), q[0], h, q[1], q[2], 0, q[3])); [-1, 1].forEach(s => L.caja(Mat('#efeeea', .5), .04, h, d, s * (w / 2 - .02))); L.cil(Mat(b, .3, .7), .035, .035, .006, 0, .05); } },
   duchaCristal: { n: 'Ducha de cristal', g: 'Baño', t: [.8, .8, 2], c: ['#e9e9e6', '#b9bcbe'], s: 'ducha', f: ({ L, w, d, h, a, b }) => { L.caja(Mat(a, .5), w, .06, d); const v = Mat('#d5e8e8', .08, 0, 'vidrio'), m = Mat(b, .25, .8); L.caja(v, w, h - .06, .01, 0, .06, d / 2 - .01); L.caja(v, .01, h - .06, d, w / 2 - .01, .06); L.caja(m, w, .025, .025, 0, h - .025, d / 2 - .01); L.caja(m, .025, .025, d, w / 2 - .01, h - .025); L.cil(m, .012, .012, 1.1, -w / 2 + .06, .9, -d / 2 + .06); L.cil(m, .1, .1, .015, -w / 2 + .18, 1.98, -d / 2 + .18); } },
+  // Cuarto
+  camaKing: { n: 'Cama king', g: 'Cuarto', t: [1.95, 2.1, 1.1], c: ['textil', 'madera'], s: 'cama', f: x => cama(x, 2) },
+  camaQueen: { n: 'Cama queen', g: 'Cuarto', t: [1.55, 2.1, 1.1], c: ['textil', 'madera'], s: 'cama', f: x => cama(x, 2) },
+  camaSencilla: { n: 'Cama sencilla', g: 'Cuarto', t: [1, 1.98, .95], c: ['textil', 'madera'], s: 'cama', f: x => cama(x, 1) },
+  mesaNoche: { n: 'Mesa de noche', g: 'Cuarto', t: [.48, .42, .55], c: ['madera', 'metal'], s: 'caja', f: x => cajones(x, 1, 2, .12) },
+  gavetero: { n: 'Gavetero', g: 'Cuarto', t: [1.2, .48, .85], c: ['madera', 'metal'], s: 'caja', f: x => cajones(x, 2, 3, .1) },
+  ropero: { n: 'Ropero', g: 'Cuarto', t: [1.5, .58, 2.1], c: ['madera', 'metal'], s: 'caja', f: ({ L, w, d, h, a, b }) => { const n = Math.max(2, Math.round(w / .5)), cw = w / n; L.caja(Mat(a, .65), w, h, d - .03, 0, 0, -.015); for (let i = 0; i < n; i++) { const x = -w / 2 + cw * (i + .5); L.caja(Mat(a, .5), cw - .012, h - .1, .02, x, .07, d / 2 - .015); L.caja(Mat(b, .4, .6), .014, .3, .025, x + (i % 2 ? -1 : 1) * (cw / 2 - .05), h * .45, d / 2 + .005); } } },
+  tocador: { n: 'Tocador con espejo', g: 'Cuarto', t: [1.1, .45, 1.55], c: ['madera', 'metal'], s: 'caja', f: ({ L, w, d, h, a, b }) => { L.caja(Mat(a, .6), w, .16, d, 0, .6); patas(L, Mat(b, .5, .3), w, d, .6, .018, .05); L.caja(Mat(b, .5, .3), w * .62, h - .8, .03, 0, .8, -d / 2 + .02); L.caja(Mat('#cfdde0', .08, .6), w * .62 - .05, h - .85, .01, 0, .825, -d / 2 + .04); } },
+  lavadora: { n: 'Lavadora', g: 'Lavado', t: [.69, .7, .98], c: ['#f2f3f3', '#6f7478'], s: 'lavadora', f: x => lavadora(x) },
+  secadora: { n: 'Secadora', g: 'Lavado', t: [.69, .72, .98], c: ['#f2f3f3', '#c9cdd0'], s: 'lavadora', f: x => lavadora(x) },
+  pileta: { n: 'Pileta de lavar', g: 'Lavado', t: [.62, .55, .88], c: ['#f0efea', '#b9bbbd'], s: 'lavamanos', f: ({ L, w, d, h, a, b }) => { const m = Mat(a, .4); patas(L, Mat(b, .4, .5), w, d, h - .3, .016, .05); L.caja(m, w, .04, d, 0, h - .3); [-1, 1].forEach(s => { L.caja(m, .035, .3, d, s * (w / 2 - .018), h - .3); L.caja(m, w, .3, .035, 0, h - .3, s * (d / 2 - .018)); }); L.cil(Mat('#b8bbbd', .2, .8), .012, .012, .16, 0, h, -d / 2 + .03); } },
+  // Afuera
+  sofaPatio: { n: 'Sofá de terraza', g: 'Afuera', t: [1.7, .8, .78], c: ['textil', 'madera'], s: 'sofa', f: x => patio(x, 3) },
+  sillaPatio: { n: 'Butaca de terraza', g: 'Afuera', t: [.74, .78, .78], c: ['textil', 'madera'], s: 'sofa', f: x => patio(x, 1) },
+  carro: { n: 'Carro', g: 'Afuera', t: [1.8, 4.4, 1.45], c: ['#8e979e', '#1d2226'], s: 'carro', f: ({ L, w, d, h, a, b }) => { const m = Mat(a, .35, .4), v = Mat(b, .15, .3), g = Mat('#17181a', .8); L.suave(m, w, h * .42, d, 0, h * .16, 0, .16); L.suave(v, w * .84, h * .4, d * .5, 0, h * .54, -d * .06, .2); L.suave(m, w * .8, .06, d * .36, 0, h * .92, -d * .07, .03); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([p, q]) => { const r = L.cil(g, .32, .32, .22, 0, 0, 0, 24); r.rotation.z = Math.PI / 2; r.position.set(p * (w / 2 - .1), .32, q * d * .31); }); [-1, 1].forEach(s => { L.caja(Mat('#fbf6e2', .3), .34, .1, .03, s * w * .33, h * .4, d / 2 - .01); L.caja(Mat('#a3201f', .3), .3, .1, .03, s * w * .35, h * .42, -d / 2 + .01); }); } },
   // Lo que traiga el usuario
   propio: { n: 'Mueble propio', g: '', t: [1, .5, .8], c: ['madera', 'metal'], s: 'caja', f: ({ L, w, d, h, a, b }) => { L.suave(Mat(a, .7), w, h, d, 0, 0, 0, .03); L.caja(Mat(b, .6), w * .98, .01, d * .98, 0, h); } },
 };
-const GRUPOS = ['Sala', 'Comedor', 'Cocina', 'Decoración', 'Luz y aire', 'Baño'];
+const GRUPOS = ['Sala', 'Comedor', 'Cocina', 'Cuarto', 'Decoración', 'Luz y aire', 'Baño', 'Lavado', 'Afuera'];
 const PAPEL = { tapiz: '#cfc8bb', acento: '#8c1338', madera: '#9a7350', metal: '#2f3033', textil: '#dcd5c8', cortina: '#e9e4da' };
 
 // Símbolos del plano (vista desde arriba). Frente del mueble hacia +y del dibujo.
@@ -170,6 +192,9 @@ function simbolo(s, w, d, a, b) {
   switch (s) {
     case 'sofa': return R(x, y, w, d, .08) + R(x + .02, y + .02, w - .04, .2, .06, n, osc) + R(x + .02, y + .02, .14, d - .04, .05, n, osc) + R(x + w - .16, y + .02, .14, d - .04, .05, n, osc);
     case 'sofaL': return `<path d="M${x} ${y}H${-x}V${-y}H${-x - .74}V${y + .92}H${x}Z" fill="${a}" stroke-linejoin="round"/>` + R(x + .02, y + .02, w - .04, .2, .06, n, osc) + R(x + .02, y + .02, .14, .88, .05, n, osc);
+    case 'cama': return R(x, y, w, d, .05) + R(x, y, w, .08, .02, b) + R(x + .08, y + .14, w / 2 - .12, .34, .08, '#fff') + (w > 1.2 ? R(.04, y + .14, w / 2 - .12, .34, .08, '#fff') : '') + `<path d="M${x} ${y + d * .32}H${-x}" stroke="#0005" stroke-width=".02"/>`;
+    case 'lavadora': return R(x, y, w, d, .03) + C(0, .03, w * .32, w * .32, '#d3d8da');
+    case 'carro': return R(x, y, w, d, .35) + R(x + .18, y + d * .2, w - .36, d * .5, .2, b, 'fill-opacity=".75"') + R(x + .28, y + d * .3, w - .56, d * .28, .08);
     case 'silla': return R(x, y, w, d, .07) + R(x, y, w, .08, .03, n, 'fill-opacity=".35"');
     case 'red': return C(0, 0, w / 2, d / 2) + C(0, 0, w * .1, d * .1, n, osc);
     case 'alfombra': return R(x, y, w, d, .02, a, 'fill-opacity=".75"') + R(x + .08, y + .08, w - .16, d - .16, .01, 'none', `stroke="${b}" stroke-width=".025"`);

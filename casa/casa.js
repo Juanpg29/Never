@@ -1,19 +1,23 @@
+// Cada casa se registra en CASAS con su plano, superficies, piezas fijas y distribuciones.
+// `dims.casa` dice de qué casa es un diseño; sin ese dato es la primera.
+const CASAS = {}, casaDe = d => CASAS[d && d.casa] || CASAS.primera, plano = d => casaDe(d).plano(d);
+
 // Plano de la primera planta. Medidas en metros, sacadas por fotogrametría del video.
 // x: 0 = pared de la escalera, W = pared del patio.  z: 0 = pared del TV, L = fondo de la cocina.
 const BASE = { W: 4.6, L: 8.65, H: 2.44 };
 
-function plano(d = BASE) {
+function planoPrimera(d = BASE) {
   const X = v => v * d.W / BASE.W, Z = v => v * d.L / BASE.L, H = d.H, Y = v => v * d.H / BASE.H;
   const h = (a, b, y0, y1, k) => ({ a, b, y0: Y(y0), y1: Y(y1), k });
   const paredes = [
-    { id: 'N', eje: 'x', p: -.07, a: -.14, b: d.W + .14, t: .14, mas: 'tv', out: [0, -1], hu: [h(X(.3), X(.9), .75, 2.2, 'persiana'), h(X(3.62), X(4.54), 0, 2.05, 'puerta')] },
+    { id: 'N', eje: 'x', p: -.07, a: -.14, b: d.W + .14, t: .14, mas: 'tv', out: [0, -1], hu: [h(X(.3), X(.9), .75, 2.2, 'persiana'), { ...h(X(3.62), X(4.54), 0, 2.05, 'puerta'), g: ['b', 1] }] },
     { id: 'O', eje: 'z', p: -.07, a: 0, b: Z(6.4), t: .14, mas: 'sala', out: [-1, 0], hu: [] },
     { id: 'O2', eje: 'z', p: -.07, a: Z(6.4), b: d.L, t: .14, mas: 'bano', out: [-1, 0], hu: [] },
     { id: 'E', eje: 'z', p: d.W + .07, a: 0, b: Z(6.3), t: .14, menos: 'sala', out: [1, 0], hu: [h(Z(1.1), Z(2.1), 1.05, 2.1, 'persiana'), h(Z(2.6), Z(4.3), 0, 2.15, 'corrediza')] },
     { id: 'E2', eje: 'z', p: d.W + .07, a: Z(6.3), b: d.L, t: .14, menos: 'cocina', out: [1, 0], hu: [h(Z(7.1), Z(7.85), 1.1, 2.15, 'persiana')] },
     { id: 'S', eje: 'x', p: d.L + .07, a: -.14, b: X(1.7), t: .14, menos: 'bano', out: [0, 1], hu: [h(X(.35), X(1.35), 1.65, 2.25, 'persiana')] },
     { id: 'S2', eje: 'x', p: d.L + .07, a: X(1.7), b: d.W + .14, t: .14, menos: 'cocina', out: [0, 1], hu: [] },
-    { id: 'PB', eje: 'x', p: Z(6.4), a: 0, b: X(1.75), t: .1, menos: 'sala', mas: 'bano', hu: [h(X(.18), X(.9), 0, 2.03, 'puertaVidrio')] },
+    { id: 'PB', eje: 'x', p: Z(6.4), a: 0, b: X(1.75), t: .1, menos: 'sala', mas: 'bano', hu: [{ ...h(X(.18), X(.9), 0, 2.03, 'puertaVidrio'), g: ['a', 1] }] },
     { id: 'PC', eje: 'z', p: X(1.7), a: Z(6.35), b: d.L, t: .1, mas: 'cocina', menos: 'bano', hu: [] },
     { id: 'CL', eje: 'x', p: Z(5.15), a: 0, b: X(.97), t: .1, mas: 'sala', menos: 'sala', hu: [h(X(.12), X(.85), 0, 2.03, 'closet')] },
   ];
@@ -36,7 +40,18 @@ function plano(d = BASE) {
     { n: 'la escalera', x0: 0, x1: X(.97), z0: Z(1.15), z1: Z(1.8) },
     { n: 'la puerta del baño', x0: X(.18), x1: X(.9), z0: Z(5.7), z1: Z(6.35) },
   ];
-  return { d, X, Z, H, paredes, esc, zonas, metas, libres, entrada: { x: X(4.05), z: .5 } };
+  const { W, L } = d, cz = X(1.75), bx = X(1.65), bz = Z(6.4) + .05, ls = (sur, eje, p, n, a, b, y, h, pared) => ({ sur, eje, p, n, a, b, y, h, pared, tipo: sur === 'losaBano' ? 'retro' : 'loseta' });
+  const vista = (v, l) => ({ todo: [[W / 2 + 6 * l, 9.6 * l, L / 2 - 7 * l], [W / 2 - .1, .2, L / 2 - .1]], sala: [[W / 2 + .9, 3.9 * l, Z(6.4)], [W / 2, .5, Z(1.5)]], comedor: [[W + 2.6, 3.6 * l, Z(2.4)], [X(2.3), .5, Z(4.7)]], cocina: [[X(3.2), 3.1 * l, Z(4)], [X(3), .8, Z(7.5)]], bano: [[-1.4 * l, 3.6 * l, Z(6.2)], [X(.8), .5, Z(7.6)]] })[v];
+  const pie = v => { const c = { todo: [3.8, 5.75, Math.PI + .28], sala: [3.45, 3.75, Math.PI + .38], comedor: [3.9, 2.4, -.35], cocina: [3.3, 5.35, .12], bano: [.45, 6.75, .5] }[v]; return [X(c[0]), Z(c[1]), c[2]]; };
+  return {
+    d, X, Z, H, paredes, esc, zonas, metas, libres, entrada: { x: X(4.05), z: .5 }, vista, pie, huella: [[0, 0, W, L]], borde: .25,
+    vistas: [['todo', 'Toda la planta'], ['sala', 'Sala'], ['comedor', 'Comedor'], ['cocina', 'Cocina'], ['bano', 'Baño']],
+    pisos: [{ k: 'sala', r: [0, 0, W, Z(6.35)] }, { k: 'cocina', r: [X(1.7), Z(6.35), W, L] }, { k: 'bano', r: [0, Z(6.4), X(1.7), L], y: .002 }],
+    losetas: [ls('salp', 'x', L - .005, -1, cz, W - .86, .9, .72, 'S2'), ls('salp', 'z', cz + .005, 1, Z(6.36), L, .9, .56, 'PC'), ls('losaBano', 'x', L - .005, -1, 0, bx, 0, 1.25, 'S'), ls('losaBano', 'z', .005, 1, bz, L, 0, 1.25, 'O2'), ls('losaBano', 'z', bx - .005, -1, bz, L, 0, 1.25, 'PC'), ls('losaBano', 'x', bz + .005, 1, X(.95), bx, 0, 1.25, 'PB')],
+    focos: [[2.3, 1.6], [2.6, 4.6], [3, 7.3], [.8, 7.4]].map(([x, z]) => [X(x), Z(z)]),
+    cotas: [[0, -.38, W, -.38], [-.42, 0, -.42, L, 1], [X(1.75), L + .5, W, L + .5], [0, L + .5, X(1.65), L + .5]],
+    puestos: { Sala: [2.7, 1.5], Comedor: [3.4, 4.6], Cocina: [3.3, 5.6], 'Decoración': [3.2, 3.6], 'Luz y aire': [2.6, 3.6], 'Baño': [.8, 7.4], otro: [3, 3.6] },
+  };
 }
 
 // Superficies que se pueden cambiar.
@@ -45,8 +60,8 @@ const SUPERFICIES = [
   ['gab', 'Gabinetes'], ['marco', 'Marco de gabinetes'], ['tope', 'Tope de cocina'], ['salp', 'Losetas sobre el tope'], ['losaBano', 'Losetas del baño'],
   ['puerta', 'Puerta de entrada'], ['escalera', 'Escalera y pasamanos'], ['baranda', 'Barandas'],
 ];
-const PISOS = { mosaico: 'Mosaico actual', porcelana: 'Porcelanato', madera: 'Tablones', espiga: 'Espiga', cemento: 'Microcemento', terrazo: 'Terrazo', marmol: 'Mármol', barro: 'Barro' };
-const PISO_COLOR = { mosaico: '#d9cdb8', porcelana: '#e6e0d4', madera: '#b98e62', espiga: '#c39c6d', cemento: '#b7b3ab', terrazo: '#e8e4dc', marmol: '#f0eeea', barro: '#b5684a' };
+const PISOS = { mosaico: 'Mosaico criollo', porcelana: 'Porcelanato', madera: 'Tablones', espiga: 'Espiga', cemento: 'Microcemento', terrazo: 'Terrazo', marmol: 'Mármol', barro: 'Barro', loseta: 'Loseta pequeña' };
+const PISO_COLOR = { mosaico: '#d9cdb8', porcelana: '#e6e0d4', madera: '#b98e62', espiga: '#c39c6d', cemento: '#b7b3ab', terrazo: '#e8e4dc', marmol: '#f0eeea', barro: '#b5684a', loseta: '#f1f0ec' };
 
 const SUR_BASE = {
   tv: '#8f9399', sala: '#d9d8d5', cocina: '#e0dfdc', bano: '#e3d2c8', techo: '#f3f2ef', gab: '#ece6d4', marco: '#3b2622', tope: '#eae6dd', salp: '#f4f3f0', losaBano: '#c98a22',
@@ -86,6 +101,15 @@ const VISITAS = [
   ['cortina', 4.55, 1.6, -90, { w: 1.3 }], ['cortina', 4.55, 3.45, -90, { w: 2.1 }], ['reloj', 1.03, 4.35, 90, { y: 1.55 }],
 ];
 const DISTRIBUCIONES = { actual: ['Como la tienes hoy', ACTUAL], enL: ['Sofá en L', EN_L], visitas: ['Para recibir visitas', VISITAS] };
+
+CASAS.primera = {
+  n: 'Mi primera planta', lim: { W: [3.4, 7], L: [6.5, 13], H: [2.1, 3.6] }, base: BASE, plano: planoPrimera, sur: SUR_BASE, superficies: SUPERFICIES, fijos: FIJOS, dist: DISTRIBUCIONES, inicial: 'actual', hoy: 'actual', sigue: {},
+  pisosN: [['sala', 'Piso de sala, comedor y pasillo'], ['cocina', 'Piso de la cocina'], ['bano', 'Piso del baño']], quieto: [],
+  hoyTxt: 'Tu primera planta ordenada, sin los regueros. Vuelve a tu diseño para seguir cambiando cosas.', distTxt: 'Cambia sala y comedor. La cocina, el baño y los muebles que añadiste con foto se quedan.',
+  medTxt: 'Salieron del video y pueden variar entre 5 y 10 %. Mide con cinta y corrígelas aquí: el plano y los muebles se ajustan.', medPie: 'Ancho: de la pared de la escalera a la del patio. Largo: de la pared del TV al fondo de la cocina.', medidas: [['W', 'Ancho'], ['L', 'Largo'], ['H', 'Techo']],
+  guia: (p, cm) => `Modifica esta primera planta según el pedido. Coordenadas en cm: x de 0 (pared de la escalera) a ${cm(p.d.W)} (pared del patio); z de 0 (pared del TV y puerta de entrada) a ${cm(p.d.L)} (fondo de la cocina). x,z es el centro de la pieza. r en grados: 0 mira hacia z+, 180 mira hacia el TV (z=0), 90 mira hacia x+, -90 mira hacia x=0.
+Zonas: sala z 0-${cm(p.Z(3.4))}; comedor z ${cm(p.Z(3.4))}-${cm(p.Z(6.2))}; cocina z>${cm(p.Z(6.3))}. Prohibido ocupar: escalera (x<${cm(p.esc.x + .1)}, z ${cm(p.Z(1.15))}-${cm(p.Z(5.2))}); puerta de entrada (x ${cm(p.X(3.62))}-${cm(p.X(4.54))}, z<90); puerta del patio (x>${cm(p.d.W - .5)}, z ${cm(p.Z(2.75))}-${cm(p.Z(4.15))}). Deja un paso de 90 cm por el lado del patio (x>${cm(p.X(3.6))}) desde la entrada hasta la cocina, 35-45 cm entre sofá y mesa de centro y 90 cm alrededor del comedor.`,
+};
 
 // Paletas por estilo: p = 60 / 30 / 10.
 const ESTILOS = [

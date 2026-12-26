@@ -7,17 +7,22 @@
   const aU = m => pref.u === 'cm' ? Math.round(m * 1000) / 10 : Math.round(m / .0254 * 10) / 10, deU = v => pref.u === 'cm' ? v / 100 : v * .0254, uni = () => pref.u === 'cm' ? 'cm' : 'pulg.';
 
   const mueble = (a, fijo) => { const o = typeof a[4] === 'object' ? a[4] : {}, c = CATALOGO[a[0]]; return { id: nid(), t: a[0], x: a[1], z: a[2], r: a[3], w: c.t[0], d: c.t[1], h: c.t[2], y: c.y || 0, ...o, ...(fijo ? { fijo: 1 } : {}) }; };
-  const escala = (l, d) => l.map(i => { i.x *= d.W / BASE.W; i.z *= d.L / BASE.L; return i; });
-  const armaItems = (k, d = BASE, fijos) => { const p = plano(d), l = escala([...(fijos ? [] : FIJOS.map(a => mueble(a, 1))), ...DISTRIBUCIONES[k][1].map(a => mueble(a))], d); l.forEach(i => esMural(i) && encaja(p, i, i.x, i.z)); return l; };
-  const nuevo = () => ({ v: 1, dims: { ...BASE }, sur: copia(SUR_BASE), pal: null, estilo: null, luz: 'dia', items: armaItems('actual') });
-  const HOY = nuevo();
+  const mia = (s = st) => casaDe(s.dims), cid = s => s.dims.casa || 'primera';
+  const escala = (l, d) => l.map(i => { const b = casaDe(d).base; i.x *= d.W / b.W; i.z *= d.L / b.L; return i; });
+  const armaItems = (k, d, fijos) => { const p = plano(d), C = casaDe(d), l = escala([...(fijos ? [] : C.fijos.map(a => mueble(a, 1))), ...C.dist[k][1].map(a => mueble(a))], d); l.forEach(i => esMural(i) && encaja(p, i, i.x, i.z)); return l; };
+  const nuevo = (c = 'primera', hoy) => { const C = CASAS[c]; return { v: 1, dims: { ...C.base }, sur: copia(C.sur), pal: null, estilo: null, luz: 'dia', items: armaItems(hoy ? C.hoy : C.inicial, C.base) }; };
+  const hoys = {}, hoy = () => hoys[cid(st)] ||= nuevo(cid(st), 1);
 
   // Diseños guardados: en este equipo siempre, y en la cuenta cuando está disponible.
   let disenos = lee('casa.disenos', {}), act = lee('casa.actual', null), fotos = {}, borrados = lee('casa.borrados', []);
-  const valido = d => d && d.st && Array.isArray(d.st.items) && d.st.dims && d.st.sur && d.st.sur.pisos;
+  const valido = d => d && d.st && Array.isArray(d.st.items) && d.st.dims && d.st.sur && d.st.sur.pisos && Object.hasOwn(CASAS, cid(d.st));
   for (const k in disenos) if (!valido(disenos[k])) delete disenos[k];
-  if (!disenos[act]) act = Object.keys(disenos).sort((a, b) => disenos[b].mod - disenos[a].mod)[0]; if (!act) { act = nid(); disenos[act] = { n: 'Mi primera planta', mod: 0, st: nuevo() }; }
-  let st = disenos[act].st, sel = null, modo = 'orbita', antes = false, tab = 'muebles', surViva = null, atras = [], adelante = [], grupo = 'Sala', E3 = null, nube = null, sucio = new Set(), rutas = null, claude = null, activos = null, bajar = null;
+  const ultimo = c => Object.keys(disenos).filter(k => !c || cid(disenos[k].st) === c).sort((a, b) => disenos[b].mod - disenos[a].mod)[0];
+  // Toda casa tiene al menos un diseño; los que nadie ha tocado (mod 0) no se suben a la cuenta. Una casa recién añadida se abre primero.
+  const asegura = () => { for (const c in CASAS) if (!ultimo(c)) disenos[nid()] = { n: CASAS[c].n, mod: 0, st: nuevo(c) }; }; asegura();
+  const vistas = lee('casa.vistas', []), nueva = Object.keys(CASAS).filter(c => c !== 'primera' && !vistas.includes(c))[0]; guarda('casa.vistas', Object.keys(CASAS));
+  if (nueva) act = ultimo(nueva); else if (!disenos[act]) act = ultimo(lee('casa.cual', null)) || ultimo();
+  let st = disenos[act].st, sel = null, modo = 'orbita', antes = false, tab = 'muebles', surViva = null, atras = [], adelante = [], grupo = 'Sala', E3 = null, nube = null, sucio = new Set(), rutas = null, cuarto = 'todo', claude = null, activos = null, bajar = null;
 
   // fotos de muebles (IndexedDB en el equipo; activos en la cuenta)
   const bd = new Promise(ok => { try { const r = indexedDB.open('casa', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
@@ -25,10 +30,10 @@
   const fotoTrae = async i => { if (!i.foto || fotos[i.foto]) return; const b = await bd, u = b && await new Promise(ok => { const r = b.transaction('fotos').objectStore('fotos').get(i.foto); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); fotos[i.foto] = u || (/^[\w-]+$/.test(i.activo || '') ? '/_blob/' + i.activo : null); if (fotos[i.foto] && E3 && visto().items.includes(i)) E3.uno(i); };
 
   let tA; const aviso = t => { const a = $('#aviso'); a.textContent = t; a.classList.add('si'); clearTimeout(tA); tA = setTimeout(() => a.classList.remove('si'), 2600); };
-  const visto = () => antes ? HOY : st;
+  const visto = () => antes ? hoy() : st;
   const foto0 = () => JSON.stringify(st); let base = foto0();
   const apunta = () => { const n = foto0(); if (n === base) return; atras.push(base); if (atras.length > 80) atras.shift(); adelante = []; base = n; persiste(); };
-  let tN; const persiste = () => { disenos[act].st = st; disenos[act].mod = Date.now(); guarda('casa.disenos', disenos); guarda('casa.actual', act); sucio.add(act); clearTimeout(tN); tN = setTimeout(sube, 1500); botones(); };
+  let tN; const persiste = () => { disenos[act].st = st; disenos[act].mod = Date.now(); guarda('casa.disenos', disenos); guarda('casa.actual', act); guarda('casa.cual', cid(st)); sucio.add(act); clearTimeout(tN); tN = setTimeout(sube, 1500); botones(); };
   const botones = () => { $('#deshacer').disabled = !atras.length || antes; $('#rehacer').disabled = !adelante.length || antes; $('#nombre').textContent = disenos[act].n; };
   const salta = (de, a) => { if (!de.length) return; a.push(base); base = de.pop(); st = JSON.parse(base); persiste(); if (!st.items.some(i => i.id === sel)) sel = null; todo(); };
 
@@ -47,10 +52,10 @@
   const P2 = new Plano($('#plano'), on);
 
   function poner(t, extra = {}) {
-    const c = CATALOGO[t], i = { ...mueble([t, 0, 0, 0]), ...extra }, p = plano(st.dims), z = { Sala: [2.7, 1.5], Comedor: [3.4, 4.6], Cocina: [3.3, 5.6], 'Decoración': [3.2, 3.6], 'Luz y aire': [2.6, 3.6], 'Baño': [.8, 7.4] }[c.g] || [3, 3.6];
-    let x = p.X(z[0]), y = p.Z(z[1]); if (E3 && modo !== 'plano') { const o = modo === 'orbita' ? E3.orb.target : { x: E3.cam.position.x + Math.sin(E3.yaw) * 1.8, z: E3.cam.position.z + Math.cos(E3.yaw) * 1.8 }; if (modo === 'caminar') { x = o.x; y = o.z; } }
+    const c = CATALOGO[t], i = { ...mueble([t, 0, 0, 0]), ...extra }, p = plano(st.dims), zo = p.interior && p.zonas.find(q => q.id === cuarto), z = p.puestos[c.g] || p.puestos.otro;
+    let x = p.X(z[0]), y = p.Z(z[1]); if (zo) { x = zo.lx; y = zo.lz; } if (E3 && modo !== 'plano') { const o = modo === 'orbita' ? E3.orb.target : { x: E3.cam.position.x + Math.sin(E3.yaw) * 1.8, z: E3.cam.position.z + Math.cos(E3.yaw) * 1.8 }; if (modo === 'caminar') { x = o.x; y = o.z; } }
     const lleva = { w: i.w, d: i.d, h: i.h, y: i.y }; Object.assign(i, lleva); encaja(p, i, x, y);
-    if (!c.plano && !c.techo && !c.encima && !esMural(i)) { const otros = st.items.filter(k => !T(k).plano && !T(k).techo && !esMural(k)); let mejor = null; for (let r = 0; r < 3.4 && !mejor; r += .25) for (let a = 0; a < 12; a++) { const q = { ...i }; encaja(p, q, x + r * Math.cos(a * .524), y + r * Math.sin(a * .524)); if (q.x < p.esc.x + .2 && q.z > p.esc.z0 - .6 && q.z < p.Z(5.3)) continue; if (!otros.some(o => chocan(o, q))) { mejor = q; break; } } if (mejor) { i.x = mejor.x; i.z = mejor.z; } }
+    if (!c.plano && !c.techo && !c.encima && !esMural(i)) { const otros = st.items.filter(k => !T(k).plano && !T(k).techo && !esMural(k)); let mejor = null; for (let r = 0; r < 3.4 && !mejor; r += .25) for (let a = 0; a < 12; a++) { const q = { ...i }; encaja(p, q, x + r * Math.cos(a * .524), y + r * Math.sin(a * .524)); if (p.esc && q.x < p.esc.x + .2 && q.z > p.esc.z0 - .6 && q.z < p.Z(5.3)) continue; if (p.interior && zonaDe(p, q.x, q.z) !== zonaDe(p, x, y)) continue; if (!otros.some(o => chocan(o, q))) { mejor = q; break; } } if (mejor) { i.x = mejor.x; i.z = mejor.z; } }
     st.items.push(i); if (E3) E3.uno(i); sel = null; on.elige(i.id); apunta(); aviso(`${i.n || c.n}: arrastra la pieza a su sitio`); return i;
   }
 
@@ -64,7 +69,7 @@
 
   function panel() {
     const n = document.querySelector('nav'), t = [...TABS]; if (tab === 'editar') t.unshift(['editar', 'Pieza']);
-    n.innerHTML = t.map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${v}</button>`).join(''); const q = $('#panel'), cambia = q.dataset.t !== tab, y = q.scrollTop; q.dataset.t = tab; rutas = null; q.innerHTML = antes ? '<h2>Así está hoy</h2><p>Tu primera planta ordenada, sin los regueros. Vuelve a tu diseño para seguir cambiando cosas.</p><button class="fuerte" data-a="volver">Volver a mi diseño</button>' : VISTAS[tab](); q.scrollTop = cambia ? 0 : y;
+    n.innerHTML = t.map(([k, v]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${v}</button>`).join(''); const q = $('#panel'), cambia = q.dataset.t !== tab, y = q.scrollTop; q.dataset.t = tab; rutas = null; q.innerHTML = antes ? '<h2>Así está hoy</h2><p>' + mia().hoyTxt + '</p><button class="fuerte" data-a="volver">Volver a mi diseño</button>' : VISTAS[tab](); q.scrollTop = cambia ? 0 : y;
     if (tab === 'revision' && modo === 'plano') dib(); if (surViva && tab === 'colores') q.querySelector('.viva')?.scrollIntoView({ block: 'center' });
   }
   const color = (k, v, l) => `<input type="color" data-c="${k}" value="${v}" aria-label="${esc(l)}">`;
@@ -81,43 +86,43 @@
       <h3>Acciones</h3><div class="fila"><button data-a="dup">Duplicar</button><button data-a="fijo" aria-pressed="${!!i.fijo}">${i.fijo ? 'Quitar candado' : 'Poner candado'}</button><button data-a="quita">Quitar</button></div>${i.fijo || mu || q.plano || q.techo ? '' : `<h3>Cambiar por otra pieza</h3><select id="reemplazo" data-reemplazo aria-label="Cambiar por"><option value="">Elegir…</option>${Object.keys(CATALOGO).filter(k => CATALOGO[k].g === q.g && k !== i.t && !CATALOGO[k].mural && !CATALOGO[k].plano && !CATALOGO[k].techo).map(k => `<option value="${k}">${esc(CATALOGO[k].n)}</option>`).join('')}</select>`}`;
     },
     estilos() { return `<h2>Estilo de la casa</h2><p class="nota">Cambia paredes, pisos, cocina y muebles a la vez. Cada paleta reparte 60 / 30 / 10: base, apoyo y acento.</p><div class="estilos">${ESTILOS.map(e => `<button data-estilo="${e.id}" aria-pressed="${st.estilo === e.id}"><span class="pal">${e.p.map(c => `<i style="background:${c}"></i>`).join('')}</span><span><b>${e.n}</b><small>${e.t}</small></span></button>`).join('')}</div><button data-a="original" style="width:100%;margin-top:8px">Volver a los colores de hoy</button>
-      <h3>Distribución de los muebles</h3><p class="nota">Cambia sala y comedor. La cocina, el baño y los muebles que añadiste con foto se quedan.</p><div class="fila">${Object.entries(DISTRIBUCIONES).map(([k, v]) => `<button data-dist="${k}">${v[0]}</button>`).join('')}</div>
+      <h3>Distribución de los muebles</h3><p class="nota">${mia().distTxt}</p><div class="fila">${Object.entries(mia().dist).map(([k, v]) => `<button data-dist="${k}">${v[0]}</button>`).join('')}</div>
       ${claude ? `<h3>Pídeselo a Claude</h3><textarea id="pedido" placeholder="Ej.: quiero la sala más clara, con un sofá en L crema y muchas plantas">${esc(pedido)}</textarea><button class="fuerte" data-a="pedir" style="width:100%;margin-top:8px" ${pensando ? 'disabled' : ''}>${pensando ? 'Pensando tu diseño…' : 'Diseñar'}</button>${respuesta ? `<p style="margin-top:10px">${esc(respuesta)}</p>` : ''}` : ''}`; },
     colores() {
-      const v = k => surViva === k ? ' viva' : '', s = st.sur;
-      return `<h2>Colores y materiales</h2><p class="nota">También puedes tocar una pared, el piso o la escalera en 3D.</p>${SUPERFICIES.map(([k, l]) => `<div class="sup${v(k)}"><span>${l}</span>${color('s:' + k, s[k], l)}</div>`).join('')}
-      <h3>Barandas de la escalera</h3><div class="fila">${[['hierro', 'Hierro'], ['madera', 'Madera'], ['cristal', 'Cristal']].map(([k, l]) => `<button data-bar="${k}" aria-pressed="${(s.estiloBaranda || 'hierro') === k}">${l}</button>`).join('')}</div>
-      <h3>Losetas del baño</h3><div class="fila"><button data-losa="retro" aria-pressed="${s.estiloLosaBano === 'retro'}">Patrón actual</button><button data-losa="loseta" aria-pressed="${s.estiloLosaBano !== 'retro'}">Lisas</button></div>
-      ${[['sala', 'Piso de sala, comedor y pasillo'], ['cocina', 'Piso de la cocina'], ['bano', 'Piso del baño']].map(([z, l]) => `<h3>${l}</h3><div class="pisos${v('piso:' + z)}">${Object.entries(PISOS).map(([k, n]) => `<button data-piso="${z}:${k}" aria-pressed="${s.pisos[z].m === k}"><i style="background-image:url(${P2.img({ m: k, c: s.pisos[z].m === k ? s.pisos[z].c : PISO_COLOR[k] })})"></i>${n}</button>`).join('')}</div><div class="linea"><span>Tono</span>${color('p:' + z, s.pisos[z].c, 'Tono: ' + l)}</div>`).join('')}`;
+      const v = k => surViva === k ? ' viva' : '', s = st.sur, C = mia(), pr = C === CASAS.primera;
+      return `<h2>Colores y materiales</h2><p class="nota">También puedes tocar una pared${pr ? ', el piso o la escalera' : ' o el piso'} en 3D.</p>${C.superficies.map(([k, l]) => `<div class="sup${v(k)}"><span>${l}</span>${color('s:' + k, s[k], l)}</div>`).join('')}
+      ${pr ? `<h3>Barandas de la escalera</h3><div class="fila">${[['hierro', 'Hierro'], ['madera', 'Madera'], ['cristal', 'Cristal']].map(([k, l]) => `<button data-bar="${k}" aria-pressed="${(s.estiloBaranda || 'hierro') === k}">${l}</button>`).join('')}</div>
+      <h3>Losetas del baño</h3><div class="fila"><button data-losa="retro" aria-pressed="${s.estiloLosaBano === 'retro'}">Patrón actual</button><button data-losa="loseta" aria-pressed="${s.estiloLosaBano !== 'retro'}">Lisas</button></div>` : ''}
+      ${C.pisosN.map(([z, l]) => `<h3>${l}</h3><div class="pisos${v('piso:' + z)}">${Object.entries(PISOS).map(([k, n]) => `<button data-piso="${z}:${k}" aria-pressed="${s.pisos[z].m === k}"><i style="background-image:url(${P2.img({ m: k, c: s.pisos[z].m === k ? s.pisos[z].c : PISO_COLOR[k] })})"></i>${n}</button>`).join('')}</div><div class="linea"><span>Tono</span>${color('p:' + z, s.pisos[z].c, 'Tono: ' + l)}</div>`).join('')}`;
     },
     revision() { const r = revisar(st, fmt); rutas = r.rutas; const mal = r.av.filter(a => !a.ok).length, me = r.av.filter(a => a.ok === .5).length; return `<h2>${mal ? `${mal} ${mal > 1 ? 'cosas' : 'cosa'} por resolver` : me ? 'Funciona, con detalles justos' : 'Todo queda cómodo'}</h2><p class="nota">En el plano se ven los caminos desde la puerta. Toca un aviso para ir a la pieza.</p><ul class="rev">${r.av.map(a => `<li class="${a.ok === 1 ? 'b' : a.ok ? 'm' : ''}" ${a.ids.length ? `data-ids="${a.ids[0]}"` : ''}><i></i><div>${esc(a.txt)}${a.f && FUENTES[a.f] ? `<br><a href="${FUENTES[a.f][1]}" target="_blank" rel="noopener">${FUENTES[a.f][0]}</a>` : ''}</div></li>`).join('')}</ul><p class="nota" style="margin-top:14px">Son guías de diseño, no códigos de construcción.</p>`; },
     casa() {
-      const d = st.dims; return `<h2>Medidas de la casa</h2><p class="nota">Salieron del video y pueden variar entre 5 y 10 %. Mide con cinta y corrígelas aquí: el plano y los muebles se ajustan.</p>
-      <div class="med">${[['W', 'Ancho'], ['L', 'Largo'], ['H', 'Techo']].map(([k, l]) => `<label>${l} (${uni()})<input id="d-${k}" data-dim="${k}" type="number" inputmode="decimal" step="any" value="${aU(d[k])}"></label>`).join('')}</div><p class="nota">Ancho: de la pared de la escalera a la del patio. Largo: de la pared del TV al fondo de la cocina.</p>
+      const d = st.dims, C = mia(), K = Object.keys(CASAS); return `${K.length > 1 ? `<h2>¿Qué casa?</h2><div class="fila" style="margin:8px 0 20px">${K.map(k => `<button data-casa="${k}" aria-pressed="${k === cid(st)}">${esc(CASAS[k].n)}</button>`).join('')}</div>` : ''}<h2>Medidas de la casa</h2><p class="nota">${C.medTxt}</p>
+      <div class="med">${C.medidas.map(([k, l]) => `<label>${l} (${uni()})<input id="d-${k}" data-dim="${k}" type="number" inputmode="decimal" step="any" value="${aU(d[k])}"></label>`).join('')}</div><p class="nota">${C.medPie}</p>
       <div class="fila"><button data-u="in" aria-pressed="${pref.u === 'in'}">Pies y pulgadas</button><button data-u="cm" aria-pressed="${pref.u === 'cm'}">Centímetros</button></div>
-      <h3>Mis diseños</h3>${Object.entries(disenos).sort((a, b) => b[1].mod - a[1].mod).map(([k, v]) => `<div class="dis"><button data-abre="${k}" aria-pressed="${k === act}">${esc(v.n)}</button><button data-ren="${k}" aria-label="Renombrar ${esc(v.n)}">Nombre</button><button data-borra="${k}" aria-label="Borrar ${esc(v.n)}" ${Object.keys(disenos).length < 2 ? 'disabled' : ''}>${confirma === k ? '¿Borrar?' : 'Borrar'}</button></div>`).join('')}<div class="fila" style="margin-top:8px"><button data-a="copia">Duplicar este</button><button data-a="nuevo">Empezar de nuevo</button></div><p class="nota" style="margin-top:12px">${nube ? 'Se guardan solos en tu cuenta.' : 'Se guardan solos en este dispositivo.'}</p>`;
+      <h3>Mis diseños</h3>${Object.entries(disenos).filter(v => cid(v[1].st) === cid(st)).sort((a, b) => b[1].mod - a[1].mod).map(([k, v]) => `<div class="dis"><button data-abre="${k}" aria-pressed="${k === act}">${esc(v.n)}</button><button data-ren="${k}" aria-label="Renombrar ${esc(v.n)}">Nombre</button><button data-borra="${k}" aria-label="Borrar ${esc(v.n)}" ${Object.values(disenos).filter(q => cid(q.st) === cid(st)).length < 2 ? 'disabled' : ''}>${confirma === k ? '¿Borrar?' : 'Borrar'}</button></div>`).join('')}<div class="fila" style="margin-top:8px"><button data-a="copia">Duplicar este</button><button data-a="nuevo">Empezar de nuevo</button></div><p class="nota" style="margin-top:12px">${nube ? 'Se guardan solos en tu cuenta.' : 'Se guardan solos en este dispositivo.'}</p>`;
     },
   };
   let confirma = null, pedido = '', pensando = false, respuesta = '';
 
   function estilo(e) {
-    st.estilo = e.id; Object.assign(st.sur, e.s, { estiloBaranda: e.s.b, estiloLosaBano: 'loseta' }); delete st.sur.b; const c = { m: e.piso[0], c: e.piso[1] }; st.sur.pisos = { sala: { ...c }, cocina: { ...c }, bano: { m: e.piso[0] === 'marmol' ? 'marmol' : 'porcelana', c: e.p[0] } };
+    const C = mia(); st.estilo = e.id; Object.assign(st.sur, e.s, { estiloBaranda: e.s.b, estiloLosaBano: 'loseta' }); delete st.sur.b; for (const k in C.sigue) st.sur[k] = e.s[C.sigue[k]]; const c = { m: e.piso[0], c: e.piso[1] }; C.pisosN.forEach(([k]) => { if (!C.quieto.includes(k)) st.sur.pisos[k] = /^bano/.test(k) ? { m: e.piso[0] === 'marmol' ? 'marmol' : 'porcelana', c: e.p[0] } : { ...c }; });
     st.pal = { ...e.m }; st.items.forEach(i => T(i).c.forEach((v, k) => { if (v in PAPEL && i.t !== 'propio') delete i['c' + (k + 1)]; })); todo(); apunta(); aviso(e.n);
   }
-  const abre = k => { act = k; st = disenos[k].st; sel = null; atras = []; adelante = []; base = foto0(); guarda('casa.actual', act); todo(); };
+  const abre = k => { const otra = cid(st) !== cid(disenos[k].st); act = k; st = disenos[k].st; sel = null; atras = []; adelante = []; base = foto0(); guarda('casa.actual', act); guarda('casa.cual', cid(st)); if (otra) { P2.v = null; cuarto = 'todo'; botonesVista(); } todo(); luzB(); if (otra && E3) E3.vista('todo'); if (otra && modo === 'plano') { P2.centra(); dib(); } };
   const pide = (titulo, valor, ok) => { const d = $('#mio'); d.innerHTML = `<form><h2>${esc(titulo)}</h2><input id="texto" value="${esc(valor)}" maxlength="60" aria-label="${esc(titulo)}"><div class="fila" style="margin-top:12px"><button type="button" data-x>Cancelar</button><button class="fuerte">Guardar</button></div></form>`; d.onclick = e => e.target.closest('[data-x]') && d.close(); d.querySelector('form').onsubmit = e => { e.preventDefault(); const v = $('#texto').value.trim(); if (v) ok(v); d.close(); }; d.showModal(); $('#texto').select(); };
 
   $('nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; const m = $('main'); if (b.dataset.tab === tab && matchMedia('(max-width:820px)').matches) { m.classList.toggle('bajo'); return; } m.classList.remove('bajo'); const era = tab; tab = b.dataset.tab; surViva = null; if (era === 'editar') { sel = null; if (E3) E3.marcar(null); } confirma = null; panel(); if (modo === 'plano') dib(); });
   $('#panel').addEventListener('click', e => {
     const b = e.target.closest('button,li[data-ids]'); if (!b || e.target.closest('a')) return; const d = b.dataset, i = st.items.find(k => k.id === sel);
     if (d.ids) return on.elige(d.ids); if (d.g) { grupo = d.g; return panel(); } if (d.pon) return poner(d.pon); if (d.estilo) return estilo(ESTILOS.find(q => q.id === d.estilo));
-    if (d.dist) { const propios = st.items.filter(q => q.fijo || q.t === 'propio'); st.items = [...propios, ...armaItems(d.dist, st.dims, 1)]; if (st.estilo) st.items.forEach(q => T(q).c.forEach((v, k) => { if (v in PAPEL && !q.fijo && q.t !== 'propio') delete q['c' + (k + 1)]; })); sel = null; todo(); apunta(); return aviso(DISTRIBUCIONES[d.dist][0]); }
+    if (d.dist) { const propios = st.items.filter(q => q.fijo || q.t === 'propio'); st.items = [...propios, ...armaItems(d.dist, st.dims, 1)]; if (st.estilo) st.items.forEach(q => T(q).c.forEach((v, k) => { if (v in PAPEL && !q.fijo && q.t !== 'propio') delete q['c' + (k + 1)]; })); sel = null; todo(); apunta(); return aviso(mia().dist[d.dist][0]); }
     if (d.bar) { st.sur.estiloBaranda = d.bar; todo(); return apunta(); } if (d.losa) { st.sur.estiloLosaBano = d.losa; todo(); return apunta(); }
     if (d.piso) { const [z, m] = d.piso.split(':'); st.sur.pisos[z] = { m, c: PISO_COLOR[m] }; surViva = null; todo(); return apunta(); }
     if (d.rot && i) { i.r = ((i.r + +d.rot + 540) % 360) - 180; encaja(plano(st.dims), i, i.x, i.z); cambio(i); return apunta(); }
     if (d.u) { pref.u = d.u; guarda('casa.pref', pref); panel(); if (modo === 'plano') dib(); return; }
-    if (d.abre) return abre(d.abre); if (d.ren) return pide('Nombre del diseño', disenos[d.ren].n, v => { disenos[d.ren].n = v; disenos[d.ren].mod = Date.now(); guarda('casa.disenos', disenos); sucio.add(d.ren); sube(); panel(); botones(); });
-    if (d.borra) { if (confirma !== d.borra) { confirma = d.borra; return panel(); } confirma = null; delete disenos[d.borra]; borrados.push(d.borra); guarda('casa.borrados', borrados); guarda('casa.disenos', disenos); if (nube) nube.doc(d.borra).delete().catch(() => { }); return d.borra === act ? abre(Object.keys(disenos)[0]) : panel(); }
+    if (d.casa) { if (d.casa !== cid(st)) { asegura(); abre(ultimo(d.casa)); } return; } if (d.abre) return abre(d.abre); if (d.ren) return pide('Nombre del diseño', disenos[d.ren].n, v => { disenos[d.ren].n = v; disenos[d.ren].mod = Date.now(); guarda('casa.disenos', disenos); sucio.add(d.ren); sube(); panel(); botones(); });
+    if (d.borra) { if (confirma !== d.borra) { confirma = d.borra; return panel(); } confirma = null; delete disenos[d.borra]; borrados.push(d.borra); guarda('casa.borrados', borrados); guarda('casa.disenos', disenos); if (nube) nube.doc(d.borra).delete().catch(() => { }); return d.borra === act ? abre(ultimo(cid(st))) : panel(); }
     switch (d.a) {
       case 'volver': return $('#antes').click();
       case 'mio': return mio();
@@ -126,8 +131,8 @@
       case 'quita': return quita();
       case 'modo': i.modo = 'foto'; cambio(i, 1); panel(); return apunta();
       case 'modo3': i.modo = 'modelo'; cambio(i, 1); panel(); return apunta();
-      case 'original': st.sur = copia(SUR_BASE); st.pal = null; st.estilo = null; todo(); return apunta();
-      case 'copia': case 'nuevo': { const k = nid(), s = d.a === 'copia' ? copia(st) : nuevo(); disenos[k] = { n: d.a === 'copia' ? disenos[act].n + ' (copia)' : `Diseño ${Object.keys(disenos).length + 1}`, mod: Date.now(), st: s }; abre(k); persiste(); panel(); return aviso('Diseño creado'); }
+      case 'original': st.sur = copia(mia().sur); st.pal = null; st.estilo = null; todo(); return apunta();
+      case 'copia': case 'nuevo': { const k = nid(), s = d.a === 'copia' ? copia(st) : nuevo(cid(st)); disenos[k] = { n: d.a === 'copia' ? disenos[act].n + ' (copia)' : `Diseño ${Object.keys(disenos).length + 1}`, mod: Date.now(), st: s }; abre(k); persiste(); panel(); return aviso('Diseño creado'); }
       case 'pedir': return pedir();
     }
   });
@@ -139,7 +144,7 @@
   $('#panel').addEventListener('change', e => {
     const d = e.target.dataset, i = st.items.find(k => k.id === sel), v = deU(parseFloat(String(e.target.value).replace(',', '.'))); if (d.c) return apunta();
     if (d.m && i) { if (!num(v) || v < 0 || (d.m !== 'y' && v < .01) || v > 5) return panel(); i[d.m] = v; if (d.m === 'h' || d.m === 'y') { i.h = Math.min(i.h, st.dims.H); i.y = Math.min(i.y || 0, st.dims.H - i.h); } encaja(plano(st.dims), i, i.x, i.z); cambio(i, 1); panel(); return apunta(); }
-    if (d.dim) { const lim = { W: [3.4, 7], L: [6.5, 13], H: [2.1, 3.6] }[d.dim]; if (!num(v)) return panel(); const n = Math.max(lim[0], Math.min(lim[1], v)), k = n / st.dims[d.dim]; if (n !== v) aviso('Ajustado al rango posible'); st.dims[d.dim] = n; if (d.dim !== 'H') st.items.forEach(q => { if (d.dim === 'W') q.x *= k; else q.z *= k; }); const p = plano(st.dims); st.items.forEach(q => esMural(q) ? encaja(p, q, q.x, q.z) : encaja(p, q, q.x, q.z, !q.fijo)); P2.v = null; todo(); return apunta(); }
+    if (d.dim) { const lim = mia().lim[d.dim]; if (!num(v)) return panel(); const n = Math.max(lim[0], Math.min(lim[1], v)), k = n / st.dims[d.dim]; if (n !== v) aviso('Ajustado al rango posible'); st.dims[d.dim] = n; if (d.dim !== 'H') st.items.forEach(q => { if (d.dim === 'W') q.x *= k; else q.z *= k; }); const p = plano(st.dims); st.items.forEach(q => esMural(q) ? encaja(p, q, q.x, q.z) : encaja(p, q, q.x, q.z, !q.fijo)); P2.v = null; todo(); return apunta(); }
     if ('reemplazo' in d && i && CATALOGO[e.target.value]) { const c = CATALOGO[e.target.value]; Object.assign(i, { t: e.target.value, w: c.t[0], d: c.t[1], h: c.t[2], y: c.y || 0 }); delete i.c1; delete i.c2; delete i.n; delete i.foto; encaja(plano(st.dims), i, i.x, i.z); cambio(i, 1); panel(); apunta(); }
   });
 
@@ -181,28 +186,26 @@
   async function pedir() {
     const q = pedido.trim(); if (!q || pensando) return; pensando = true; respuesta = ''; panel(); const k = act;
     try {
-      const p = plano(st.dims), cm = v => Math.round(v * 100), mov = st.items.filter(i => !i.fijo), r = await claude.pide(`Eres diseñador de interiores. Modifica esta primera planta según el pedido. Coordenadas en cm: x de 0 (pared de la escalera) a ${cm(st.dims.W)} (pared del patio); z de 0 (pared del TV y puerta de entrada) a ${cm(st.dims.L)} (fondo de la cocina). x,z es el centro de la pieza. r en grados: 0 mira hacia z+, 180 mira hacia el TV (z=0), 90 mira hacia x+, -90 mira hacia x=0.
-Zonas: sala z 0-${cm(p.Z(3.4))}; comedor z ${cm(p.Z(3.4))}-${cm(p.Z(6.2))}; cocina z>${cm(p.Z(6.3))}. Prohibido ocupar: escalera (x<${cm(p.esc.x + .1)}, z ${cm(p.Z(1.15))}-${cm(p.Z(5.2))}); puerta de entrada (x ${cm(p.X(3.62))}-${cm(p.X(4.54))}, z<90); puerta del patio (x>${cm(st.dims.W - .5)}, z ${cm(p.Z(2.75))}-${cm(p.Z(4.15))}). Deja un paso de 90 cm por el lado del patio (x>${cm(p.X(3.6))}) desde la entrada hasta la cocina, 35-45 cm entre sofá y mesa de centro y 90 cm alrededor del comedor.
+      const p = plano(st.dims), cm = v => Math.round(v * 100), mov = st.items.filter(i => !i.fijo), r = await claude.pide(`Eres diseñador de interiores. ${mia().guia(p, cm)}
 Catálogo (clave: nombre [ancho,fondo,alto]): ${Object.entries(CATALOGO).filter(([k]) => k !== 'propio').map(([k, c]) => `${k}: ${c.n} [${c.t.map(cm)}]${c.mural ? ' pared' : ''}`).join('; ')}.
 Piezas actuales: ${JSON.stringify(mov.map(i => ({ id: i.id, t: i.t, n: i.n, x: cm(i.x), z: cm(i.z), r: i.r, w: cm(i.w), d: cm(i.d), h: cm(i.h), c: colorDe(st, i) })))}
 Superficies actuales: ${JSON.stringify(st.sur)}. Pisos posibles: ${Object.keys(PISOS)}.
 Pedido: ${JSON.stringify(q)}
-Responde SOLO un objeto JSON: {"explicacion":"1 a 3 frases en español para el dueño","sur":{solo claves que cambian, con #rrggbb},"pisos":{"sala|cocina|bano":{"m":"clave","c":"#rrggbb"}},"quitar":["id"],"cambiar":[{"id":"","x":n,"z":n,"r":n,"c1":"#rrggbb","c2":"#rrggbb"}],"poner":[{"t":"clave","x":n,"z":n,"r":n,"w":n,"d":n,"h":n,"c1":"#rrggbb","c2":"#rrggbb"}]}. Haz solo lo que pide.`);
+Responde SOLO un objeto JSON: {"explicacion":"1 a 3 frases en español para el dueño","sur":{solo claves que cambian, con #rrggbb},"pisos":{"${mia().pisosN.map(q => q[0]).join('|')}":{"m":"clave","c":"#rrggbb"}},"quitar":["id"],"cambiar":[{"id":"","x":n,"z":n,"r":n,"c1":"#rrggbb","c2":"#rrggbb"}],"poner":[{"t":"clave","x":n,"z":n,"r":n,"w":n,"d":n,"h":n,"c1":"#rrggbb","c2":"#rrggbb"}]}. Haz solo lo que pide.`);
       if (act !== k) return; const hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v), pon = (i, o) => { ['c1', 'c2'].forEach(c => hex(o[c]) && (i[c] = o[c])); if (num(o.r) && o.r !== null && o.r !== undefined) i.r = +o.r; ['w', 'd', 'h'].forEach(c => { if (o[c] >= 1 && o[c] <= 500) i[c] = Math.min(o[c] / 100, c === 'h' ? st.dims.H : 5); }); const nx = o.x > 0 ? o.x / 100 : i.x, nz = o.z > 0 ? o.z / 100 : i.z; encaja(p, i, nx, nz); };
-      for (const [a, v] of Object.entries(r.sur || {})) if (hex(v) && SUPERFICIES.some(s => s[0] === a)) st.sur[a] = v; for (const [a, v] of Object.entries(r.pisos || {})) if (st.sur.pisos[a] && v && Object.hasOwn(PISOS, v.m)) st.sur.pisos[a] = { m: v.m, c: hex(v.c) ? v.c : PISO_COLOR[v.m] };
-      const fuera = new Set([].concat(r.quitar || [])); st.items = st.items.filter(i => i.fijo || !fuera.has(i.id)); for (const o of [].concat(r.cambiar || [])) { const i = st.items.find(a => a.id === o.id && !a.fijo); if (i) pon(i, o); } for (const o of [].concat(r.poner || []).slice(0, 40)) if (o && o.t !== 'propio' && Object.hasOwn(CATALOGO, o.t)) { const i = mueble([o.t, p.X(2.5), p.Z(3), 0]); pon(i, o); st.items.push(i); }
+      for (const [a, v] of Object.entries(r.sur || {})) if (hex(v) && mia().superficies.some(s => s[0] === a)) st.sur[a] = v; for (const [a, v] of Object.entries(r.pisos || {})) if (st.sur.pisos[a] && v && Object.hasOwn(PISOS, v.m)) st.sur.pisos[a] = { m: v.m, c: hex(v.c) ? v.c : PISO_COLOR[v.m] };
+      const fuera = new Set([].concat(r.quitar || [])); st.items = st.items.filter(i => i.fijo || !fuera.has(i.id)); for (const o of [].concat(r.cambiar || [])) { const i = st.items.find(a => a.id === o.id && !a.fijo); if (i) pon(i, o); } for (const o of [].concat(r.poner || []).slice(0, 40)) if (o && o.t !== 'propio' && Object.hasOwn(CATALOGO, o.t)) { const i = mueble([o.t, p.X(p.puestos.Sala[0]), p.Z(p.puestos.Sala[1]), 0]); pon(i, o); st.items.push(i); }
       respuesta = String(r.explicacion || 'Listo.').slice(0, 600); sel = null; const n = revisar(st, fmt).av.filter(a => !a.ok).length; if (n) respuesta += ` Mira la pestaña Revisión: hay ${n} ${n > 1 ? 'avisos' : 'aviso'}.`; escena(); apunta();
     } catch (e) { respuesta = e && e.code === 'rate_limited' ? 'Llegaste al límite de uso por ahora. Prueba más tarde.' : 'No pude completar el diseño. Prueba con un pedido más concreto.'; } finally { pensando = false; panel(); }
   }
 
   // Vistas
-  const VIS = { todo: 'Toda la planta', sala: 'Sala', comedor: 'Comedor', cocina: 'Cocina', bano: 'Baño' };
-  $('#vistas').innerHTML = Object.entries(VIS).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join('');
-  $('#vistas').onclick = e => { const v = e.target.dataset.v; if (!v) return; if (modo === 'plano') { const z = plano(st.dims).zonas.find(q => q.id === v); if (!z) P2.centra(); else { const a = P2.caja.clientWidth / P2.caja.clientHeight, w0 = z.x1 - z.x0 + .9, h0 = z.z1 - z.z0 + .9, h = Math.max(h0, w0 / a), w = h * a; P2.v = { x: (z.x0 + z.x1) / 2 - w / 2, y: (z.z0 + z.z1) / 2 - h / 2, w, h }; } P2.encuadra(); } else if (E3) E3.vista(v); };
+  const botonesVista = () => { $('#vistas').innerHTML = plano(st.dims).vistas.map(([k, v]) => `<button data-v="${k}">${v}</button>`).join(''); }; botonesVista();
+  $('#vistas').onclick = e => { const v = e.target.dataset.v; if (!v) return; cuarto = v; if (modo === 'plano') { const z = plano(st.dims).zonas.find(q => q.id === v); if (!z) P2.centra(); else { const a = P2.caja.clientWidth / P2.caja.clientHeight, w0 = z.x1 - z.x0 + .9, h0 = z.z1 - z.z0 + .9, h = Math.max(h0, w0 / a), w = h * a; P2.v = { x: (z.x0 + z.x1) / 2 - w / 2, y: (z.z0 + z.z1) / 2 - h / 2, w, h }; } P2.encuadra(); } else if (E3) E3.vista(v); };
   function cambiaModo(m) { if (!E3 && m !== 'plano') return aviso('Este dispositivo no pudo abrir el 3D'); const era = modo; modo = m; document.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === m)); $('#plano').hidden = m !== 'plano'; $('#tres').hidden = m === 'plano'; $('#pasos').hidden = m !== 'caminar'; $('#luz').hidden = m === 'plano'; if (m === 'plano') { P2.st = visto(); P2.centra(); dib(); } else if (m !== E3.modo) E3.cambiar(m); if (m !== 'plano') { E3.medir(); E3.pide(); } if (m === 'caminar' && era !== m) aviso('Arrastra para mirar; toca el piso para caminar'); }
   document.querySelector('.seg').onclick = e => e.target.dataset.modo && cambiaModo(e.target.dataset.modo);
   $('#deshacer').onclick = () => salta(atras, adelante); $('#rehacer').onclick = () => salta(adelante, atras); $('#nombre').onclick = () => { tab = 'casa'; sel = null; $('main').classList.remove('bajo'); if (E3) E3.marcar(null); panel(); };
-  $('#antes').onclick = e => { antes = !antes; HOY.dims = { ...BASE }; HOY.luz = st.luz; e.target.setAttribute('aria-pressed', antes); e.target.textContent = antes ? 'Ver mi diseño' : 'Ver cómo está hoy'; todo(); };
+  $('#antes').onclick = e => { antes = !antes; hoy().luz = st.luz; e.target.setAttribute('aria-pressed', antes); e.target.textContent = antes ? 'Ver mi diseño' : 'Ver cómo está hoy'; todo(); };
   const luzB = () => { $('#luz').textContent = st.luz === 'noche' ? 'Día' : 'Noche'; }; $('#luz').onclick = () => { st.luz = st.luz === 'noche' ? 'dia' : 'noche'; if (E3) { E3.st.luz = st.luz; E3.luz(st.luz); } luzB(); apunta(); };
   $('#pasos').addEventListener('pointerdown', e => { const t = e.target.dataset.t; if (t && E3) { e.target.setPointerCapture(e.pointerId); E3.tecla(t, true); } }); ['pointerup', 'pointercancel'].forEach(n => $('#pasos').addEventListener(n, e => { if (E3) ['w', 'a', 's', 'd'].forEach(t => E3.tecla(t, false)); }));
   const FL = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', w: 'w', a: 'a', s: 's', d: 'd' };
@@ -222,9 +225,9 @@ Responde SOLO un objeto JSON: {"explicacion":"1 a 3 frases en español para el d
     usa('downloads').then(d => { bajar = d; $('#foto').hidden = !d; }); usa('assets').then(a => activos = a);
     usa('sample').then(async s => { if (!s) return; let img = false; try { img = !!(await s.limits()).images; } catch { } claude = { img, pide: async (t, images) => { const r = await s(t, { cache: false, ...(images ? { images } : {}) }), a = r.text.indexOf('{'), b = r.text.lastIndexOf('}'); return JSON.parse(r.text.slice(a, b + 1)); } }; if (tab === 'estilos') panel(); });
     const [db, user] = await Promise.all([usa('db'), usa('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; const c = db.collection('data/users/' + id);
-    try { const r = await c.get(); if (r.metadata && r.metadata.fromCache) return; const virgen = !disenos[act].mod && Object.keys(disenos).length === 1, tocado = disenos[act].mod; let ult = null;
-      r.docs.forEach(q => { const v = copia(q.data()), k = q.id; if (!valido(v) || borrados.includes(k)) return; if (!disenos[k] || disenos[k].mod < v.mod) { disenos[k] = v; if (k === act && !(sucio.has(act) || tocado > v.mod)) ult = act; } if (virgen && (!ult || disenos[ult].mod < v.mod)) ult = k; });
-      nube = c; for (const k in disenos) { const q = r.docs.find(x => x.id === k); if (disenos[k].mod && (!q || q.data().mod < disenos[k].mod)) sucio.add(k); } if (ult) { if (virgen && ult !== act) delete disenos[act]; abre(ult); } guarda('casa.disenos', disenos); sube(); if (tab === 'casa') panel();
+    try { const r = await c.get(); if (r.metadata && r.metadata.fromCache) return; const miC = cid(st), virgen = !disenos[act].mod, tocado = disenos[act].mod, intactos = Object.keys(disenos).filter(k => !disenos[k].mod); let ult = null;
+      r.docs.forEach(q => { const v = copia(q.data()), k = q.id; if (!valido(v) || borrados.includes(k)) return; if (!disenos[k] || disenos[k].mod < v.mod) { disenos[k] = v; if (k === act && !(sucio.has(act) || tocado > v.mod)) ult = act; } if (virgen && cid(v.st) === miC && (!ult || disenos[ult].mod < v.mod)) ult = k; });
+      nube = c; for (const k in disenos) { const q = r.docs.find(x => x.id === k); if (disenos[k].mod && (!q || q.data().mod < disenos[k].mod)) sucio.add(k); } if (ult) abre(ult); intactos.forEach(k => { if (k !== act && !disenos[k].mod && Object.keys(disenos).some(j => j !== k && cid(disenos[j].st) === cid(disenos[k].st))) delete disenos[k]; }); guarda('casa.disenos', disenos); sube(); if (tab === 'casa') panel();
     } catch { }
   }
 
