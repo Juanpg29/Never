@@ -29,7 +29,7 @@ function App() {
   const setLang = useCallback((l: string) => { localStorage.setItem('qp-lang', l); setL(l) }, []), t = useCallback((k: string, v?: any) => tr(lang, k, v), [lang])
   const toast = useCallback((s: string) => setMsg({ s, k: Date.now() }), []), err = useCallback((e: any) => errText(t, e), [t])
   const reload = useCallback(async () => {
-    try { const m = await get('/auth/me'); setScope(m.user.id, m.org?.id ?? ''); cachePut('@me', m); setLang(m.user.lang); setMe(m); syncDrafts() }
+    try { const m = await get('/auth/me'); setScope(m.user.id, m.org?.id ?? ''); cachePut('@me', m); setLang(m.user.lang); setMe(m); syncDrafts(); warm() }
     catch (e: any) { if (e.status === 401) setMe(null); else { const m = await cacheGet('@me'); if (m) { setScope(m.user.id, m.org?.id ?? ''); setLang(m.user.lang); setMe(m) } else setMe(null) } }
   }, [setLang])
   const start = useCallback(async () => { const ok = await unlock(t('Desbloquea QuotePro')); setLocked(!ok); if (ok) await reload() }, [reload, t])
@@ -75,4 +75,6 @@ function In() {
 if (NATIVE && !location.pathname.startsWith('/app')) history.replaceState(null, '', '/app')
 const m = /^\/p\/([^/]+)/.exec(location.pathname)
 createRoot(document.getElementById('root')!).render(<StrictMode>{m ? <Suspense><Portal token={m[1]} /></Suspense> : <App />}</StrictMode>)
+// Con la sesión abierta, el editor y las listas quedan cargados: abren al instante y también si se va la red.
+export const warm = () => setTimeout(() => { import('./quote.tsx').catch(() => {}); import('./quotes.tsx').catch(() => {}); import('./clients.tsx').catch(() => {}) }, 1500)
 if (!NATIVE && 'serviceWorker' in navigator && import.meta.env.PROD) { navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(async (r) => r.active?.postMessage({ cache: await (await fetch('/precache.json')).json() })).catch(() => {}); addEventListener('appinstalled', () => track('install')) }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { breakEven, computeProfit, computeTotals, emptyDoc, emptyItem, marginToMarkup, markupToMargin, parseDoc, publicDoc } from '../../src/shared/quote.ts'
-import { dec, divRound, fmtMoney, isDec, lineAmount, minorToDec, pctOf, toMinor } from '../../src/shared/money.ts'
+import { dec, divRound, fmtMoney, isDec, lineAmount, minorToDec, pctOf, toMinor, fmtQty } from '../../src/shared/money.ts'
 import { advise } from '../../src/shared/advisor.ts'
 const d = (o = {}, items: any[] = [{ price: '100', cost: '60' }]) => emptyDoc({ items: items.map((i) => emptyItem({ name: 'x', ...i })), ...o })
 describe('decimales', () => {
@@ -29,3 +29,4 @@ describe('rentabilidad', () => {
   })
 })
 test('publicDoc elimina datos internos y parseDoc descarta campos desconocidos', () => { const s = JSON.stringify(publicDoc(d({ internalNote: 'N', commissionPct: '3' }))); expect(s).not.toMatch(/cost|internalNote|commission|target/); expect(parseDoc({ ...d(), hack: 1 })).not.toHaveProperty('hack'); expect(() => parseDoc(null)).toThrow(); expect(() => parseDoc({ ...d(), __proto__: null, items: 'x' })).toThrow() })
+test('cantidades y dinero usan el mismo separador decimal', () => { for (const [c, l, s] of [['USD', 'es', '.'], ['MXN', 'es', '.'], ['EUR', 'es', ','], ['USD', 'en', '.']] as const) { expect(fmtQty('3.2', c, l)).toBe('3' + s + '2'); expect(fmtMoney(320, c, l)).toContain('3' + s + '20') } })

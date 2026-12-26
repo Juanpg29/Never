@@ -32,6 +32,8 @@ jobs:
       - run: npm run build
       - run: npm run test:e2e -- --project=${{ matrix.project }}
         env: { QP_ALL: '1' }
+      - run: for f in test-results/*/error-context.md; do head -c 6000 "$f"; done
+        if: failure()
       - uses: actions/upload-artifact@v5
         if: failure()
         with: { name: 'fallo-${{ matrix.project }}', path: quotepro/test-results, retention-days: 7 }

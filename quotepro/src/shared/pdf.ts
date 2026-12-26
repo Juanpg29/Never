@@ -1,4 +1,4 @@
-import { fmtMoney } from './money.ts'
+import { fmtMoney, fmtQty, localeOf } from './money.ts'
 import { computeTotals, cleanChoice, inPackage, type Choice, type Look, type QuoteDoc } from './quote.ts'
 import { t } from './i18n.ts'
 
@@ -22,7 +22,7 @@ export function buildPdf(x: PdfInput): any {
   const inclLines = tot.lines.filter((l) => l.included), optional = x.kind === 'quote' && !x.accepted ? tot.lines.filter((l) => l.item.optional && !l.included && inPackage(l.item, ch.pkg)) : []
   const row = (l: (typeof tot.lines)[number]) => [
     { stack: [{ text: l.item.name || '—', bold: tpl !== 'minimal' }, ...(l.item.desc ? [small(l.item.desc)] : []), ...(Number(l.item.discountPct) > 0 ? [small(T('Descuento {p} %', { p: l.item.discountPct! }))] : [])] },
-    { text: `${Number(l.item.qty).toLocaleString(L, { maximumFractionDigits: 4 })}${l.item.unit ? ' ' + l.item.unit : ''}`, alignment: 'right' },
+    { text: `${fmtQty(l.item.qty, d.currency, L)}${l.item.unit ? ' ' + l.item.unit : ''}`, alignment: 'right' },
     { text: unit(l.item.price, d.currency, L), alignment: 'right' }, { text: m(l.net), alignment: 'right' },
   ]
   const th = (s: string, a = 'left') => ({ text: s, fontSize: 9, bold: true, alignment: a, color: tpl === 'corporate' ? on : soft, fillColor: tpl === 'corporate' ? b.color : undefined })
@@ -73,7 +73,7 @@ const pairs = <X,>(a: X[]) => a.reduce<X[][]>((r, v, i) => (i % 2 ? r.at(-1)!.pu
 export function unit(price: string, cur: string, lang: string) {
   const f = (price.split('.')[1] ?? '').replace(/0+$/, '').length, base = fmtMoney(0, cur, lang), dp = (/0([.,])(0+)/.exec(base)?.[2] ?? '').length
   if (f <= dp) return fmtMoney(BigInt(Math.round(Number(price) * 10 ** dp)), cur, lang)
-  return new Intl.NumberFormat(lang === 'es' && cur === 'USD' ? 'es-US' : lang, { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol', minimumFractionDigits: dp, maximumFractionDigits: 6 }).format(price as any)
+  return new Intl.NumberFormat(localeOf(cur, lang), { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol', minimumFractionDigits: dp, maximumFractionDigits: 6 }).format(price as any)
 }
 export interface TableDoc { title: string; brand: Brand; lang: string; meta: [string, string][]; head: string[]; rows: string[][]; foot?: [string, string][] }
 /** Recibos y estados de cuenta */

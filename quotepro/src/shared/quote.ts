@@ -200,4 +200,4 @@ export function parseDoc(x: any): QuoteDoc {
     ...(x.look && typeof x.look === 'object' ? { look: { logo: x.look.logo ? id(x.look.logo, 'look.logo') : undefined, hide: x.look.hide ? true : undefined, color: x.look.color ? (/^#[0-9a-fA-F]{6}$/.test(x.look.color) ? String(x.look.color) : fail('look.color')) : undefined, pos: one(x.look.pos, ['left', 'center', 'right'], 'left'), size: one(x.look.size, ['s', 'm', 'l'], 'm'), foot: opt(x.look.foot, 300, 'look.foot') } } : {}),
   }
 }
-export class DocError extends Error { constructor(public field: string) { super(`invalid ${field}`) } }
+export class DocError extends Error { field: string; constructor(field: string) { super(`invalid ${field}`); this.field = field } }

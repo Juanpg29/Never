@@ -54,14 +54,15 @@ export function minorToDec(m: bigint | number, dp: number): string {
   return (n < 0n ? '-' : '') + (dp ? `${s.slice(0, -dp)}.${s.slice(-dp)}` : s)
 }
 const LOCALE: Record<string, string> = { es: 'es', en: 'en-US' }
+/** Región del documento: con dólares o pesos mexicanos el español usa punto decimal; con euros o pesos colombianos, coma. */
+export const localeOf = (currency: string, lang = 'es') => lang === 'es' ? ({ USD: 'es-US', MXN: 'es-MX', EUR: 'es-ES', COP: 'es-CO', ARS: 'es-AR', CLP: 'es-CL', PEN: 'es-PE', DOP: 'es-DO' }[currency] ?? 'es-419') : LOCALE[lang] ?? lang
+export const fmtQty = (v: string | number, currency: string, lang = 'es') => Number(v).toLocaleString(localeOf(currency, lang), { maximumFractionDigits: 4 })
 const fmtCache = new Map<string, Intl.NumberFormat>()
 export function fmtMoney(minor: bigint | number, currency: string, lang = 'es'): string {
   const dp = currencyDecimals(currency), k = `${lang}|${currency}`
   let f = fmtCache.get(k)
   if (!f) {
-    // es-US usa punto decimal y separador de miles, lo habitual con dólares; el resto usa el formato de su región
-    const loc = lang === 'es' ? ({ USD: 'es-US', MXN: 'es-MX', EUR: 'es-ES', COP: 'es-CO', ARS: 'es-AR', CLP: 'es-CL', PEN: 'es-PE', DOP: 'es-DO' }[currency] ?? 'es-419') : LOCALE[lang] ?? lang
-    try { f = new Intl.NumberFormat(loc, { style: 'currency', currency, minimumFractionDigits: dp, maximumFractionDigits: dp, currencyDisplay: 'narrowSymbol' }) }
+    try { f = new Intl.NumberFormat(localeOf(currency, lang), { style: 'currency', currency, minimumFractionDigits: dp, maximumFractionDigits: dp, currencyDisplay: 'narrowSymbol' }) }
     catch { f = new Intl.NumberFormat('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) }
     fmtCache.set(k, f)
   }
