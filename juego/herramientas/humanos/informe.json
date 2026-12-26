@@ -3,8 +3,8 @@
   "id": "bruno",
   "ropa": [
    11798,
-   6140,
-   1727,
+   6144,
+   1731,
    690
   ],
   "mano": [
@@ -18,16 +18,16 @@
    832
   ],
   "binKB": 834,
-  "crudoKB": 1595,
+  "crudoKB": 1596,
   "segundos": {
-   "cuerpo": 1.7,
-   "prendas": 40.4,
-   "equipo": 41.1,
-   "atlas": 45.6,
-   "oclusion": 46.2,
-   "horneado ropa": 54.8,
-   "piel": 81.9,
-   "total": 88.7
+   "cuerpo": 0.7,
+   "prendas": 8.3,
+   "equipo": 8.9,
+   "atlas": 13.4,
+   "oclusion": 13.9,
+   "horneado ropa": 21.7,
+   "piel": 49.9,
+   "total": 57.6
   },
   "alta": 149318,
   "mahalanobis": 0.92,
@@ -37,43 +37,43 @@
   },
   "correcciones": [],
   "texturasKB": {
-   "media": 2053,
-   "alta": 7967
+   "media": 2045,
+   "alta": 7918
   }
  },
  "taro": {
   "id": "taro",
   "ropa": [
-   22217,
-   9331,
-   3109,
-   1942
+   22216,
+   11569,
+   3850,
+   1887
   ],
   "pelo": [
-   216,
-   216
+   832,
+   832
   ],
-  "binKB": 417,
-  "crudoKB": 774,
+  "binKB": 430,
+  "crudoKB": 802,
   "texturasKB": {
-   "media": 2232,
-   "alta": 8454
+   "media": 2191,
+   "alta": 8322
   },
   "segundos": {
-   "cuerpo": 1,
-   "prendas": 1.6,
-   "equipo": 89.6,
-   "atlas": 136,
-   "oclusion": 137.2,
-   "horneado ropa": 143.9,
-   "piel": 167.2,
-   "total": 174.1
+   "cuerpo": 0.7,
+   "prendas": 83.4,
+   "equipo": 130.2,
+   "atlas": 168.3,
+   "oclusion": 169.6,
+   "horneado ropa": 177.3,
+   "piel": 200.5,
+   "total": 206.8
   },
-  "alta": 368374,
+  "alta": 368274,
   "mahalanobis": 0.8,
   "piel_atravesada": {
-   "abajo": 4,
-   "arriba": 1
+   "abajo": 2,
+   "arriba": 0
   },
   "correcciones": []
  },
@@ -81,9 +81,9 @@
   "id": "noa",
   "ropa": [
    11799,
-   5426,
+   5418,
    1650,
-   621
+   624
   ],
   "mano": [
    6760,
@@ -98,18 +98,18 @@
   "binKB": 659,
   "crudoKB": 1281,
   "texturasKB": {
-   "media": 1981,
-   "alta": 7761
+   "media": 1969,
+   "alta": 7708
   },
   "segundos": {
-   "cuerpo": 1.5,
-   "prendas": 41.3,
-   "equipo": 41.8,
-   "atlas": 46.1,
-   "oclusion": 46.6,
-   "horneado ropa": 54.5,
-   "piel": 80.8,
-   "total": 87.3
+   "cuerpo": 0.5,
+   "prendas": 7.7,
+   "equipo": 8.2,
+   "atlas": 12.6,
+   "oclusion": 13.2,
+   "horneado ropa": 20.6,
+   "piel": 48.9,
+   "total": 55.7
   },
   "alta": 135396,
   "mahalanobis": 0.77,
@@ -123,9 +123,9 @@
   "id": "edna",
   "ropa": [
    10567,
-   4720,
-   1479,
-   643
+   4712,
+   1478,
+   636
   ],
   "mano": [
    6760,
@@ -140,18 +140,18 @@
   "binKB": 689,
   "crudoKB": 1311,
   "texturasKB": {
-   "media": 2095,
-   "alta": 8214
+   "media": 2085,
+   "alta": 8159
   },
   "segundos": {
-   "cuerpo": 2.2,
-   "prendas": 39.5,
-   "equipo": 40.1,
-   "atlas": 47,
-   "oclusion": 47.5,
-   "horneado ropa": 56.1,
-   "piel": 85.8,
-   "total": 91.8
+   "cuerpo": 0.8,
+   "prendas": 8.8,
+   "equipo": 9.5,
+   "atlas": 16.8,
+   "oclusion": 17.3,
+   "horneado ropa": 25.1,
+   "piel": 58,
+   "total": 71.3
   },
   "alta": 141810,
   "mahalanobis": 0.69,
@@ -164,36 +164,36 @@
  "iria": {
   "id": "iria",
   "ropa": [
-   22218,
-   9331,
-   3100,
-   2465
+   22217,
+   10374,
+   3707,
+   1985
   ],
   "pelo": [
-   1057,
-   216
+   1557,
+   832
   ],
-  "binKB": 445,
-  "crudoKB": 834,
+  "binKB": 442,
+  "crudoKB": 836,
   "texturasKB": {
-   "media": 2175,
-   "alta": 8168
+   "media": 2141,
+   "alta": 8086
   },
   "segundos": {
-   "cuerpo": 1,
-   "prendas": 1.4,
-   "equipo": 56.2,
-   "atlas": 93.8,
-   "oclusion": 97.5,
-   "horneado ropa": 118,
-   "piel": 147.6,
-   "total": 157.3
+   "cuerpo": 0.8,
+   "prendas": 67.4,
+   "equipo": 105.9,
+   "atlas": 136.4,
+   "oclusion": 137.6,
+   "horneado ropa": 144.7,
+   "piel": 180.8,
+   "total": 192
   },
-  "alta": 335252,
+  "alta": 327244,
   "mahalanobis": 0.83,
   "piel_atravesada": {
    "abajo": 0,
-   "arriba": 3
+   "arriba": 2
   },
   "correcciones": []
  },
@@ -201,9 +201,9 @@
   "id": "anselmo",
   "ropa": [
    12899,
-   6747,
-   1805,
-   912
+   6199,
+   2000,
+   874
   ],
   "mano": [
    6756,
@@ -215,95 +215,95 @@
    12242,
    832
   ],
-  "binKB": 594,
-  "crudoKB": 1126,
+  "binKB": 591,
+  "crudoKB": 1123,
   "texturasKB": {
-   "media": 2105,
-   "alta": 8239
+   "media": 2064,
+   "alta": 8062
   },
   "segundos": {
    "cuerpo": 0.8,
-   "prendas": 66.7,
-   "equipo": 68,
-   "atlas": 78.8,
-   "oclusion": 79.7,
-   "horneado ropa": 87.2,
-   "piel": 130.6,
-   "total": 138.1
+   "prendas": 4.1,
+   "equipo": 6.3,
+   "atlas": 16.6,
+   "oclusion": 17.8,
+   "horneado ropa": 28.9,
+   "piel": 73.3,
+   "total": 81.6
   },
-  "alta": 161466,
+  "alta": 160362,
   "mahalanobis": 0.82,
   "piel_atravesada": {
-   "abajo": 2,
-   "arriba": 31
+   "abajo": 21,
+   "arriba": 26
   },
   "correcciones": []
  },
  "tu": {
   "id": "tu",
   "ropa": [
-   22216,
-   9329,
-   3109,
-   2096
+   22215,
+   11255,
+   3818,
+   1920
   ],
   "pelo": [
-   1495,
-   216
+   2142,
+   832
   ],
-  "binKB": 450,
-  "crudoKB": 838,
+  "binKB": 461,
+  "crudoKB": 861,
   "texturasKB": {
-   "media": 2172,
-   "alta": 8197
+   "media": 2128,
+   "alta": 8055
   },
   "segundos": {
-   "cuerpo": 1,
-   "prendas": 1.6,
-   "equipo": 77.5,
-   "atlas": 124.9,
-   "oclusion": 126.1,
-   "horneado ropa": 132.6,
-   "piel": 135,
-   "total": 142.5
+   "cuerpo": 0.5,
+   "prendas": 67.1,
+   "equipo": 124.7,
+   "atlas": 153.3,
+   "oclusion": 154.6,
+   "horneado ropa": 162.3,
+   "piel": 187.7,
+   "total": 194
   },
-  "alta": 368184,
+  "alta": 362006,
   "mahalanobis": 0.77,
   "piel_atravesada": {
    "abajo": 2,
-   "arriba": 1
+   "arriba": 0
   },
   "correcciones": []
  },
  "rival1": {
   "id": "rival1",
   "ropa": [
-   22215,
-   9329,
-   3110,
-   1855
+   22216,
+   11179,
+   3798,
+   1796
   ],
   "pelo": [
-   6816,
-   216
+   7432,
+   832
   ],
   "binKB": 599,
-  "crudoKB": 1137,
+  "crudoKB": 1145,
   "texturasKB": {
-   "media": 2224,
-   "alta": 8426
+   "media": 2180,
+   "alta": 8304
   },
   "segundos": {
-   "cuerpo": 0.9,
-   "prendas": 93.7,
-   "equipo": 157.9,
-   "atlas": 178.1,
-   "oclusion": 179.4,
-   "horneado ropa": 186.5,
-   "piel": 247.3,
-   "total": 254.7
+   "cuerpo": 0.7,
+   "prendas": 77.4,
+   "equipo": 133.6,
+   "atlas": 157.5,
+   "oclusion": 158.9,
+   "horneado ropa": 166,
+   "piel": 187.8,
+   "total": 193.8
   },
-  "alta": 372732,
+  "alta": 369878,
   "mahalanobis": 0.84,
   "piel_atravesada": {
    "abajo": 1,
@@ -315,34 +315,34 @@
   "id": "rival2",
   "ropa": [
    22215,
-   11653,
-   3110,
-   1889
+   10841,
+   3651,
+   1797
   ],
   "pelo": [
-   1862,
-   216
+   2544,
+   832
   ],
   "binKB": 462,
-  "crudoKB": 860,
+  "crudoKB": 869,
   "texturasKB": {
-   "media": 2093,
-   "alta": 7907
+   "media": 2065,
+   "alta": 7800
   },
   "segundos": {
-   "cuerpo": 1.1,
-   "prendas": 2,
-   "equipo": 60.8,
-   "atlas": 124.5,
-   "oclusion": 125.7,
-   "horneado ropa": 132.7,
-   "piel": 135.1,
-   "total": 142
+   "cuerpo": 0.7,
+   "prendas": 72.9,
+   "equipo": 108.1,
+   "atlas": 131.3,
+   "oclusion": 132.3,
+   "horneado ropa": 139.2,
+   "piel": 171.7,
+   "total": 177.5
   },
-  "alta": 341522,
+  "alta": 335374,
   "mahalanobis": 0.86,
   "piel_atravesada": {
-   "abajo": 4,
+   "abajo": 2,
    "arriba": 0
   },
   "correcciones": []
