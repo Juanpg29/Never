@@ -1,6 +1,6 @@
 # Diseñador de mi casa
 
-Aplicación de diseño de interiores para una o varias casas: plano 2D con medidas, maqueta 3D, recorrido a pie, 74 piezas, 8 estilos, muebles propios con foto y revisión de paso y choques. Es independiente de la aplicación del consultorio que vive en la raíz.
+Aplicación de diseño de interiores para una o varias casas: plano 2D con medidas, maqueta 3D, recorrido a pie, 75 piezas, 8 estilos, muebles propios con foto y revisión de paso y choques. Es independiente de la aplicación del consultorio que vive en la raíz.
 
 Para abrirla: `npx serve casa` (necesita internet para cargar three.js).
 
