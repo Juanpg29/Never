@@ -2,7 +2,7 @@
 
 ## Antes de abrir al público
 
-- [ ] Conectar Cloudflare y publicar
+- [x] Publicar: <https://quotepro.fg462rdswk.workers.dev>
 - [ ] Verificar el nombre y la marca
 - [ ] Revisión legal
 - [ ] Probar en un iPhone y un Android reales

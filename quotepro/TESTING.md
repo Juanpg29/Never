@@ -58,3 +58,7 @@ npm run test:e2e
 4. Activar el modo avión, editar, volver a conectar y comprobar que se guardó.
 5. Pagar y cancelar un plan en modo de prueba de Stripe.
 6. Exportar los datos y eliminar la cuenta de prueba.
+
+## Prueba en la página publicada
+
+26 de diciembre de 2026, en Chrome con tamaño de iPhone: sitio, registro, cotización guardada, enlace al cliente, aceptación, PDF y eliminación de la cuenta de prueba. Todo correcto.
