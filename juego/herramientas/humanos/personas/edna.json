@@ -61,7 +61,7 @@
    ],
    "holgura": 0.018,
    "sobra": 0.06,
-   "bajo": -0.02,
+   "bajo": -0.012,
    "cintura": 0.1
   },
   {
@@ -78,8 +78,8 @@
    "faldon": 0.24,
    "vuelo": 0.0055,
    "solapa": 0,
-   "alto_cuello": 0.03,
-   "cuello": -0.035,
+   "alto_cuello": 0.022,
+   "cuello": -0.018,
    "escote": 0.3,
    "manga": 0.98,
    "boton": [

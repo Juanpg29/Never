@@ -26,11 +26,11 @@ def main(ficha, sal, T=2048):
     r = cara.rostro(q['genero'], q['edad'], q['semilla'], q['cara'].get('medidas'), q['cara'].get('variacion', .8), q['cara'].get('grasa', 0)); inf['mahalanobis'] = round(r['mahalanobis'], 2); hv = r['v']; oc = np.stack([esfera(hv[21451:22221]), esfera(hv[23021:23791])]); mid = oc.mean(0); cab = lambda x: (x - mid) * M + ojos; H = cab(hv); mc = cara.modelo(); fc = mc['fv'][:11144]
     q2 = dict(q['piel']); q2.update(q['pelo']); q2.update(edad=q['edad'], genero=q['genero'], semilla=q['semilla'], pelo=color_pelo(q).tolist()); q2['calva'] = q['pelo'].get('calva', 0); q2['pelo_ceja'] = (color_pelo(dict(pelo=dict(q['pelo'], canas=.45 * q['pelo'].get('canas', 0)))) * .8).tolist()
     # prendas
-    PZ = []; ult = None; S = {}
+    PZ = []; S = {}; botas = [(i, equipo.bota(cu0, R(i), s, dict(caras=fq, cana=d.get('cana', .15 if d['pieza'] == 'bota' else .02), tipo=d['pieza'], suela=d.get('suela', .022))), d) for cu0 in [equipo.Sup(v[:13380], fq)] for d in q.get('equipo', []) if d['pieza'] in ('bota', 'deportiva') for i, s in ((12, -1), (15, 1))]
     for d in q['ropa']:
         k = d['pieza']
         if k in ('arriba', 'abajo'):
-            cu_ = {a: b for a, b in d.items() if a not in ('color', 'detalles', 'boton', 'hilo', 'tris', 'costura')}; g = base.recordar('prenda', [k, cu_, v[::97], [S[x]['v'][::97] for x in S]], lambda: ropa.prenda(v, W, P, A, k, d, [(S[x]['v'], S[x]['f']) for x in S]), ['ropa.py']); g['v'], n = ropa.separar(g['v'], v[:13380], Nb[:13380], cKDTree(v[:13380]), .0035); inf.setdefault('piel_atravesada', {})[k] = n; S[k] = g; d = dict(d, detalles=list(d.get('detalles', [])) + ([dict(t='liso', y=['rodilla', 0])] if k == 'abajo' else [])); PZ.append(vestir.pieza(g['v'], g['f'], g['uv'], d.get('tris', 5200 if k == 'arriba' else 3600), d['tela'], d['color'], 'cuerpo', costura=d.get('costura', 1), detalles=[resolver(x, R, S, k) for x in d.get('detalles', [])], doble=True, nombre=k, dens=1.12 if k == 'arriba' else .95))
+            cu_ = {a: b for a, b in d.items() if a not in ('color', 'detalles', 'boton', 'hilo', 'tris', 'costura')}; g = base.recordar('prenda', [k, cu_, v[::97], [S[x]['v'][::97] for x in S]], lambda: ropa.prenda(v, W, P, A, k, d, [(S[x]['v'], S[x]['f']) for x in S]), ['ropa.py']); g['v'], inf.setdefault('tela_planchada', {})[k] = ropa.planchar(g['v'], g['f']); g['v'], n = ropa.separar(g['v'], v[:13380], Nb[:13380], cKDTree(v[:13380]), .0035); inf.setdefault('piel_atravesada', {})[k] = n; k == 'abajo' and fuera_de_bota(g, botas); S[k] = g; d = dict(d, detalles=list(d.get('detalles', [])) + ([dict(t='liso', y=['rodilla', 0])] if k == 'abajo' else [])); PZ.append(vestir.pieza(g['v'], g['f'], g['uv'], d.get('tris', 5200 if k == 'arriba' else 3600), d['tela'], d['color'], 'cuerpo', costura=d.get('costura', 1), detalles=[resolver(x, R, S, k) for x in d.get('detalles', [])], doble=True, nombre=k, dens=1.12 if k == 'arriba' else .95))
             for y in ('hilo', 'boton'):
                 if y in d: PZ[-1][y] = d[y]
     reloj('prendas'); vv = [S[k]['v'] for k in S]; ff = []; b = 0
@@ -41,7 +41,8 @@ def main(ficha, sal, T=2048):
         k = d['pieza']; col = d.get('color', [.1, .1, .1]); ma = d.get('material', 'ripstop')
         def add(m, tris, W_, **o): PZ.append(vestir.pieza(m['v'], m['f'], None, tris, o.pop('mat', ma), o.pop('col', col), W_, m, nombre=k, **o))
         if k in ('bota', 'deportiva'):
-            for i, s in ((12, -1), (15, 1)): add(equipo.bota(cu, RR[i], s, dict(caras=fq, cana=d.get('cana', .15 if k == 'bota' else .02), tipo=k, suela=d.get('suela', .022))), 1500, i, mat=d.get('material', 'cuero'), dens=1.0)
+            for i, m, d_ in botas:
+                if d_ is d: add(m, 1500, i, mat=d.get('material', 'cuero'), dens=1.0)
         elif k == 'chaleco': add(equipo.chaleco(ro, RR, d), 4200, 'torso', dens=1.0)
         elif k == 'casco': add(equipo.casco(ca, ojos, d), 2200, 3, mat='goma', dens=1.15); add(equipo.barboquejo(ca, ojos, men, d), 420, 3, col=[.02, .02, .018])
         elif k == 'cinturon': add(equipo.cinturon(ro, RR[10][1] + d.get('y', .078), d), 700, 'torso', mat=d.get('material', 'cuero'))
@@ -57,8 +58,13 @@ def main(ficha, sal, T=2048):
         if isinstance(k, int): L = [k - 1, k]; z = np.zeros_like(w); z[:, L] = w[:, L] + 1e-6; w = z
         elif k == 'torso': z = np.zeros_like(w); z[:, [0, 1, 2]] = w[:, [0, 1, 2]] + 1e-6; a = np.clip((X[:, 1] - RR[1][1]) / (RR[2][1] - RR[1][1]) * 1.1 + .15, 0, 1); 
         if k == 'torso': o = p['nombre'] == 'chaleco'; z = z / z.sum(1, keepdims=True); z = z * (.25 if o else 1); z[:, 2] += (.75 * a if o else 0); z[:, 1] += (.75 * (1 - a) if o else 0); w = z
+        elif p['nombre'] == 'arriba':  # el faldón reparte el paso entre cadera y muslos sin saltos en el centro
+            t = np.clip((RR[10][1] + .02 - X[:, 1]) / .16, 0, 1) * (np.abs(X[:, 0]) < .34) * (w[:, :3].sum(1) + w[:, 10:16].sum(1) > .5); z = np.zeros_like(w); m = alisar(-.075, .075, X[:, 0]); z[:, 10] = .92 * (1 - m); z[:, 13] = .92 * m; z[:, 0] = .08; t = t[:, None]; w = w / w.sum(1, keepdims=True) * (1 - t) + z * t
         elif k == 'cuello': z = np.zeros_like(w); a = np.clip((X[:, 1] - RR[3][1] + .11) / .1, 0, 1) * .45; z[:, 3] = a; z[:, 2] = 1 - a; w = z
         return ajuste.cuatro(w / w.sum(1, keepdims=True))
+    fa = next((d for d in q['ropa'] if d['pieza'] == 'arriba' and d.get('faldon')), None)
+    if fa:  # lo que el abrigo tapa siempre no se dibuja: así la pierna no lo atraviesa al andar
+        p = next(p for p in PZ if p['nombre'] == 'abajo'); a_ = next(p for p in PZ if p['nombre'] == 'arriba'); y = a_['v'][:, 1].min() + .09; k = (p['v'][p['f']][:, :, 1] < y).any(1); p['f'], p['uv'] = p['f'][k], p['uv'][k]
     U = vestir.unir(PZ, pesos); reloj('atlas'); oy = cKDTree(VV); 
     # el cuello y los hombros de la cabeza se recogen bajo la ropa
     cy = P[3][1] - .035; bj = np.flatnonzero(H[:11248, 1] < cy); d, i = ro.t.query(H[bj]); s = ((H[bj] - ro.v[i]) * ro.n[i]).sum(1); mete = (s > -.006) & (d < .06); H[bj[mete]] -= ro.n[i][mete] * (s[mete] + .006)[:, None]; H[bj[mete & (H[bj, 1] < cy - .05)], 1] -= .0
@@ -73,11 +79,21 @@ def main(ficha, sal, T=2048):
     pe = pelo.cabello(r, q2); X_ = cab(pe['v']); con = [d for d in q.get('equipo', []) if d['pieza'] == 'casco']
     if con:  # bajo el casco solo queda el pelo que asoma
         zc = (X_[:, 2] - ojos[2] - .075) / .1; bor = ojos[1] + np.interp(zc, [-1, -.62, -.38, .1, .42, .62, 1], [.05, .046, .03, .03, .0, -.035, -.045]) - .004; alto = X_[:, 1] - bor; m = pe['pest'] == 0; vt = np.zeros(len(X_), bool); f = pe['f']; mal = ((alto[f] > .0).any(1) & m[f].all(1)); pe['f'] = f[~mal]; pe['tarj'] = pe['tarj'][~mal]
-    d, i = cKDTree(VV).query(X_); n_ = vestir.normales(VV, FF)[i]; s = ((X_ - VV[i]) * n_).sum(1); k = (s < .006) & (d < .05); X_[k] += n_[k] * (.006 - s[k])[:, None]
+    d, i = cKDTree(VV).query(X_); n_ = vestir.normales(VV, FF)[i]; s = ((X_ - VV[i]) * n_).sum(1); k = (s < .006) & (d < .05); k &= s > -.012; X_[k] += n_[k] * (.006 - s[k])[:, None]
     g3 = lambda n: vestir.u(n * np.sign(M)); base.guardar(f'{sal}/malla.raw', P=P, ojos=(oc - mid) * M + ajuste.OJO + P[3], radio=np.median(np.linalg.norm(hv[21451:22221] - oc[0], axis=1)) * .01, escala=r['escala'],
         cara=H[:21451].astype(np.float32), cara_ao=vestir.oclusion(H[:21451], vestir.normales(H, mc['fv'][:21496])[:21451], occ[:1] + [(H, mc['fv'][11144:21496])], 24, .1), **{'ropa_' + k: U[k] for k in ('uv', 'f', 'pz')}, ropa_v=ajuste.a_base(U['v'], U['W'], A), ropa_n=normal_base(U['v'], U['n'], U['W'], A), ropa_W=U['W'], ropa_ao=ao, ropa_mat=np.array([p['mat'] for p in PZ])[U['pz']], ropa_doble=np.array([p['doble'] for p in PZ])[U['pz']],
         **({'mano_' + k: hm[k] for k in hm} if hm else {}), pelo_v=X_, pelo_n=g3(pe['n']), pelo_t=g3(pe['t']), pelo_uv=pe['uv'], pelo_f=pe['f'], pelo_az=pe['az'], pelo_s=pe['s'], pelo_tarj=pe['tarj'], pelo_pest=pe['pest'])
     inf.update(estatura=q['estatura'], alta=int(sum(p['alta'] for p in PZ) + len(mc['fv']) * 2), ropaTris=len(U['f']), peloTris=len(pe['f']), piezas=[p['nombre'] for p in PZ]); reloj('total'); json.dump(dict(inf, id=q['id'], nombre=q['nombre'], pelo=color_pelo(q).tolist(), iris=q['ojos']['iris'], estilo=q.get('estilo', {}), color=q.get('acento')), open(f'{sal}/informe.json', 'w'), ensure_ascii=False, indent=1); print(json.dumps(inf, ensure_ascii=False))
+def fuera_de_bota(g, botas):
+    """El bajo del pantalón cae por fuera de la caña baja: se separa 4 mm de la bota y se alisa el contorno."""
+    V = g['v'].astype(float)
+    for i, m, d in botas:
+        if d.get('cana', .15) > .09: continue
+        B = m['v']; B = B[B[:, 1] > .045]; alto = B[:, 1].max() + .02; eje = B[B[:, 1] > alto - .05].mean(0); k = np.flatnonzero((V[:, 1] < alto) & (np.abs(V[:, 0] - eje[0]) < .1)); pol = lambda X: (lambda r: (np.arctan2(r[:, 0], r[:, 2]), np.hypot(r[:, 0], r[:, 2])))(X - eje)
+        an, ra = pol(V[k]); ab, rb = pol(B); yb = B[:, 1]; nec = np.zeros(len(k)); dif = lambda x, y: np.abs((x - y + np.pi) % (2 * np.pi) - np.pi)
+        for j in range(len(k)): c = (dif(ab, an[j]) < .22) & (np.abs(yb - V[k[j], 1]) < .012); nec[j] = rb[c].max() + .005 if c.any() else 0
+        d_ = np.clip(nec - ra, 0, .022); D = np.exp(-(dif(an[:, None], an) / .25) ** 2 - ((V[k, 1][:, None] - V[k, 1]) / .012) ** 2); d_ = np.maximum(d_ * .6, (D * d_).sum(1) / D.sum(1)); V[k, 0] += np.sin(an) * d_; V[k, 2] += np.cos(an) * d_
+    g['v'] = V
 def esfera(p): A = np.c_[2 * p, np.ones(len(p))]; return np.linalg.lstsq(A, (p ** 2).sum(1), rcond=None)[0][:3]
 def normal_base(v, n, W, A): B = np.einsum('vb,bij->vij', W.astype(float), A[:, :3, :3]); return vestir.u(np.einsum('vji,vj->vi', B, n))
 def resolver(d, R, S, k):

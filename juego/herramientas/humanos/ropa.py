@@ -111,6 +111,19 @@ def prenda(v, W, P, A, pieza, q, colisionan=(), cuadros=46):
         cu = np.flatnonzero(HJ < .05); T3 = np.concatenate([[p[0], p[i], p[i + 1]] for p in F for i in range(1, len(p) - 1)]).reshape(-1, 3); n = np.zeros_like(V); fn = np.cross(V[T3[:, 1]] - V[T3[:, 0]], V[T3[:, 2]] - V[T3[:, 0]]); [np.add.at(n, T3[:, i], fn) for i in range(3)]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); bajo = cu[V[cu, 1] < np.quantile(V[HJ > .5, 1], .97)]; ar = cKDTree(V[bajo]); h = np.flatnonzero(HJ > .05)
         for _ in range(4): _, i = ar.query(V[h]); i = bajo[i]; s_ = ((V[h] - V[i]) * n[i]).sum(1); d_ = .010 * np.clip(HJ[h] * 1.6, 0, 1); k_ = s_ < d_; V[h[k_]] += n[i][k_] * (d_ - s_)[k_][:, None]
     ev.to_mesh_clear(); [bpy.data.objects.remove(x) for x in O + [o]]; return dict(v=V, f=F, uv=U, tela=q.get('tela', 'algodon'), pieza=pieza, q=q)
+def planchar(V, F, vueltas=22):
+    """Alisa solo donde la tela quedó arrugada sobre sí misma (codo, axila, ingle, cintura): ahí el relieve horneado sería ruido."""
+    F = np.asarray(F); n = len(V); E = np.unique(np.sort(np.concatenate([F[:, [i, (i + 1) % F.shape[1]]] for i in range(F.shape[1])]), 1), axis=0); E = E[E[:, 0] != E[:, 1]]; g = np.maximum(np.bincount(E.ravel(), minlength=n), 1)[:, None]
+    def med(x): o = np.zeros_like(x); np.add.at(o, E[:, 0], x[E[:, 1]]); np.add.at(o, E[:, 1], x[E[:, 0]]); return o / g
+    ed = np.concatenate([F[:, [i, (i + 1) % F.shape[1]]] for i in range(F.shape[1])]); k, c = np.unique(np.sort(ed, 1), axis=0, return_counts=True); borde = np.zeros(n, bool); borde[k[c == 1].ravel()] = True; V = V.astype(float).copy(); total = 0
+    for _ in range(3):
+        fn = np.cross(V[F[:, 2]] - V[F[:, 0]], V[F[:, -1]] - V[F[:, 1]]); N = np.zeros_like(V); [np.add.at(N, F[:, i], fn) for i in range(F.shape[1])]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); L = N
+        for _ in range(3): L = med(L)
+        r = np.clip((.80 - np.linalg.norm(L, axis=1)) / .22, 0, 1)[:, None]; total = max(total, int((r > .3).sum()))
+        for _ in range(4): r = np.maximum(r, med(r) * 1.05)
+        r = np.clip(r, 0, 1) * (~borde)[:, None]
+        for _ in range(vueltas): V += (med(V) - V) * r * .7
+    return V, total
 def separar(V, v_piel, N_piel, arb, d):
     """Última garantía contra la piel atravesada: empuja hacia fuera lo que quede a menos de d."""
     for _ in range(3): _, i = arb.query(V); s = ((V - v_piel[i]) * N_piel[i]).sum(1); m = s < d; V[m] += N_piel[i][m] * (d - s)[m][:, None]

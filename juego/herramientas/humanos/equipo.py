@@ -100,7 +100,8 @@ def bufanda(ro, R, ojo, q):
         return u(np.hypot((rr - I(ra, an) - .008) / .8, (y - .010) / 1.1) - .021 - plg, np.hypot((rr - I(rb, an) - .010) / .85, y + .026) - .021 - plg * .8, k=.010)
     return malla(f, c - [.19, .11, .20], c + [.19, .08, .19], .0036, lambda P: .0009 * np.sin(P[:, 1] * 900) * np.sin(np.arctan2(P[:, 0], P[:, 2]) * 90))
 def gafas(ca, ojo, q):
-    e = .032; z = ojo[2] - .0295
+    m_ = (np.abs(ca.v[:, 0]) > .016) & (np.abs(ca.v[:, 0]) < .052) & (np.abs(ca.v[:, 1] - ojo[1] + .003) < .023); e = .032; z = min(ojo[2] - .0295, float((ca.v[m_, 2] - np.abs(ca.v[m_, 0]) * .1).min()) - .0025)
+    si = (np.abs(ca.v[:, 1] - ojo[1]) < .012) & (ca.v[:, 2] > ojo[2] + .02) & (ca.v[:, 2] < ojo[2] + .06); xs = float(np.abs(ca.v[si, 0]).max()) + .002
     def f(P):
-        x = np.abs(P[:, 0]); X = np.stack([x, P[:, 1], P[:, 2]], 1); r = np.maximum(np.abs(np.abs(np.maximum(np.abs(x - e) - .0245 + .011, 0) * 0 + np.hypot(np.maximum(np.abs(x - e) - .012, 0), np.maximum(np.abs(P[:, 1] - ojo[1] + .003) - .0075, 0)) - .0125)) - .0015, np.abs(P[:, 2] - z - x * .1) - .0019); return np.minimum(np.minimum(r, cap(X, [0, ojo[1] + .004, z - .0015], [.008, ojo[1] + .002, z], .0019)), cap(X, [e + .024, ojo[1] + .004, z + .0058], [.0755, ojo[1] + .001, ojo[2] + .082], .0017))
-    return malla(f, [-.09, ojo[1] - .03, z - .01], [.09, ojo[1] + .025, ojo[2] + .09], .0011)
+        x = np.abs(P[:, 0]); X = np.stack([x, P[:, 1], P[:, 2]], 1); r = np.maximum(np.abs(np.abs(np.maximum(np.abs(x - e) - .0245 + .011, 0) * 0 + np.hypot(np.maximum(np.abs(x - e) - .012, 0), np.maximum(np.abs(P[:, 1] - ojo[1] + .003) - .0075, 0)) - .0125)) - .0015, np.abs(P[:, 2] - z - x * .1) - .0019); return np.minimum(np.minimum(r, cap(X, [0, ojo[1] + .004, z - .0015], [.008, ojo[1] + .002, z], .0019)), np.minimum(cap(X, [e + .024, ojo[1] + .004, z + .0058], [xs, ojo[1] + .002, ojo[2] + .045], .0017), cap(X, [xs, ojo[1] + .002, ojo[2] + .045], [xs + .002, ojo[1] - .002, ojo[2] + .09], .0017)))
+    return malla(f, [-xs - .008, ojo[1] - .03, z - .01], [xs + .008, ojo[1] + .025, ojo[2] + .095], .0011)

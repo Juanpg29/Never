@@ -31,15 +31,24 @@ def reducir(v, f, uv, n, tri=False):
     R = _lee(o); bpy.data.objects.remove(o); return R
 def desplegar(v, f, ang=62):
     o = _obj(v, f); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(ang), island_margin=.003, area_weight=.4); bpy.ops.object.mode_set(mode='OBJECT'); R = _lee(o); bpy.data.objects.remove(o); return R
+def sin_agujas(v, f, uv):
+    """Triángulos que la simplificación estira de una punta a otra de la textura: pasan a ser islas propias con su tamaño real."""
+    L = np.linalg.norm(v[f] - v[np.roll(f, -1, 1)], axis=2).max(1); D = np.linalg.norm(uv - np.roll(uv, -1, 1), axis=2).max(1); k = D / np.maximum(L, 1e-5); m = np.flatnonzero(k > 4 * np.median(k)); uv = uv.copy(); g = np.median(k)
+    for i in m: a, b, c = v[f[i]]; e = b - a; l = max(np.linalg.norm(e), 1e-6); e = e / l; h = c - a; x = h @ e; y = max(np.linalg.norm(h - x * e), 1e-5); uv[i] = uv[i, 0] + np.array([[0, 0], [l, 0], [x, y]]) * g
+    return uv
 def area_uv(v, f, uv): a = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1).sum(); e = uv[:, 1] - uv[:, 0]; g = uv[:, 2] - uv[:, 0]; return a, np.abs(e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]).sum()
 
 def pieza(v, f, uv=None, tris=4000, mat='algodon', color=(.2, .2, .2), W=None, campo=None, dens=1.0, detalles=(), costura=0, doble=False, nombre=''):
     """Prepara una pieza: baja resolución con UV y función de normal de alta resolución."""
     v = np.asarray(v, float); lv, lf, lu = reducir(v, f, uv, tris)
     if uv is None: lv, lf, lu = desplegar(lv, lf)
+    else: lu = sin_agujas(lv, lf, lu)
     if campo is None:
         hv, hf = v, np.asarray(f); t = np.concatenate([hf[:, [0, 1, 2]], hf[:, [0, 2, 3]]]) if hf.shape[1] == 4 else hf; hn = normales(hv, hf); b = np.array([(1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (.34, .33, .33)]); D = np.einsum('kq,tqd->tkd', b, hv[t]).reshape(-1, 3); Dn = u(np.einsum('kq,tqd->tkd', b, hn[t]).reshape(-1, 3)); arb = cKDTree(D)
-        def nf(P, k=6): d, i = arb.query(P, k=k, workers=-1); w = 1 / (d + 6e-4) ** 2; return u((Dn[i] * w[..., None]).sum(1))
+        def nf(P, k=6, guia=None):
+            d, i = arb.query(P, k=k, workers=-1); w = 1 / (d + 6e-4) ** 2
+            if guia is None: return u((Dn[i] * w[..., None]).sum(1))
+            c = (Dn[i] * guia[:, None]).sum(2); w = w * alisar(.15, .5, c); s = (Dn[i] * w[..., None]).sum(1); a = np.linalg.norm(s, axis=1) / np.maximum(w.sum(1), 1e-9); q = alisar(.6, .9, a)[:, None] * (w.sum(1) > 1e-6)[:, None]; return u(u(s) * q + guia * (1 - q))
     else: nf = lambda P: equipo.grad(campo['campo'], campo['lo'], campo['paso'], P, .8); 
     nb = nf if campo is None else (lambda P: equipo.grad(campo['base'], campo['lo'], campo['paso'], P, 1.6))
     a, b = area_uv(lv, lf, lu); lu = lu * math.sqrt(a / max(b, 1e-9)) * dens
@@ -84,7 +93,7 @@ def hornear(M, piezas, T=2048, ocl=None, semilla=0):
     for k, p in enumerate(piezas):
         s = np.flatnonzero(kp == k)
         if not len(s): continue
-        Nh[s] = p['nf'](P[s]); hh, bot, hilo = costuras_y_bolsillos(p, P[s], dist[s], -Nl[s][:, 2]); h[s] += hh; c = np.repeat(p['color'][None], len(s), 0) * (1 + .16 * n1[s] + .07 * n2[s] + .05 * n3[s])[:, None]; t = p['tela']; r = dict(algodon=.86, mezclilla=.8, ripstop=.72, punto=.92, lana=.95, cuero=.46, goma=.62, metal=.34)[t]
+        Nh[s] = p['nf'](P[s], guia=Nl[s]) if p['nf'].__name__ == 'nf' else p['nf'](P[s]); hh, bot, hilo = costuras_y_bolsillos(p, P[s], dist[s], -Nl[s][:, 2]); h[s] += hh; c = np.repeat(p['color'][None], len(s), 0) * (1 + .16 * n1[s] + .07 * n2[s] + .05 * n3[s])[:, None]; t = p['tela']; r = dict(algodon=.86, mezclilla=.8, ripstop=.72, punto=.92, lana=.95, cuero=.46, goma=.62, metal=.34)[t]
         cv = np.clip(-(Nh[s] * Nl[s]).sum(1) + 1, 0, 1); des = np.clip(.5 + 2.2 * n2[s] + 1.2 * n1[s], 0, 1)
         if t == 'mezclilla': lav = .5 * np.clip(alisar(.3, 1, oc[s]) * (.62 + .12 * des) * (.55 + .9 * np.exp(-((P[s][:, 1] - .62) / .22) ** 2)), 0, 1); c = c * (1 - .55 * lav[:, None]) + lav[:, None] * .55 * np.array([.30, .36, .43]) * (p['color'].mean() / .07) ** .4; bo = alisar(.004, .001, dist[s]) * p['costura']; c = c * (1 + .5 * bo[:, None])
         elif t in ('cuero', 'goma'): ro = alisar(.72, 1, oc[s]) * alisar(.5, .9, des); c = c * (1 + .22 * ro[:, None] * (t == 'cuero')); r = r + .16 * n2[s] + .12 * ro
