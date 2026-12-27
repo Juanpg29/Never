@@ -60,3 +60,7 @@ Guarda las copias cifradas: contienen datos personales. Prueba una restauración
 ## Reportar una falla
 
 Usa el formulario de contacto del sitio con el asunto «Seguridad».
+
+## Claves de Stripe y correo
+
+Se guardan en la base con AES-256-GCM y una clave derivada de `APP_SECRET`, que está fuera de la base. Solo el propietario con verificación en dos pasos puede cambiarlas, y nunca se devuelven al navegador ni se registran. Quien obtuviera a la vez la base y `APP_SECRET` podría leerlas.

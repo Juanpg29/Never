@@ -1,4 +1,5 @@
-import { all, Env, linkToken, now, q, sendMail, settingsOf, sha } from './core.ts'
+import { all, Env, linkToken, now, q, settingsOf, sha } from './core.ts'
+import { mailOn, sendMail } from './vault.ts'
 import { addDays, isoDay } from '../shared/quote.ts'
 import { t } from '../shared/i18n.ts'
 import { refreshStores } from './stores.ts'
@@ -33,7 +34,7 @@ export async function daily(env: Env, origin: string | null) {
     q(c, "DELETE FROM errors WHERE last_at<? AND status<>'open'", at - 90 * 864e5), q(c, 'DELETE FROM pageviews WHERE day<?', addDays(today, -400)),
   ])
   // Correos a clientes: solo con proveedor, automatización activada y consentimiento registrado del cliente.
-  if (env.RESEND_KEY && origin) {
+  if (origin && (await mailOn(c))) {
     const rows = await all(c, `SELECT l.id link,q.id,q.number,q.org_id,q.version,x.email,x.name,o.name org,o.settings FROM quotes q JOIN orgs o ON o.id=q.org_id JOIN clients x ON x.org_id=q.org_id AND x.id=q.client_id JOIN links l ON l.org_id=q.org_id AND l.ref_kind='quote' AND l.ref_id=q.id AND l.revoked=0 AND (l.expires_at IS NULL OR l.expires_at>?1)
       WHERE q.status IN ('sent','viewed') AND x.consent=1 AND x.email IS NOT NULL AND q.updated_at<?1-${days('followupDays', 3)}*86400000 AND ${on('emailClients')} AND NOT EXISTS (SELECT 1 FROM events e WHERE e.org_id=q.org_id AND e.ref_kind='quote' AND e.ref_id=q.id AND e.kind='reminder') GROUP BY q.org_id,q.id LIMIT 15`, at)
     for (const r of rows) {

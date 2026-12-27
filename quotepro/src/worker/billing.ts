@@ -1,14 +1,16 @@
 import { Hono } from 'hono'
 import { all, audit, auth, body, C, can, Env, Fail, getPlans, hex, hmac, now, one, org, q, run, S, same, track, uid, Vars } from './core.ts'
 import { appleOn, googleOn } from './stores.ts'
+import { testKey, vault } from './vault.ts'
 
 /** Suscripciones de QuotePro (lo que pagan las empresas a QuotePro). No se mezclan con los pagos que cobran las empresas. */
 const r = new Hono<{ Bindings: Env; Variables: Vars }>()
 const inStore = (o: any) => o.plan !== 'free' && (o.plan_source === 'apple' || o.plan_source === 'google')
 const form = (o: Record<string, any>, pre = ''): string[] => Object.entries(o).flatMap(([k, v]) => { const n = pre ? `${pre}[${k}]` : k; return v == null ? [] : typeof v === 'object' ? form(v, n) : [`${encodeURIComponent(n)}=${encodeURIComponent(String(v))}`] })
-export async function stripe(c: { env: Env }, method: string, path: string, data?: object, idem?: string): Promise<any> {
-  if (!c.env.STRIPE_KEY) throw new Fail(503, 'payments_off')
-  const res = await fetch(`${c.env.STRIPE_API ?? 'https://api.stripe.com'}/v1/${path}`, { method, headers: { authorization: `Bearer ${c.env.STRIPE_KEY}`, 'content-type': 'application/x-www-form-urlencoded', ...(idem ? { 'idempotency-key': idem } : {}) }, body: data ? form(data).join('&') : undefined })
+export async function stripe(c: { env: Env }, method: string, path: string, data?: object, idem?: string, use?: string): Promise<any> {
+  const key = use ?? (await vault(c)).STRIPE_KEY
+  if (!key) throw new Fail(503, 'payments_off')
+  const res = await fetch(`${c.env.STRIPE_API ?? 'https://api.stripe.com'}/v1/${path}`, { method, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded', ...(idem ? { 'idempotency-key': idem } : {}) }, body: data ? form(data).join('&') : undefined })
   const j: any = await res.json()
   if (!res.ok) { console.error('stripe', path, res.status, j.error?.code); throw Object.assign(new Fail(502, 'stripe_error'), { stripe: j.error }) }
   return j
@@ -30,10 +32,12 @@ export const promo = async (c: C, code: any) => {
   if (!p) throw new Fail(400, 'bad_promo')
   return p
 }
-r.get('/plans', async (c) => c.json({ plans: (await getPlans(c)).filter((p) => p.active), payments: !!c.env.STRIPE_KEY, stores: { apple: appleOn(c.env), google: googleOn(c.env) } }))
+r.get('/plans', async (c) => { const k = (await vault(c)).STRIPE_KEY; return c.json({ plans: (await getPlans(c)).filter((p) => p.active), payments: !!k && !testKey(k), payments_test: testKey(k), stores: { apple: appleOn(c.env), google: googleOn(c.env) } }) })
 r.post('/promo', auth, async (c) => { const p = await promo(c, (await body(c)).code); return c.json({ code: p.code, percent: p.percent, months: p.months }) })
 r.post('/checkout', auth, org, can('billing'), async (c) => {
   const b = await body(c), { plan, cycle, amount } = await pick(c, b), o = c.get('org'), base = new URL(c.req.url).origin
+  // en modo de prueba solo compra el propietario: con una tarjeta de mentira cualquiera obtendría un plan gratis
+  if (testKey((await vault(c)).STRIPE_KEY) && !c.get('user').is_admin) throw new Fail(503, 'payments_off')
   if (o.stripe_sub || inStore(o)) throw new Fail(409, 'has_subscription')
   const p = await promo(c, b.promo)
   let coupon: string | undefined
@@ -54,7 +58,7 @@ r.post('/change', auth, org, can('billing'), async (c) => {
 })
 r.post('/portal', auth, org, can('billing'), async (c) => {
   const o = c.get('org'); if (!o.stripe_customer) throw new Fail(409, 'no_subscription')
-  return c.json({ url: (await stripe(c, 'POST', 'billing_portal/sessions', { customer: o.stripe_customer, return_url: `${new URL(c.req.url).origin}/app/settings/billing` })).url })
+  return c.json({ url: (await stripe(c, 'POST', 'billing_portal/sessions', { customer: o.stripe_customer, configuration: (await vault(c)).STRIPE_PORTAL, return_url: `${new URL(c.req.url).origin}/app/settings/billing` })).url })
 })
 /** Cancelación en un paso, efectiva al final del período pagado; registra el motivo si lo dan. */
 r.post('/cancel', auth, org, can('billing'), async (c) => {
@@ -73,11 +77,12 @@ r.post('/resume', auth, org, can('billing'), async (c) => {
 r.get('/history', auth, org, can('billing'), async (c) => c.json(await all(c, 'SELECT id,amount,currency,source,created_at FROM saas_payments WHERE org_id=? ORDER BY created_at DESC LIMIT 60', c.get('org').id)))
 
 async function applySub(c: { env: Env }, sub: any, at: number) {
+  const test = testKey((await vault(c)).STRIPE_KEY)
   const m = sub.metadata ?? {}, item = sub.items?.data?.[0], prod = typeof item?.price?.product === 'string' ? item.price.product : ''
   const plan = (await getPlans(c)).find((p) => `quotepro_${p.id}` === prod)?.id ?? m.plan
   if (!m.org_id || !plan) return
   const amount = Number(item?.price?.unit_amount ?? 0), year = item?.price?.recurring?.interval === 'year', end = (item?.current_period_end ?? sub.current_period_end) * 1000
-  const live = ['active', 'trialing', 'past_due'].includes(sub.status), mrr = live ? Math.round(year ? amount / 12 : amount) : 0
+  const live = ['active', 'trialing', 'past_due'].includes(sub.status), mrr = live && !test ? Math.round(year ? amount / 12 : amount) : 0
   // `stripe_event_at` descarta eventos que llegan desordenados
   await run(c, `UPDATE orgs SET plan=?1,plan_status=?2,plan_source='stripe',plan_until=?3,billing_cycle=?4,mrr=?5,cancel_at_end=?6,stripe_sub=?7,stripe_customer=?8,stripe_event_at=?9,canceled_at=CASE WHEN ?10=0 THEN coalesce(canceled_at,?9) WHEN ?6=0 THEN NULL ELSE canceled_at END WHERE id=?11 AND stripe_event_at<=?9`,
     live ? plan : 'free', live ? sub.status : 'canceled', live && end ? end : null, year ? 'year' : 'month', mrr, !!sub.cancel_at_period_end && live, live ? sub.id : null, sub.customer, at, live ? 1 : 0, m.org_id)
@@ -91,10 +96,10 @@ export async function referralCredit(c: { env: Env }, orgId: string, paymentId: 
   const amount = Math.floor((net * Math.min(Math.max(cfg.percent ?? 0, 0), 50)) / 100)
   if (amount <= 0) return
   const id = uid(), ins = await run(c, 'INSERT OR IGNORE INTO credits (id,org_id,from_org,payment_id,amount,created_at) VALUES (?,?,?,?,?,?)', id, o.referred_by, orgId, paymentId, amount, now())
-  if (ins.meta.changes && o.stripe_customer && c.env.STRIPE_KEY) { await stripe(c, 'POST', `customers/${o.stripe_customer}/balance_transactions`, { amount: -amount, currency: 'usd', description: 'QuotePro referral' }, `ref-${paymentId}`); await run(c, 'UPDATE credits SET applied=1 WHERE id=?', id) }
+  if (ins.meta.changes && o.stripe_customer && (await vault(c)).STRIPE_KEY) { await stripe(c, 'POST', `customers/${o.stripe_customer}/balance_transactions`, { amount: -amount, currency: 'usd', description: 'QuotePro referral' }, `ref-${paymentId}`); await run(c, 'UPDATE credits SET applied=1 WHERE id=?', id) }
 }
 export async function webhook(c: C) {
-  const sec = c.env.STRIPE_WEBHOOK_SECRET; if (!sec) throw new Fail(503, 'payments_off')
+  const { STRIPE_WEBHOOK_SECRET: sec, STRIPE_KEY: k } = await vault(c), test = testKey(k); if (!sec) throw new Fail(503, 'payments_off')
   const raw = await c.req.text(), h = Object.groupBy((c.req.header('stripe-signature') ?? '').split(',').map((x) => x.split('=') as [string, string]), (x) => x[0]), ts = h.t?.[0]?.[1] ?? ''
   const want = hex(await hmac(sec, `${ts}.${raw}`))
   if (!ts || Math.abs(now() / 1000 - Number(ts)) > 300 || !h.v1?.some((x) => same(x[1], want))) throw new Fail(400, 'bad_signature')
@@ -102,7 +107,7 @@ export async function webhook(c: C) {
   if (await one(c, 'SELECT 1 FROM stripe_events WHERE id=?', e.id)) return c.json({ ok: true, duplicate: true })
   if (e.type === 'customer.subscription.created' || e.type === 'customer.subscription.updated' || e.type === 'customer.subscription.deleted') await applySub(c, o, at)
   if (e.type === 'checkout.session.completed' && o.metadata?.promo) await run(c, 'UPDATE promos SET uses=uses+1 WHERE code=?', o.metadata.promo)
-  if (e.type === 'invoice.paid' && o.amount_paid > 0) {
+  if (e.type === 'invoice.paid' && o.amount_paid > 0 && !test) {
     const x = await one(c, 'SELECT id FROM orgs WHERE stripe_customer=?', o.customer)
     if (x) {
       const ins = await run(c, "INSERT OR IGNORE INTO saas_payments (id,org_id,amount,currency,source,created_at) VALUES (?,?,?,?,'stripe',?)", o.id, x.id, o.amount_paid, o.currency, at)

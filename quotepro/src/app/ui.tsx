@@ -18,6 +18,7 @@ export function errText(t: Ctx['t'], e: any): string {
     revoked: t('Este enlace fue desactivado por la empresa.'), link_expired: t('Este enlace venció. Pide uno nuevo a la empresa.'), not_found: t('No lo encontramos. Puede que se haya eliminado.'), in_use: t('No se puede eliminar porque está en uso.'), only_draft: t('Solo se eliminan borradores. Puedes archivarla.'), cancel_subscription_first: t('Cancela primero la suscripción en Plan y pagos.'), need_2fa: t('Activa primero la verificación en dos pasos.'), not_sent: t('Envía la cotización primero.'), not_configured: t('Esta función todavía no está configurada en el servidor.'), admin_exists: t('Ya hay un administrador.'), has_subscription: t('Ya hay una suscripción activa.'), cancel_in_store: t('Cancela la suscripción en la tienda donde la compraste.'), store_other_account: t('Esa compra pertenece a otra cuenta de QuotePro.'), store_error: t('La tienda no respondió. Inténtalo otra vez en unos minutos.'),
     invalid: t('Revisa este dato: {f}', { f: e?.info?.field ?? '' }),
   }
+  if (c === 'connect_failed') return e.info?.reason // solo en el panel del propietario
   return M[c] ?? t('Algo falló de nuestro lado. Inténtalo otra vez.')
 }
 const D: Record<string, string> = {

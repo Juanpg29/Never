@@ -9,6 +9,7 @@ Cifras consultadas en diciembre de 2026. Los proveedores pueden cambiarlas.
 | Cloudflare Workers | Free | 100,000 solicitudes al día, 10 ms de CPU por solicitud | Sí | Muestra error hasta las 00:00 UTC. No cobra |
 | Cloudflare D1 | Free | 5 millones de filas leídas y 100,000 escritas al día; 500 MB por base | Sí | Las consultas fallan hasta las 00:00 UTC. No cobra |
 | GitHub y Actions | Free | Sin costo en repositorios públicos; 2,000 min al mes en privados | Sí | Se detiene |
+| Brevo (opcional) | Free | Unos 300 correos al día según fuentes de terceros; confírmalo en Brevo | Confirmar condiciones al registrarte | No envía más |
 | Resend (opcional) | Free | 3,000 correos al mes, 100 al día | Sí | No envía más |
 | Dirección `workers.dev` | Incluida | — | Sí | — |
 

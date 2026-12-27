@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
-import { all, audit, auth, b64u, body, C, can, EMAIL, ensureLink, Env, Fail, feature, has, hasFeature, ID, later, limit, needFeature, now, one, org, q, rand, run, S, sendMail, settingsOf, sha, track, uid, Vars } from './core.ts'
+import { all, audit, auth, b64u, body, C, can, EMAIL, ensureLink, Env, Fail, feature, has, hasFeature, ID, later, limit, needFeature, now, one, org, q, rand, run, S, settingsOf, sha, track, uid, Vars } from './core.ts'
+import { mailOn, sendMail } from './vault.ts'
 import { seats } from './auth.ts'
 import { cleanChoice, computeProfit, computeTotals, DocError, isoDay, addDays, parseDoc, type Choice, type QuoteDoc } from '../shared/quote.ts'
 import { CURRENCIES, isDec } from '../shared/money.ts'
@@ -315,9 +316,9 @@ r.post('/quotes/:id/send', can('send'), async (c) => {
     ])
   }
   let mailed = false
-  if (b.email && cl?.email && c.env.RESEND_KEY) {
+  if (b.email && cl?.email && (await mailOn(c))) {
     await limit(c, 'mail', 60, 3600, O(c))
-    mailed = await sendMail(c, cl.email, t(d.lang, 'Cotización {n} de {o}', { n: x.number, o: c.get('org').name }), t(d.lang, 'Hola {n}: puedes revisar y responder tu cotización aquí:', { n: cl.name }) + `\n\n${link.url}`)
+    mailed = await sendMail(c, cl.email, t(d.lang, 'Cotización {n} de {o}', { n: x.number, o: c.get('org').name }), t(d.lang, 'Hola {n}: puedes revisar y responder tu cotización aquí:', { n: cl.name }) + `\n\n${link.url}`, c.get('user').email)
   }
   return c.json({ url: link.url, version: x.dirty || !x.version ? v : x.version, mailed })
 })

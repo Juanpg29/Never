@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { generateKeyPairSync } from 'node:crypto'
 export const PORT = Number(process.env.QP_PORT ?? 8788), MOCK = PORT + 100
-export const VARS = { APP_SECRET: 'test-only-secret-0123456789-0123456789', ADMIN_SETUP_CODE: 'test-setup-code', STRIPE_KEY: 'sk_test_mock', STRIPE_WEBHOOK_SECRET: 'whsec_test', STRIPE_API: `http://127.0.0.1:${MOCK}`, RESEND_KEY: 're_mock', MAIL_FROM: 'QuotePro <test@example.com>', MAIL_API: `http://127.0.0.1:${MOCK}/mail`, PUBLIC_URL: `http://127.0.0.1:${PORT}` }
+export const VARS = { APP_SECRET: 'test-only-secret-0123456789-0123456789', ADMIN_SETUP_CODE: 'test-setup-code', STRIPE_KEY: 'sk_live_mock', STRIPE_WEBHOOK_SECRET: 'whsec_test', STRIPE_API: `http://127.0.0.1:${MOCK}`, RESEND_KEY: 're_mock', MAIL_FROM: 'QuotePro <test@example.com>', MAIL_API: `http://127.0.0.1:${MOCK}/mail`, BREVO_API: `http://127.0.0.1:${MOCK}/brevo`, PUBLIC_URL: `http://127.0.0.1:${PORT}` }
 const der = (k: any) => k.privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'), jws = (o: any) => ['{}', JSON.stringify(o), 'x'].map((x) => Buffer.from(x).toString('base64url')).join('.')
+const f0 = (l: any[]) => l.findLast((x) => x.method === 'POST' && x.path === 'webhook_endpoints')?.body.url
 export async function start() {
   const keys = { APPLE_KEY: der(generateKeyPairSync('ec', { namedCurve: 'P-256' })), APPLE_KEY_ID: 'K1', APPLE_ISSUER: 'iss', APPLE_BUNDLE: 'app.quotepro.mobile', APPLE_API: `http://127.0.0.1:${MOCK}/apple`, APPLE_SANDBOX_API: `http://127.0.0.1:${MOCK}/apple-sandbox`, GOOGLE_SA: JSON.stringify({ client_email: 'sa@example.com', private_key: der(generateKeyPairSync('rsa', { modulusLength: 2048 })) }), GOOGLE_PACKAGE: 'app.quotepro.mobile', GOOGLE_API: `http://127.0.0.1:${MOCK}/google`, STORE_FEE: '15' }, stores: Record<string, any> = {}
   const dir = mkdtempSync(join(tmpdir(), 'qp-')), env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }
@@ -22,8 +23,12 @@ export async function start() {
       if (q.url === '/google/token') return end({ access_token: 'g', expires_in: 3600 })
       const go = q.url!.match(/\/tokens\/([\w.-]+?)(:acknowledge)?$/)
       if (go && q.url!.startsWith('/google/')) { if (go[2]) { log.push({ path: 'google-ack', body: go[1] }); return end({}) } const s = stores[go[1]]; return s ? end(s) : end({}, 404) }
-      const f = q.url === '/mail' ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b)), p = q.url!.replace('/v1/', '')
+      const f = q.url === '/mail' || q.url === '/brevo' ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b)), p = q.url!.replace('/v1/', '')
       log.push({ method: q.method, path: p, body: f, idem: q.headers['idempotency-key'] })
+      if (q.url === '/brevo') return q.headers['api-key'] === 'xkeysib-buena' ? end({ messageId: 'm' }, 201) : q.headers['api-key'] === 'xkeysib-ip' ? end({ message: 'We have detected you are using an unrecognised IP address 1.2.3.4' }, 401) : end({ message: 'Key not found' }, 401)
+      if (p === 'account') return /mala/.test(q.headers.authorization!) ? end({ error: { type: 'invalid_request_error', message: 'Invalid API Key provided' } }, 401) : end({ id: 'acct_1', charges_enabled: !/nocobra/.test(q.headers.authorization!) })
+      if (p.startsWith('webhook_endpoints')) return q.method === 'GET' ? end({ data: [{ id: 'we_viejo', url: f0(log), metadata: { app: 'quotepro' } }, { id: 'we_ajeno', url: 'https://otra.example', metadata: {} }] }) : q.method === 'POST' ? end({ id: 'we_nuevo', url: f.url, secret: 'whsec_test' }) : end({ deleted: true })
+      if (p === 'billing_portal/configurations') return end({ id: 'bpc_1' })
       if (q.url === '/mail') return end({ id: 'mail' })
       if (p === 'customers') return end({ id: 'cus_' + f['metadata[org_id]'].slice(0, 8) })
       if (p === 'products' || p === 'coupons') return prices[f.id] ? end({ error: { code: 'resource_already_exists' } }, 400) : (prices[f.id] = 1, end({ id: f.id }))

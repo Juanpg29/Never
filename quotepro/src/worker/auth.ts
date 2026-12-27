@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { setCookie, deleteCookie } from 'hono/cookie'
-import { all, audit, auth, b64u, body, C, clearPlans, COOKIE, country, DEV_COOKIE, EMAIL, Env, Fail, getPlans, hmac, ID, later, limit, now, one, q, rand, run, S, same, secret, sendMail, settingsOf, sha, track, uid, Vars } from './core.ts'
+import { all, audit, auth, b64u, body, C, clearPlans, COOKIE, country, DEV_COOKIE, EMAIL, Env, Fail, getPlans, hmac, ID, later, limit, now, one, q, rand, run, S, same, secret, settingsOf, sha, track, uid, Vars } from './core.ts'
+import { mailOn, sendMail } from './vault.ts'
 import { permsOf } from '../shared/plans.ts'
 import { t } from '../shared/i18n.ts'
 
@@ -104,7 +105,7 @@ r.post('/recover', async (c) => {
 r.post('/forgot', async (c) => {
   await limit(c, 'forgot', 5, 3600)
   const email = EMAIL((await body(c)).email)!
-  if (!c.env.RESEND_KEY) return c.json({ ok: true, email: false })
+  if (!(await mailOn(c))) return c.json({ ok: true, email: false })
   const u = await one(c, 'SELECT id,lang FROM users WHERE email=? AND disabled=0', email)
   if (u) {
     const tok = b64u(rand(32))
@@ -183,7 +184,7 @@ r.get('/me', auth, async (c) => {
   const ym = new Date().toISOString().slice(0, 7)
   const [us, un] = await Promise.all([one(c, 'SELECT quotes FROM usage_month WHERE org_id=? AND ym=?', o.id, ym), one(c, 'SELECT count(*) n FROM notifications WHERE org_id=? AND read=0', o.id)])
   return c.json({
-    user: { ...u, mfa: c.get('mfa') }, orgs, role: c.get('role'), perms: c.get('perms'), branch: c.get('branch'), plan: c.get('plan'), usage: { quotes: us?.quotes ?? 0 }, unread: un.n, mail: !!c.env.RESEND_KEY,
+    user: { ...u, mfa: c.get('mfa') }, orgs, role: c.get('role'), perms: c.get('perms'), branch: c.get('branch'), plan: c.get('plan'), usage: { quotes: us?.quotes ?? 0 }, unread: un.n, mail: await mailOn(c),
     org: { id: o.id, name: o.name, settings: settingsOf(o), logo: o.logo_file, onboarded: !!o.onboarded, ref_code: o.ref_code, plan: o.plan, plan_status: o.plan_status, plan_source: o.plan_source, plan_until: o.plan_until, cancel_at_end: !!o.cancel_at_end, billing_cycle: o.billing_cycle, stripe: !!o.stripe_sub },
   })
 })

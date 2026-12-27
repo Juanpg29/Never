@@ -4,11 +4,13 @@ import { FEATURES } from '../shared/plans.ts'
 import { addDays, isoDay } from '../shared/quote.ts'
 import { insights } from '../shared/insights.ts'
 import { referralCredit } from './billing.ts'
+import connect from './connect.ts'
 
 const r = new Hono<{ Bindings: Env; Variables: Vars }>()
 /** Permiso independiente del rol en cualquier empresa: marca is_admin + sesión iniciada con segundo factor. */
 const admin: MW = async (c, next) => { const u = c.get('user'); if (!u.is_admin) throw new Fail(404, 'not_found'); if (!u.totp_on || !c.get('mfa')) throw new Fail(403, 'need_2fa'); await next() }
 r.use('*', auth, admin)
+r.route('/connect', connect)
 const LIVE = "plan<>'free' AND plan_status IN ('active','trialing','past_due') AND (plan_until IS NULL OR plan_until>?1-259200000)"
 
 r.get('/overview', async (c) => {

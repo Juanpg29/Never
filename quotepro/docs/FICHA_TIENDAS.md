@@ -116,6 +116,6 @@ QuotePro does not process payments between users and their own clients.
 | Uso de funciones y errores | Sí | No (cifras agregadas) | No | Mejorar la app |
 | Ubicación exacta, contactos del teléfono, salud, datos de tarjeta | No | — | — | — |
 
-Google pregunta además: cifrado en tránsito, **sí**; se puede pedir la eliminación, **sí**; se comparte con terceros, **no** (Cloudflare, Stripe y Resend actúan como proveedores).
+Google pregunta además: cifrado en tránsito, **sí**; se puede pedir la eliminación, **sí**; se comparte con terceros, **no** (Cloudflare, Stripe y Brevo o Resend actúan como proveedores).
 
 Si activas un servicio nuevo, actualiza estas respuestas.

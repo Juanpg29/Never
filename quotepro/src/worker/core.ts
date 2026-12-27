@@ -8,7 +8,7 @@ export interface Env {
   STRIPE_KEY?: string; STRIPE_WEBHOOK_SECRET?: string; STRIPE_API?: string; PUBLIC_URL?: string
   APPLE_KEY?: string; APPLE_KEY_ID?: string; APPLE_ISSUER?: string; APPLE_BUNDLE?: string; APPLE_API?: string; APPLE_SANDBOX_API?: string
   GOOGLE_SA?: string; GOOGLE_PACKAGE?: string; GOOGLE_API?: string; STORE_FEE?: string
-  RESEND_KEY?: string; MAIL_FROM?: string; MAIL_API?: string
+  RESEND_KEY?: string; MAIL_FROM?: string; MAIL_API?: string; BREVO_API?: string
 }
 export interface User { id: string; email: string; name: string; lang: string; is_admin: number; totp_on: number }
 export interface Org { id: string; name: string; settings: string; logo_file: string | null; onboarded: number; plan: string; plan_status: string; plan_source: string; plan_until: number | null; billing_cycle: string | null; cancel_at_end: number; stripe_customer: string | null; stripe_sub: string | null; store_ref: string | null; ref_code: string; referred_by: string | null; created_at: number; mrr: number }
@@ -143,10 +143,4 @@ export async function ensureLink(c: C, kind: 'quote' | 'invoice', ref: string) {
     await run(c, 'INSERT INTO links (id,org_id,ref_kind,ref_id,expires_at,created_at) VALUES (?,?,?,?,?,?)', l.id, o, kind, ref, l.expires_at, now())
   }
   return { id: l.id as string, url: `${new URL(c.req.url).origin}/p/${await linkToken(c, l.id)}`, expires_at: l.expires_at as number | null, views: l.views ?? 0 }
-}
-export async function sendMail(c: { env: Env }, to: string, subject: string, text: string): Promise<boolean> {
-  if (!c.env.RESEND_KEY || !c.env.MAIL_FROM) return false
-  const r = await fetch(c.env.MAIL_API ?? 'https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${c.env.RESEND_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: c.env.MAIL_FROM, to: [to], subject, text }) })
-  if (!r.ok) console.error('mail', r.status)
-  return r.ok
 }

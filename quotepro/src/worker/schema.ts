@@ -1,11 +1,12 @@
 import m1 from '../../migrations/0001_init.sql'
 import m2 from '../../migrations/0002_seed.sql'
 import m3 from '../../migrations/0003_stores.sql'
+import m4 from '../../migrations/0004_vault.sql'
 import { statements } from '../shared/sql.ts'
 import type { Env } from './core.ts'
 
 /** Al añadir un archivo en migrations/ hay que listarlo aquí (una prueba lo exige). */
-const MIGRATIONS: [string, string][] = [['0001_init.sql', m1], ['0002_seed.sql', m2], ['0003_stores.sql', m3]]
+const MIGRATIONS: [string, string][] = [['0001_init.sql', m1], ['0002_seed.sql', m2], ['0003_stores.sql', m3], ['0004_vault.sql', m4]]
 
 let done: Promise<void> | null = null
 /** La base se crea y actualiza sola al publicar. Usa la misma tabla que `wrangler d1 migrations`, así que ambos caminos son compatibles. */

@@ -25,6 +25,7 @@ Para activar el panel sigue el paso 4 de [DEPLOYMENT.md](../DEPLOYMENT.md). Est√
 | **Errores** | Fallas agrupadas. Al resolver, m√°rcalas |
 | **Blog** y **Oficios** | Contenido del sitio y plantillas |
 | **Costos** | Tus gastos, para calcular ganancia neta |
+| **Conexiones** | Conectar o cambiar Stripe y el correo |
 | **Sitio** | Datos legales, aviso general, tiendas y Google |
 
 ## Tareas comunes

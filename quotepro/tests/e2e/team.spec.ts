@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { account, PASS, visitor, watch, deriveKey, post } from './kit.ts'
+import { account, PASS, overflow, visitor, watch, deriveKey, post } from './kit.ts'
 import { createHmac, randomUUID } from 'node:crypto'
 const totp = (secret: string) => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const c of secret) bits += A.indexOf(c).toString(2).padStart(5, '0'); const m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000))); const h = createHmac('sha1', Buffer.from(bits.match(/.{8}/g)!.map((x) => parseInt(x, 2)))).update(m).digest(), o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0') }
 test('invitar a un vendedor: entra con el enlace y no ve costos', async ({ page, browser }) => {
@@ -12,7 +12,13 @@ test('recuperar la cuenta con el código guardado', async ({ page }) => {
 })
 test('activar dos pasos y entrar al panel del CEO', async ({ page }) => {
   const errs = watch(page); await account(page); await page.goto('/app/settings/account'); await page.getByRole('button', { name: 'Activar verificación en dos pasos' }).click(); const d = page.getByRole('dialog'); await d.getByLabel('Contraseña', { exact: true }).fill(PASS); await d.getByRole('button', { name: 'Continuar' }).click(); await d.getByLabel('Código de 6 dígitos').fill(totp((await page.getByTestId('totp-secret').innerText()).trim())); await d.getByRole('button', { name: 'Continuar' }).click(); await expect(page.getByRole('button', { name: 'Desactivar verificación en dos pasos' })).toBeVisible()
-  const r = await post(page, '/auth/claim-admin', { code: 'test-setup-code' }); test.skip(r.error === 'admin_exists', 'el administrador ya existe en esta base'); expect(r.ok).toBe(true); await page.goto('/app/ceo'); await expect(page.getByText('Ingreso mensual recurrente').first()).toBeVisible(); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/t-ceo.png', fullPage: true }); void deriveKey; expect(errs).toEqual([])
+  const r = await post(page, '/auth/claim-admin', { code: 'test-setup-code' }); test.skip(r.error === 'admin_exists', 'el administrador ya existe en esta base'); expect(r.ok).toBe(true); await page.goto('/app/ceo'); await expect(page.getByText('Ingreso mensual recurrente').first()).toBeVisible(); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/t-ceo.png', fullPage: true }); void deriveKey
+  // conectar cobros y correos desde el teléfono
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/app/ceo/connect'); const st = page.locator('section', { has: page.getByRole('heading', { name: 'Cobros con Stripe' }) }), ml = page.locator('section', { has: page.getByRole('heading', { name: 'Correos' }) })
+  await st.getByLabel('Clave secreta').fill('pk_live_equivocada'); await st.getByRole('button', { name: /clave|Conectar/ }).first().click(); await expect(page.getByText(/La que empieza por pk_ no sirve/)).toBeVisible()
+  await st.getByLabel('Clave secreta').fill('sk_live_panel9'); await st.getByRole('button', { name: /clave|Conectar/ }).first().click(); await expect(st.getByText('terminada en nel9')).toBeVisible(); await expect(st.getByText('Cobros reales activos')).toBeVisible(); await expect(st.getByLabel('Clave secreta')).toHaveValue('')
+  await ml.getByLabel('Servicio').selectOption('brevo'); await ml.getByLabel('Clave API').fill('xkeysib-buena'); await ml.getByLabel('Correo remitente').fill('yo@example.com'); await ml.getByRole('button', { name: 'Activar y enviar prueba' }).click(); await expect(ml.getByText(/Enviamos un correo de prueba/)).toBeVisible(); expect(await overflow(page)).toEqual([]); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/t-conexiones.png', fullPage: true })
+  expect(errs).toEqual([])
 })
 test('rendimiento: portal y app cargan rápido con red móvil simulada', async ({ page }) => {
   const c = await page.context().newCDPSession(page); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 }); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 })

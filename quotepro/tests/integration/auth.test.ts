@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { B, id, key, mock, PNG, sql, totp, User, user } from './kit.ts'
+import { B, hook, id, key, mock, PNG, quote, sql, totp, User, user } from './kit.ts'
 test('registro, sesión, salida y entrada', async () => {
   const u = new User(), r = await u.register()
   expect(r.recovery).toMatch(/^([A-Z2-9]{4}-){5}[A-Z2-9]{4}$/); expect((await u.get('/auth/me')).b.plan.id).toBe('free')
@@ -55,6 +55,23 @@ test('panel del propietario: código + 2FA, y solo una vez', async () => {
   const fr = (await u.get('/admin/plans')).b.find((p: any) => p.id === 'free'), x = new User(); await x.register(); expect((await x.get('/auth/me')).b.plan.features).not.toContain('branding')
   await u.put('/admin/plans/free', { ...fr, features: ['branding', 'pro_templates'] }); expect((await x.get('/auth/me')).b.plan.features).toContain('branding')
   const f = (await x.req('POST', '/files', PNG)).b.id; expect((await x.put('/org', { logo: f, settings: {} })).s).toBe(200); expect((await x.get('/auth/me')).b.org.logo).toBe(f); await u.put('/admin/plans/free', fr)
+  // conexiones: la clave se comprueba, se guarda cifrada y nunca vuelve al navegador
+  expect((await w.get('/admin/connect')).s).toBe(404); expect((await w.post('/admin/connect/stripe', { key: 'sk_test_panel1' })).s).toBe(404)
+  for (const k of ['pk_live_abcdef', 'sk_live_mala1', 'sk_live_nocobra', '2929']) { const r = await u.post('/admin/connect/stripe', { key: k }); expect([k, r.s, r.b.error]).toEqual([k, 400, 'connect_failed']); expect(JSON.stringify(r.b)).not.toContain(k) }
+  const y = await user(); expect((await y.post('/billing/checkout', { plan: 'professional' })).s).toBe(200)
+  expect((await u.post('/admin/connect/stripe', { key: 'sk_test_panel1' })).b).toEqual({ ok: true, mode: 'test' }); const lg = await mock()
+  expect(lg.find((x) => x.path === 'webhook_endpoints' && x.method === 'POST').body).toMatchObject({ 'enabled_events[4]': 'invoice.paid', url: expect.stringMatching(/\/api\/stripe\/webhook$/) }); expect(lg.filter((x) => x.method === 'DELETE').map((x) => x.path)).toEqual(['webhook_endpoints/we_viejo'])
+  const st = await u.get('/admin/connect'); expect(st.b.stripe).toEqual({ mode: 'test', end: 'nel1', ready: true }); const raw = JSON.stringify([sql('SELECT * FROM vault'), sql('SELECT * FROM audit'), (await u.get('/admin/config')).b]); expect(raw).not.toContain('sk_test_panel1'); expect(raw).not.toContain('whsec_test')
+  expect((await y.get('/billing/plans')).b).toMatchObject({ payments: false, payments_test: true }); expect((await y.post('/billing/checkout', { plan: 'professional' })).b.error).toBe('payments_off'); expect((await u.post('/billing/checkout', { plan: 'professional' })).s).toBe(200)
+  // una compra de prueba da el plan pero no cuenta como ingreso
+  const uo = await u.orgId(), t0 = Math.floor(Date.now() / 1000), rev = (await u.get('/admin/overview')).b, sub = (type: string, object: any) => hook({ id: 'evt_' + id(), type, created: t0, data: { object } })
+  await sub('customer.subscription.created', { id: 'sub_t', status: 'active', customer: 'cus_' + uo.slice(0, 8), metadata: { org_id: uo, plan: 'professional' }, items: { data: [{ current_period_end: t0 + 9e5, price: { product: 'quotepro_professional', unit_amount: 1999, recurring: { interval: 'month' } } }] } }); await sub('invoice.paid', { id: 'in_t', customer: 'cus_' + uo.slice(0, 8), amount_paid: 1999, currency: 'usd' })
+  const rv = (await u.get('/admin/overview')).b; expect((await u.get('/auth/me')).b.plan.id).toBe('professional'); expect([rv.orgs.mrr, rv.payments.total]).toEqual([rev.orgs.mrr, rev.payments.total])
+  expect((await u.post('/admin/connect/stripe', { key: 'sk_live_panel2' })).b.mode).toBe('live'); expect((await u.get('/auth/me')).b.plan.id).toBe('free'); expect((await y.post('/billing/checkout', { plan: 'professional' })).s).toBe(200); expect((await u.del('/admin/connect/stripe')).s).toBe(200)
+  // correo: solo se guarda si la prueba sale
+  const bad = await u.post('/admin/connect/mail', { kind: 'brevo', key: 'xkeysib-mala', email: 'yo@example.com' }); expect([bad.s, bad.b.reason]).toEqual([400, expect.stringContaining('no es válida')]); expect((await u.post('/admin/connect/mail', { kind: 'brevo', key: 'xkeysib-ip', email: 'yo@example.com' })).b.reason).toContain('IP autorizadas'); expect((await u.get('/admin/connect')).b.mail.kind).toBe('resend')
+  expect((await u.post('/admin/connect/mail', { kind: 'brevo', key: 'xkeysib-buena', email: 'yo@example.com', name: 'Mi <Marca>' })).b.to).toBe(u.email); const c1 = id(); await u.put('/clients/' + c1, { name: 'Ana', email: 'ana@example.com' }); const q1 = await quote(u, {}, { client_id: c1 }); expect((await u.post(`/quotes/${q1.id}/send`, { rev: q1.rev, email: true })).b.mailed).toBe(true)
+  expect((await mock()).findLast((x) => x.path === '/brevo').body).toMatchObject({ sender: { name: 'Mi Marca', email: 'yo@example.com' }, to: [{ email: 'ana@example.com' }], replyTo: { email: u.email } }); expect((await u.del('/admin/connect/mail')).s).toBe(200)
   expect((await u.put('/admin/config/contact', { company: 'X', email: 'a@example.com' })).s).toBe(200)
   expect((await u.post('/admin/costs', { name: 'Dominio', amount: 1200, ym: '2026-12' })).s).toBe(200)
 })

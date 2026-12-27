@@ -97,34 +97,33 @@ npx wrangler d1 time-travel restore quotepro --timestamp=2027-01-15T10:00:00Z
 
 Aparecer en Google toma de días a semanas y nadie puede garantizar una posición.
 
-## 8. Suscripciones con Stripe (cuando quieras cobrar)
+## 8. Cobros con Stripe
 
-Mientras no lo configures, los planes de pago muestran que aún no están disponibles y nadie puede ser cobrado.
+Mientras no lo conectes, los planes de pago aparecen como no disponibles y nadie puede ser cobrado.
 
-1. Crea tu cuenta en <https://stripe.com> y completa los datos del negocio y del banco.
-2. Empieza en **modo de prueba**. En **Developers → API keys** copia la clave secreta.
-3. En Cloudflare agrega el secreto `STRIPE_KEY`.
-4. En Stripe, **Developers → Webhooks**, agrega el destino `https://TU-DIRECCION/api/stripe/webhook` con estos eventos:
-   - `checkout.session.completed`
-   - `customer.subscription.created`
-   - `customer.subscription.updated`
-   - `customer.subscription.deleted`
-   - `invoice.paid`
-5. Copia el secreto de firma (`whsec_…`) y agrégalo como `STRIPE_WEBHOOK_SECRET`.
-6. En Stripe, **Settings → Billing → Customer portal**, activa el portal.
-7. Compra un plan con la tarjeta de prueba `4242 4242 4242 4242` y verifica que el plan cambie y luego cancélalo.
-8. Repite los pasos 2 a 5 en modo real.
+1. Crea tu cuenta en <https://stripe.com>.
+2. Abre <https://dashboard.stripe.com/test/apikeys> y copia la **clave secreta** de prueba (`sk_test_…`).
+3. Pégala en **Panel del CEO → Conexiones → Conectar Stripe**. QuotePro la comprueba, registra los avisos de pago y crea el portal de clientes.
+4. En **Ajustes → Plan y pagos** compra un plan con la tarjeta `4242 4242 4242 4242`. En modo de prueba solo tú ves esos botones, y las compras no cuentan como ingresos.
+5. Para cobrar de verdad, completa en Stripe los datos del negocio y del banco, y pega la clave `sk_live_…` en el mismo lugar.
 
-Los productos y precios se crean solos a partir de los que tengas en **Panel del CEO → Planes y precios**.
+Los productos y precios se crean solos a partir de **Panel del CEO → Planes y precios**. Antes de cobrar en real: revisión legal ([docs/LEGAL.md](docs/LEGAL.md)) e impuestos con un contador.
 
-Antes de cobrar en real: revisión legal ([docs/LEGAL.md](docs/LEGAL.md)) e impuestos con un contador.
+## 9. Correos
 
-## 9. Correo automático (opcional)
+Sirven para recuperar contraseñas, enviar cotizaciones y mandar recordatorios.
 
-Hace falta para recuperar contraseñas por correo, avisar de respuestas y enviar recordatorios. Requiere dominio propio.
+**Sin dominio propio (Brevo, gratis):**
 
-1. Crea una cuenta gratis en <https://resend.com> y verifica tu dominio.
-2. Agrega los secretos `RESEND_KEY` y `MAIL_FROM` (por ejemplo `QuotePro <avisos@tudominio.com>`).
+1. Crea una cuenta en <https://www.brevo.com>. Verifica tu correo como remitente en **Remitentes**.
+2. Crea una **clave API** (`xkeysib-…`) en <https://app.brevo.com/settings/keys/api>.
+3. Pégala en **Panel del CEO → Conexiones → Correos** con ese mismo correo. Se guarda solo si la prueba sale bien.
+
+Si usas Gmail u otro correo gratuito, Brevo cambia la dirección visible del remitente por una suya. El nombre se mantiene y las respuestas a una cotización te llegan a ti.
+
+Si Brevo rechaza el envío por la dirección IP, desactiva el bloqueo de IP para claves API en **Seguridad → IP autorizadas**: Cloudflare no usa una dirección fija.
+
+**Con dominio propio:** autentícalo en Brevo, o elige Resend en la misma pantalla. Llega mejor a la bandeja principal.
 
 ## 10. Referencia de variables
 
@@ -133,8 +132,8 @@ Hace falta para recuperar contraseñas por correo, avisar de respuestas y enviar
 | `APP_SECRET` | Sí | Contraseñas y enlaces privados |
 | `ADMIN_SETUP_CODE` | Solo al activar el panel | Convierte tu cuenta en propietaria |
 | `PUBLIC_URL` | Recomendada | Dirección usada en correos |
-| `STRIPE_KEY`, `STRIPE_WEBHOOK_SECRET` | Para cobrar en la web | Suscripciones |
-| `RESEND_KEY`, `MAIL_FROM` | Para enviar correo | Avisos |
+| `STRIPE_KEY`, `STRIPE_WEBHOOK_SECRET` | No | Alternativa a **Conexiones**, que tiene prioridad |
+| `RESEND_KEY`, `MAIL_FROM` | No | Alternativa a **Conexiones**, que tiene prioridad |
 | `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_ISSUER`, `APPLE_BUNDLE` | Para vender en iPhone | Ver [APP_STORE_GUIDE.md](APP_STORE_GUIDE.md) |
 | `GOOGLE_SA`, `GOOGLE_PACKAGE` | Para vender en Android | Ver [docs/GOOGLE_PLAY.md](docs/GOOGLE_PLAY.md) |
 | `STORE_FEE` | No | Comisión estimada de las tiendas en %, 30 si no la pones |

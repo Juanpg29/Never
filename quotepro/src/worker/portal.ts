@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
-import { all, body, C, EMAIL, Env, effectivePlan, Fail, ID, ip, later, limit, linkFromToken, now, one, q, run, S, sendMail, settingsOf, track, Vars } from './core.ts'
+import { all, body, C, EMAIL, Env, effectivePlan, Fail, ID, ip, later, limit, linkFromToken, now, one, q, run, S, settingsOf, track, Vars } from './core.ts'
+import { sendMail } from './vault.ts'
 import { acceptQuote, event, fileResponse, notify } from './biz.ts'
 import { isoDay, publicDoc, type QuoteDoc } from '../shared/quote.ts'
 import { t } from '../shared/i18n.ts'

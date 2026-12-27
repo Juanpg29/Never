@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.1.0 · 27 de diciembre de 2026
+
+- Conexiones: Stripe y correo se activan desde el panel del propietario, con comprobación y claves cifradas.
+- Modo de prueba de Stripe reservado al propietario y fuera de los ingresos.
+- Correos sin dominio propio mediante Brevo; el cliente responde directamente a quien cotiza.
+
 ## 1.0.0 · diciembre de 2026
 
 - Cotizaciones con secciones, paquetes, opcionales, impuestos, retenciones, anticipos y guardado automático.
