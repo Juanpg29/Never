@@ -1,4 +1,4 @@
-# Diseñador de mi casa
+# Trazalar
 
 La app abre en el **estudio de arquitectura e interiores** (`estudio/`, con su propio [README](estudio/README.md)). El diseñador anterior sigue completo en **Archivo > Diseñador anterior**, y sus casas se abren en el estudio como copia. Lo que sigue describe ese diseñador.
 

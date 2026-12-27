@@ -16,6 +16,8 @@ import { paneles } from './paneles.js';
 import { dialogos } from './dialogos.js';
 /* global CATALOGO, CASAS, PAPEL, plano, encaja, esMural */
 const cat = CATALOGO, $ = (s, r = raiz) => r.querySelector(s), raiz = document.querySelector('#estudio');
+// Marca: una casa dibujada de un solo trazo
+export const MARCA = '<svg viewBox="12 10 76 79" aria-hidden="true"><path d="M42 82H19V43L50 17L81 43V82H60V56H42V68" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="82" r="6" fill="#f0567f"/></svg>';
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const leeLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, ponLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const chico = matchMedia('(max-width:900px)');
@@ -134,7 +136,7 @@ const MENUS = {
 app.segunda = async () => { const { segundaPlanta } = await import('./genera.js'); let r; M.cambia('Segunda planta', () => { r = segundaPlanta(M, cat); }); if (r.error) return ed.aviso(r.error); app.ponNivel(r.id); app.v3?.encuadra('iso'); ed.aviso(r.esc ? 'Segunda planta lista, con escalera. Mueve la escalera si quieres.' : 'Segunda planta lista. No encontré sitio para la escalera; colócala tú.', 6000); };
 
 raiz.innerHTML = `
-<div id="e-arriba"><button id="e-nombre" title="Cambiar de proyecto" data-a="dlgProyectos"></button><span id="e-guardado" role="status"></span>
+<div id="e-arriba"><span class="e-marca">${MARCA}<span>Trazalar</span></span><button id="e-nombre" title="Cambiar de proyecto" data-a="dlgProyectos"></button><span id="e-guardado" role="status"></span>
 <div class="e-seg" role="group" aria-label="Modo">${[['arq', 'Arquitectura'], ['int', 'Interiores'], ['ren', 'Render'], ['rec', 'Recorrido']].map(([k, n]) => `<button data-modo-e="${k}" aria-pressed="${k === 'arq'}">${n}</button>`).join('')}</div>
 <div class="e-par"><button id="e-des" data-a="deshace" aria-label="Deshacer"><svg viewBox="0 2 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button><button id="e-reh" data-a="rehace" aria-label="Rehacer"><svg viewBox="0 2 24 24"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h3"/></svg></button></div></div>
 <div id="e-menus" role="menubar">${Object.keys(MENUS).map(k => `<button role="menuitem" aria-haspopup="true" data-menu="${k}">${k}</button>`).join('')}</div>

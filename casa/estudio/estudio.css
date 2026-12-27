@@ -6,6 +6,9 @@
 #estudio input[type=checkbox]{width:20px;height:20px;accent-color:var(--vino);margin:0;flex:none}#estudio input[type=range]{width:100%;accent-color:var(--vino);height:32px;margin:0}
 #estudio output{color:var(--ink);font-weight:600}
 #e-arriba{display:flex;align-items:center;gap:10px;padding:8px 14px;flex:none}
+/* marca */
+.e-marca{display:inline-flex;align-items:center;gap:7px;font:600 19px/1 Manrope,Figtree,sans-serif;letter-spacing:-.02em;flex:none}.e-marca svg{width:28px;height:28px;flex:none}#e-arriba>.e-marca{padding-right:14px;margin-right:4px;border-right:1px solid var(--linea)}
+.e-portada{display:flex;justify-content:center;gap:16px;background:#17191d;color:#f7f1e8;border-radius:12px;padding:26px 16px;font-size:44px;margin-bottom:16px}.e-portada svg{width:72px;height:72px}
 #e-nombre{background:none!important;padding:0!important;font-weight:700;font-size:17px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 #e-guardado{color:var(--gris);font-size:13px;flex:1;white-space:nowrap}
 .e-seg,.e-par{display:flex;gap:3px;flex:none}.e-seg{background:var(--campo);border-radius:10px;padding:3px}.e-seg button[aria-pressed=false],.e-seg button:not([aria-pressed]){background:none}
@@ -45,7 +48,7 @@
 #estudio[data-modo=rec] #e-cuerpo{grid-template-columns:minmax(0,1fr)}#estudio[data-modo=rec] #e-izq,#estudio[data-modo=rec] #e-der,#estudio[data-modo=rec] #e-vsel button:not([data-vista-b]){display:none}#estudio[data-modo=ren] #e-izq{display:none}#estudio[data-modo=ren] #e-cuerpo{grid-template-columns:minmax(0,1fr) 340px}
 @media(max-width:900px){
 #estudio button{min-height:42px}#estudio input:not([type=color]):not([type=checkbox]):not([type=range]),#estudio select,#estudio textarea{font-size:16px;min-height:42px}
-#e-arriba{flex-wrap:wrap;padding:6px 10px;gap:4px 8px}#e-arriba .e-seg{order:3;width:100%}#e-arriba .e-seg button{flex:1;padding:0 4px;font-size:13px;min-height:36px}#e-nombre{max-width:44vw;font-size:16px!important}
+#e-arriba>.e-marca{padding:0;border:0;margin:0}#e-arriba>.e-marca>span{display:none}.e-portada{padding:18px 12px;font-size:34px}.e-portada svg{width:56px;height:56px}#e-arriba{flex-wrap:wrap;padding:6px 10px;gap:4px 8px}#e-arriba .e-seg{order:3;width:100%}#e-arriba .e-seg button{flex:1;padding:0 4px;font-size:13px;min-height:36px}#e-nombre{max-width:44vw;font-size:16px!important}
 #e-menus{padding-bottom:3px}#e-cuerpo{display:block;position:relative}#e-centro{position:absolute;inset:0}
 #e-izq,#e-der{position:absolute;left:0;right:0;bottom:0;height:56%;z-index:8;border:0;border-top:1px solid var(--linea);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0003;display:none;overflow:hidden}#e-izq.abre,#e-der.abre{display:flex}
 #e-herr,#e-prop{display:block}#e-prop.nuevo{box-shadow:inset 0 0 0 2px var(--vino)}#e-xy{min-width:0}#e-area{margin-left:0}

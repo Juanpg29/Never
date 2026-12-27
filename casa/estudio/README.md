@@ -1,4 +1,4 @@
-# Estudio de arquitectura e interiores
+# Trazalar: estudio de arquitectura e interiores
 
 Un solo modelo para el plano, el 3D, los interiores, las láminas y las exportaciones. Módulos ES sin compilación; `../index.html` los carga con un mapa de importación.
 
