@@ -1,5 +1,7 @@
 # Diseñador de mi casa
 
+La app abre en el **estudio de arquitectura e interiores** (`estudio/`, con su propio [README](estudio/README.md)). El diseñador anterior sigue completo en **Archivo > Diseñador anterior**, y sus casas se abren en el estudio como copia. Lo que sigue describe ese diseñador.
+
 Aplicación de diseño de interiores para una o varias casas: plano 2D con medidas, maqueta 3D, recorrido a pie, 75 piezas, 8 estilos, muebles propios con foto y revisión de paso y choques. Es independiente de la aplicación del consultorio que vive en la raíz.
 
 Para abrirla: `npx serve casa` (necesita internet para cargar three.js).
@@ -12,6 +14,7 @@ Para abrirla: `npx serve casa` (necesita internet para cargar three.js).
 | `revision.js` | Choques, circulación y distancias recomendadas |
 | `escena.js` | 3D, luces, cámaras y arrastre |
 | `plano.js` | Plano 2D |
+| `clasico.js` | Carga el diseñador anterior solo cuando se pide |
 | `app.js` | Paneles, guardado, muebles propios y pedidos a Claude |
 
 ## Varias casas

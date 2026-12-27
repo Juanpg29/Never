@@ -3,7 +3,7 @@
 const Mat = (() => {
   const memo = new Map();
   return (c, rough = .8, metal = 0, extra = '') => {
-    const k = c + rough + metal + extra;
+    const k = c + rough + metal + extra + THREE.REVISION; // el estudio usa otra versión de three
     if (!memo.has(k)) memo.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal * .3,
       ...(extra === 'vidrio' ? { transparent: true, opacity: .32, depthWrite: false } : {}), ...(extra === 'luz' ? { emissive: c, emissiveIntensity: .7 } : {}), ...(extra === 'doble' ? { side: THREE.DoubleSide } : {}) }));
     return memo.get(k);

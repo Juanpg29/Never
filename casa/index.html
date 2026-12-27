@@ -3,16 +3,34 @@
 <head>
 <meta charset="utf-8">
 <title>Diseñador de mi casa</title>
-<meta name="claude:search" content="Diseñador de interiores de casas reales, con cambio entre una casa y otra: plano 2D con medidas, maqueta 3D y recorrido a pie. Se cambian estilos, colores, pisos, gabinetes y muebles, se añaden muebles propios con foto y medidas, y una revisión avisa si algo choca o estorba el paso. Planificador de casa, home design, floor planner. Interfaz blanca con acento vino.">
+<meta name="claude:search" content="Estudio de arquitectura y diseño de interiores en 2D y 3D con un solo modelo: muros, puertas, ventanas, techos, escaleras, niveles, cotas y medidas exactas, muebles, materiales, render con luz real y recorrido a pie. Genera casas, revisa choques, importa fotos, PDF y DXF, y exporta planos a escala en PDF, DXF, IFC, SVG y modelos 3D. Incluye el diseñador de interiores anterior con sus casas. Floor planner, home design, blueprint, CAD. Interfaz blanca con acento vino.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estudio/estudio.css">
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+"three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+"three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/build/index.module.js",
+"three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.26/build/index.module.js",
+"@flatten-js/core":"https://cdn.jsdelivr.net/npm/@flatten-js/core@1.7.1/dist/main.mjs",
+"polygon-clipping":"./estudio/pc.js",
+"pdf-lib":"https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.esm.min.js",
+"@tarikjabiri/dxf":"https://cdn.jsdelivr.net/npm/@tarikjabiri/dxf@2.10.1/lib/index.mjs",
+"pdfjs":"https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs",
+"pdfjs-worker":"https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs"
+}}
+</script>
 </head>
 <body>
+<div id="estudio"></div>
+<div id="clasico" hidden>
 <header>
   <h1><button id="nombre" title="Cambiar de diseño">Mi primera planta</button></h1>
   <div class="seg" role="group" aria-label="Vista"><button data-modo="plano">Plano</button><button data-modo="orbita" aria-pressed="true">3D</button><button data-modo="caminar">Caminar</button></div>
-  <div class="acc"><button id="deshacer" aria-label="Deshacer" title="Deshacer"><svg viewBox="0 2 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button><button id="rehacer" aria-label="Rehacer" title="Rehacer"><svg viewBox="0 2 24 24"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h3"/></svg></button><button id="antes" aria-pressed="false">Ver cómo está hoy</button></div>
+  <div class="acc"><button id="v-estudio">Volver al estudio</button><button id="deshacer" aria-label="Deshacer" title="Deshacer"><svg viewBox="0 2 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button><button id="rehacer" aria-label="Rehacer" title="Rehacer"><svg viewBox="0 2 24 24"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h3"/></svg></button><button id="antes" aria-pressed="false">Ver cómo está hoy</button></div>
 </header>
 <main>
   <section id="escenario" aria-label="Tu casa">
@@ -30,16 +48,14 @@
 </main>
 <dialog id="mio"></dialog>
 <input type="file" id="archivo" accept="image/*" hidden>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script src="casa.js"></script>
 <!-- Casas propias, opcional: este archivo no va en el repositorio. -->
 <script src="casa-privada.js"></script>
 <script src="muebles.js"></script>
 <script src="revision.js"></script>
-<script src="escena.js"></script>
-<script src="plano.js"></script>
-<script src="app.js"></script>
+<script src="clasico.js"></script>
+<script type="module" src="estudio/estudio.js"></script>
 </body>
 </html>
