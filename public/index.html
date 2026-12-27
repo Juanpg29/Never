@@ -2,108 +2,116 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BrilloYa: cepillo giratorio eléctrico</title>
 <meta name="description" content="Cepillo giratorio eléctrico inalámbrico con mango extensible y 7 cabezales. Envíos a Puerto Rico y Estados Unidos.">
-<meta name="theme-color" content="#ffd21a">
+<meta name="theme-color" content="#1f3bff">
 <link rel="preconnect" href="https://js.stripe.com">
-<link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Bowlby;src:url(fonts/bowlby-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Funnel;src:url(fonts/funnel-display.woff2) format("woff2");font-weight:300 800;font-display:swap}
 @font-face{font-family:Hanken;src:url(fonts/hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--sun:#ffd21a;--ink:#0b1a55;--blue:#1c3fdc;--sky:#dcebff;--mut:#4a5685;--line:#b9c6ea;--gut:clamp(1rem,4vw,3rem);--gap:clamp(3.5rem,9vw,7rem)}
+:root{color-scheme:light;--ink:#0a1033;--blue:#1f3bff;--deep:#1329c4;--sun:#ffd21a;--pale:#eff2f8;--mut:#565d7d;--line:#d6dbea;--r:clamp(1.25rem,2.5vw,2rem);--gut:clamp(1rem,4vw,3rem);--gap:clamp(4rem,9vw,8rem);--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:5rem;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:5.5rem;-webkit-text-size-adjust:100%}
 body{margin:0;font:400 1.0625rem/1.5 Hanken,sans-serif;background:#fff;color:var(--ink);overflow-x:clip}
 img{display:block;max-width:100%;height:auto}
-h1,h2{font-family:Bowlby,Hanken,sans-serif;font-weight:400;line-height:1;margin:0;text-wrap:balance}
-h2{font-size:clamp(1.9rem,1.2rem + 3.1vw,3.6rem)}
+h1,h2{font-family:Funnel,Hanken,sans-serif;font-weight:600;letter-spacing:-.035em;line-height:1;margin:0;text-wrap:balance}
+h2{font-size:clamp(2.2rem,1.4rem + 3.4vw,4.25rem)}
 p{margin:0;text-wrap:pretty}ul,ol{list-style:none;margin:0;padding:0}
-button,a,select,summary{touch-action:manipulation;-webkit-tap-highlight-color:rgba(28,63,220,.15)}
+button,a,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:rgba(31,59,255,.12)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 [hidden]{display:none!important}
-.wrap{max-width:75rem;margin-inline:auto;padding-inline:max(var(--gut),env(safe-area-inset-left)) max(var(--gut),env(safe-area-inset-right))}
-.skip{position:absolute;left:1rem;top:-5rem;z-index:9;background:#fff;color:var(--ink);padding:.8rem 1rem}.skip:focus{top:.5rem}
-.lead{font-size:clamp(1.1rem,1rem + .5vw,1.35rem);max-width:32ch;margin-top:1rem}
+.wrap{max-width:80rem;margin-inline:auto;padding-inline:max(var(--gut),env(safe-area-inset-left)) max(var(--gut),env(safe-area-inset-right))}
+.skip{position:absolute;left:1rem;top:-5rem;z-index:9;background:#fff;color:var(--ink);padding:.8rem 1rem;border-radius:.5rem}.skip:focus{top:.5rem}
+.lead{font-size:clamp(1.1rem,1rem + .5vw,1.35rem);max-width:34ch;margin-top:1rem;color:var(--mut)}
 
-nav{position:sticky;top:0;z-index:5;background:var(--sun)}
-nav .wrap{display:flex;align-items:center;gap:clamp(0rem,1vw,.5rem);min-height:4rem}
-nav .btn{padding-inline:clamp(.9rem,4vw,1.25rem)}
-nav b{font:400 clamp(1.15rem,5vw,1.35rem)/1 Bowlby,sans-serif;margin-right:auto}
-.link{background:none;border:0;color:inherit;font:600 1rem Hanken,sans-serif;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;min-height:2.75rem;padding:0 .75rem}
-.link:hover{text-decoration-thickness:3px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:2.75rem;padding:.5rem 1.25rem;border:0;border-radius:99px;background:var(--blue);color:#fff;font:700 1rem/1.2 Hanken,sans-serif;text-decoration:none;cursor:pointer;transition:background-color .15s}
-.btn:hover{background:var(--ink)}
-.btn.big{min-height:3.75rem;padding-inline:2rem;font-size:1.2rem}
+nav{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff}
+nav :focus-visible,.hero :focus-visible{outline-color:#fff}
+nav .wrap{display:flex;align-items:center;gap:clamp(0rem,1vw,.75rem);min-height:4.25rem}
+nav b{font:700 clamp(1.3rem,5vw,1.5rem)/1 Funnel,sans-serif;letter-spacing:-.04em;margin-right:auto}
+.link{background:none;border:0;border-radius:99px;color:inherit;font:600 1rem Hanken,sans-serif;cursor:pointer;min-height:2.75rem;padding:0 1rem;transition:background-color .2s}
+nav .link:hover{background:var(--deep)}.payhead .link{background:var(--pale)}.payhead .link:hover{background:var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;min-height:2.75rem;padding:.5rem 1.25rem;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:700 1rem/1.2 Hanken,sans-serif;text-decoration:none;cursor:pointer;transition:background-color .2s,transform .2s var(--ease)}
+.btn:hover{background:#fff}.btn:active{transform:scale(.97)}
+.btn.big{min-height:3.75rem;padding-inline:2rem;font-size:1.15rem}
 
-.hero{background:var(--sun);overflow:clip}
-.hero .wrap{display:grid;padding-top:clamp(1.25rem,4vw,3rem)}
-.hero h1{font-size:clamp(2.7rem,12.6vw,8.6rem);line-height:.9;position:relative;z-index:1}
-.hero .btn{margin-top:1.5rem}
-.brush{position:relative;isolation:isolate;width:min(118%,34rem);aspect-ratio:1;margin:1.75rem -9% -14%;justify-self:center}
-.brush::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#fff 0 3deg,var(--blue) 3deg 5deg,#fff 5deg 8deg,var(--sun) 8deg 10deg);animation:spin 2.6s cubic-bezier(.1,.6,.2,1) both}
-.brush::after{content:"";position:absolute;inset:8.5%;border-radius:50%;background:#fff;border:clamp(.7rem,2vw,1.4rem) solid var(--ink)}
-.brush img{position:absolute;z-index:1;inset:19%;width:62%;height:62%;object-fit:contain;mix-blend-mode:multiply}
-@keyframes spin{from{transform:rotate(-540deg)}to{transform:rotate(0)}}
-@keyframes roll{to{rotate:200deg}}
-@supports (animation-timeline:scroll()){.brush::before{animation:spin 2.6s cubic-bezier(.1,.6,.2,1) both,roll linear both;animation-timeline:auto,scroll();animation-range:normal,0 100vh}}
+.hero{background:var(--blue);color:#fff;overflow:clip}
+.hero .wrap{display:grid;padding-top:1.25rem}
+.hero h1{font-size:clamp(3.6rem,17.5vw,8.5rem);line-height:.86;letter-spacing:-.045em;position:relative;z-index:2}
+.hero .lead{color:#fff;margin-top:1.6rem;text-wrap:balance}.hero .btn{margin-top:1.5rem}
+.stage{position:relative;height:clamp(24rem,112vw,34rem);margin-top:.5rem}
+.halo{position:absolute;left:50%;top:78%;width:min(150vw,44rem);aspect-ratio:1;translate:-50% -50%}
+.halo::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#fff 0 .7deg,transparent .7deg 4deg);-webkit-mask:radial-gradient(closest-side,transparent 60%,#000 60.3% 78%,transparent 78.3%);mask:radial-gradient(closest-side,transparent 60%,#000 60.3% 78%,transparent 78.3%);opacity:.5;animation:spin 2.4s var(--ease) both}
+.stage img{position:absolute;left:50%;top:0;height:96%;width:auto;max-width:none;translate:-50% 0;transform:rotate(6deg);animation:rise 1.1s var(--ease) both}
+@keyframes spin{from{transform:rotate(-300deg)}to{transform:rotate(0)}}
+@keyframes rise{from{transform:translateY(18%) rotate(24deg)}to{transform:rotate(6deg)}}
+@keyframes roll{to{rotate:160deg}}
 
-.buy{display:grid;gap:2rem;padding-block:var(--gap)}.buy>*{min-width:0}
-#main{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:3px solid var(--ink);border-radius:1.25rem}
-.thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(.18rem,1vw,.6rem);margin-top:.75rem}
-.thumbs button{aspect-ratio:1;padding:2px;border:2px solid var(--line);border-radius:.6rem;background:#fff;cursor:pointer;overflow:hidden}
-.thumbs button:hover{border-color:var(--blue)}.thumbs button[aria-pressed=true]{border:3px solid var(--ink)}
-.thumbs img{width:100%;height:100%;object-fit:contain}
-.box h2{font:700 clamp(1.4rem,1.2rem + .8vw,1.8rem)/1.2 Hanken,sans-serif}
-.price{font:400 clamp(3.2rem,2.5rem + 3vw,4.75rem)/1 Bowlby,sans-serif;margin:1rem 0 .4rem;font-variant-numeric:tabular-nums}
+.buy{display:grid;gap:2rem;padding-block:clamp(1rem,3vw,3rem) var(--gap)}.buy>*{min-width:0}
+.view{background:var(--pale);border-radius:var(--r);overflow:hidden}
+#main{width:100%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply;padding:clamp(.75rem,3vw,2.5rem)}
+.thumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(.4rem,1vw,.75rem);margin-top:.75rem}
+.thumbs button{aspect-ratio:1;padding:.3rem;border:2px solid transparent;border-radius:1rem;background:var(--pale);cursor:pointer;overflow:hidden;transition:border-color .2s}
+.thumbs button:hover{border-color:var(--line)}.thumbs button[aria-pressed=true]{border-color:var(--blue)}
+.thumbs img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.box h2{font-size:clamp(1.7rem,1.3rem + 1.6vw,2.6rem);line-height:1.08}
+.price{font:600 clamp(2.4rem,2rem + 1.6vw,3.2rem)/1 Funnel,sans-serif;letter-spacing:-.04em;margin:1.25rem 0 .35rem;font-variant-numeric:tabular-nums}
 small,.mut{font-size:1rem;color:var(--mut)}
-.box ul{margin:1.25rem 0;border-top:2px solid var(--ink)}.box li{padding:.65rem 0;border-bottom:1px solid var(--line)}
-label{display:block;font-weight:700}
-select{display:block;width:100%;min-height:3.25rem;margin-top:.4rem;padding:.5rem 1rem;font:600 1.1rem Hanken,sans-serif;border:2px solid var(--ink);border-radius:.75rem;background-color:#fff;color:var(--ink)}
-#total{font-weight:700;margin:1rem 0;font-variant-numeric:tabular-nums}
-#pay{width:100%;margin-bottom:1rem}#pay:disabled{cursor:wait;background:var(--ink)}
+.box ul{margin:1.5rem 0;display:grid;gap:.6rem}.box li{display:flex;gap:.7rem}.box li::before{content:"";flex:none;width:.5rem;height:.9rem;margin:.2rem .15rem 0;border:solid var(--blue);border-width:0 .16rem .16rem 0;transform:rotate(42deg)}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;font-weight:700;margin-bottom:.6rem}
+.qty{display:grid;grid-template-columns:repeat(5,1fr);background:var(--pale);border-radius:99px;padding:.3rem}
+.qty label{position:relative;display:grid;place-items:center;min-height:3rem;border-radius:99px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .2s,color .2s}
+.qty input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.qty label:hover{background:var(--line)}.qty label:has(:checked){background:var(--ink);color:#fff}.qty label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+#total{font-weight:700;margin:1.25rem 0;font-variant-numeric:tabular-nums}
+#pay{width:100%;margin-bottom:1rem;background:var(--blue);color:#fff}#pay:hover{background:var(--deep)}#pay:disabled{cursor:wait;background:var(--deep)}
 #pay:disabled::after{content:"";width:1.1em;height:1.1em;border:3px solid #fff;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
-#err{color:#a8161b;font-weight:600;margin-bottom:1rem}#err:empty{display:none}
+#err{color:#b3151b;font-weight:600;margin-bottom:1rem}#err:empty{display:none}
 
 #pago{padding-bottom:var(--gap)}
-.payhead{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}.payhead h2,#ok h2{font-size:clamp(1.5rem,1.2rem + 1.5vw,2.2rem)}
-#stripe{border:3px solid var(--ink);border-radius:1.25rem;overflow:hidden;min-height:20rem}
-#ok{max-width:38rem;margin:auto;background:var(--sky);border-radius:1.25rem;padding:clamp(1.25rem,5vw,2.5rem)}#ok h2:focus{outline:0}#okp{margin-top:.75rem}
+.payhead{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.25rem}.payhead h2,#ok h2{font-size:clamp(1.7rem,1.3rem + 1.6vw,2.6rem)}
+#stripe{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-height:20rem}
+#ok{max-width:38rem;margin:auto;background:var(--pale);border-radius:var(--r);padding:clamp(1.5rem,5vw,2.75rem)}#ok h2:focus{outline:0}#okp{margin-top:.75rem}
 #ok dl{display:grid;grid-template-columns:1fr auto;gap:.6rem 1rem;margin:1.5rem 0;font-variant-numeric:tabular-nums}#ok dd{margin:0;text-align:right}#ok .sum{font-weight:800;font-size:1.25rem}#ref{overflow-wrap:anywhere}
 
-.floor{background:var(--sky)}.floor .wrap{display:grid;gap:2rem;padding-block:var(--gap)}
-.floor img,.rooms img,.steps img{border-radius:1.25rem}
-.heads{background:var(--blue);color:#fff;padding-block:var(--gap)}.heads :focus-visible{outline-color:#fff}
-.heads ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.6rem,1.5vw,1rem);margin-top:clamp(1.75rem,4vw,3rem)}
-.heads li{display:flex;flex-direction:column;background:var(--sky);color:var(--ink);border-radius:1.25rem;padding:1rem;font-weight:700;font-size:1.1rem}
-.heads img{width:100%;height:clamp(7rem,30vw,11rem);object-fit:contain;filter:brightness(1.05);mix-blend-mode:multiply;margin-bottom:.75rem}
-.heads li:first-child{grid-column:1/-1}
-.rooms{display:grid;gap:3.5rem;padding-block:var(--gap)}.rooms img{width:100%;margin-bottom:1.5rem}
-.steps{background:var(--sun);padding-block:var(--gap)}
-.steps ol{display:grid;gap:1.75rem 1.5rem;margin-top:clamp(1.75rem,4vw,3rem)}.steps li{font-weight:700;font-size:1.2rem}.steps img{width:100%;margin-bottom:.75rem}
-.facts{display:grid;gap:var(--gap);padding-block:var(--gap)}.facts>*{min-width:0}.facts h2{font-size:clamp(1.7rem,1.2rem + 1.9vw,2.6rem)}
-table{width:100%;border-collapse:collapse;text-align:left;margin:1.5rem 0 1rem;border-top:2px solid var(--ink)}
-th,td{padding:.9rem .5rem .9rem 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--mut)}td{font-weight:700;font-variant-numeric:tabular-nums}
-.faq{margin-top:1.5rem;border-top:2px solid var(--ink)}
-details{border-bottom:1px solid var(--line)}summary{font-weight:700;font-size:1.1rem;cursor:pointer;padding:1rem 0;min-height:2.75rem}summary:hover{color:var(--blue)}details p{padding-bottom:1.25rem;max-width:60ch}
-footer{background:var(--ink);color:#fff;padding-block:2rem max(2rem,env(safe-area-inset-bottom))}
+.heads{background:var(--ink);color:#fff}.heads .wrap{padding-block:var(--gap);display:grid;gap:2rem}.heads .lead{color:#b9c1e6}.heads :focus-visible{outline-color:var(--sun)}
+.show{position:relative;aspect-ratio:1;max-width:26rem;width:100%;justify-self:center;display:grid;place-items:center;border-radius:50%;background:#fff;overflow:hidden}
+.show img{grid-area:1/1;width:66%;height:66%;object-fit:contain;filter:brightness(1.05);opacity:0;transform:rotate(-70deg) scale(.8);transition:opacity .25s,transform .6s var(--ease)}
+.show img.on{opacity:1;transform:none}
+.pick{display:flex;flex-wrap:wrap;gap:.5rem}
+.pick button{border:0;border-radius:99px;background:#1b2454;color:#fff;font:600 1.05rem/1 Hanken,sans-serif;min-height:3rem;padding:0 1.2rem;cursor:pointer;transition:background-color .2s,color .2s}
+.pick button:hover{background:#2c3879}.pick button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
 
-@media(min-width:40rem){
-.heads ul{grid-template-columns:repeat(3,minmax(0,1fr))}
-.steps ol,.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.rooms{column-gap:clamp(1.5rem,5vw,4rem)}
-}
+.uses{display:grid;gap:clamp(1rem,2vw,1.5rem);padding-block:var(--gap)}
+.uses article{position:relative;background:var(--pale);border-radius:var(--r);overflow:hidden}
+.uses img{width:100%}.uses .txt{padding:clamp(1.25rem,3vw,2rem)}.uses h2{font-size:clamp(1.7rem,1.3rem + 1.6vw,2.6rem)}.uses .lead{margin-top:.6rem}
+.shot{position:relative}
+.notch{position:absolute;top:0;right:0;width:52%;height:20%;background:var(--pale);border-bottom-left-radius:var(--r)}
+
+.steps .wrap{padding-bottom:var(--gap)}
+.steps ol{display:grid;gap:1.5rem clamp(1rem,2vw,1.5rem);margin-top:clamp(1.75rem,4vw,3rem)}.steps li{font-weight:700;font-size:1.15rem}.steps img{width:100%;aspect-ratio:2.6;object-fit:cover;border-radius:var(--r);margin-bottom:.85rem}
+.facts{background:var(--pale)}.facts .wrap{display:grid;gap:var(--gap);padding-block:var(--gap)}.facts .wrap>*{min-width:0}.facts h2{font-size:clamp(1.9rem,1.4rem + 2vw,3rem)}
+table{width:100%;border-collapse:collapse;text-align:left;margin:1.5rem 0 1.25rem}
+th,td{padding:1.1rem .5rem 1.1rem 0;border-bottom:1px solid var(--line);vertical-align:baseline}th{font-weight:500;color:var(--mut)}td{font:600 clamp(1.15rem,1rem + .7vw,1.5rem)/1.2 Funnel,sans-serif;letter-spacing:-.02em;text-align:right;padding-right:0}
+.faq{margin-top:1.5rem}
+details{border-bottom:1px solid var(--line)}summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;list-style:none;font-weight:700;font-size:1.15rem;cursor:pointer;padding:1.1rem 0}summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:.65rem;height:.65rem;margin-right:.3rem;border:solid;border-width:0 .16rem .16rem 0;transform:rotate(45deg);transition:transform .25s var(--ease)}details[open] summary::after{transform:rotate(225deg)}
+summary:hover{color:var(--blue)}details p{padding-bottom:1.25rem;max-width:60ch;color:var(--mut)}
+footer{background:var(--ink);color:#fff;padding-block:2.5rem max(2.5rem,env(safe-area-inset-bottom))}
+
+@media(min-width:40rem){.steps ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:48rem){
-.hero .wrap{grid-template-columns:1.1fr 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:clamp(1.5rem,3vw,3rem);padding-top:0}
-.hero h1{grid-column:1;grid-row:2;font-size:clamp(3.3rem,7.3vw,6.1rem)}
-.hero .say{grid-column:1;grid-row:3;padding-top:.75rem}
-.brush{grid-column:2;grid-row:1/-1;width:min(54vw,44rem);margin:1rem 0 -3.5rem;justify-self:start}
-.buy{grid-template-columns:1.15fr 1fr;gap:clamp(2rem,5vw,4.5rem);align-items:start}
-.floor .wrap{grid-template-columns:1fr 1.7fr;align-items:center;gap:clamp(2rem,5vw,4.5rem)}
-.rooms>div+div{margin-top:7rem}
+.buy{grid-template-columns:1.25fr 1fr;gap:clamp(2rem,5vw,5rem);align-items:start}.box{position:sticky;top:6.5rem}
+.heads .wrap{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;column-gap:clamp(2rem,6vw,6rem)}.show{grid-column:2;grid-row:1/3;max-width:34rem}.pick{align-content:end}
+.uses{grid-template-columns:repeat(2,minmax(0,1fr))}.uses .wide{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.7fr}.uses .wide .txt{align-self:end}
 }
 @media(min-width:64rem){
-.heads ul{grid-template-columns:repeat(4,minmax(0,1fr))}.heads li:first-child{grid-column:span 2}
-.facts{grid-template-columns:1fr 1fr;gap:clamp(2rem,6vw,6rem)}
-}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brush::before{animation:none}#pay:disabled::after{animation-duration:3s}.btn{transition:none}}
+.hero .wrap{position:relative;min-height:min(calc(100svh - 4.25rem),50rem);align-content:end;padding-block:2rem clamp(2.5rem,5vw,4.5rem)}
+.hero h1{font-size:clamp(6rem,12vw,10.5rem);max-width:5em}
+.stage{position:absolute;right:0;top:0;width:52%;height:100%;margin:0}
+.stage img{height:min(98%,43rem);top:-4%;left:62%}.halo{left:50%;top:76%;width:46rem}
+.steps ol{grid-template-columns:repeat(4,minmax(0,1fr))}.steps img{aspect-ratio:1.35}.facts .wrap{grid-template-columns:1fr 1fr;gap:clamp(3rem,8vw,8rem)}}
+@supports (animation-timeline:scroll()){.halo{animation:roll linear both;animation-timeline:scroll();animation-range:0 100vh}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.halo,.halo::before,.stage img{animation:none}.show img,.btn,summary::after{transition:none}#pay:disabled::after{animation-duration:3s}}
 </style></head><body>
 <a class="skip" href="#contenido" data-en="Skip to content">Ir al contenido</a>
 <nav><div class="wrap"><b translate="no">BrilloYa</b><button class="link" id="lang" type="button" lang="en">English</button><a class="btn" href="#comprar" data-en="Buy">Comprar</a></div></nav>
@@ -112,14 +120,14 @@ footer{background:var(--ink);color:#fff;padding-block:2rem max(2rem,env(safe-are
 <h1 data-en="Less scrubbing.">Menos restregar.</h1>
 <div class="say"><p class="lead" data-en="Cordless electric spin scrubber. The motor spins so your arm can rest.">Cepillo giratorio eléctrico inalámbrico. El motor gira, tú descansas el brazo.</p>
 <a class="btn big" href="#comprar"><span data-en="Buy">Comprar</span><span>$32.97</span></a></div>
-<div class="brush"><img src="img/producto.jpg" width="640" height="595" alt="Cepillo giratorio eléctrico con tubos de extensión" fetchpriority="high"></div>
+<div class="stage"><div class="halo"></div><img src="img/cepillo.webp" width="539" height="926" alt="Cepillo giratorio eléctrico BrilloYa" fetchpriority="high"></div>
 </div></section>
 
-<section class="wrap buy" id="comprar"><div><img id="main" src="img/producto.jpg" width="640" height="595" alt="Foto del producto" loading="lazy" decoding="async"><div class="thumbs"><button type="button" aria-label="Foto 1" aria-pressed="true" data-src="img/producto.jpg"><img src="img/producto.jpg" width="640" height="595" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 2" aria-pressed="false" data-src="img/suelo.jpg"><img src="img/suelo.jpg" width="900" height="602" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 3" aria-pressed="false" data-src="img/fregadero.jpg"><img src="img/fregadero.jpg" width="458" height="362" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 4" aria-pressed="false" data-src="img/ventana.jpg"><img src="img/ventana.jpg" width="494" height="362" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 5" aria-pressed="false" data-src="img/p1.jpg"><img src="img/p1.jpg" width="681" height="242" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 6" aria-pressed="false" data-src="img/p4.jpg"><img src="img/p4.jpg" width="680" height="241" alt="" loading="lazy" decoding="async"></button></div></div>
+<section class="wrap buy" id="comprar"><div><div class="view"><img id="main" src="img/producto.jpg" width="640" height="595" alt="Foto del producto" loading="lazy" decoding="async"></div><div class="thumbs"><button type="button" aria-label="Foto 1" aria-pressed="true" data-src="img/producto.jpg"><img src="img/producto.jpg" width="640" height="595" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 2" aria-pressed="false" data-src="img/fregadero.jpg"><img src="img/fregadero.jpg" width="458" height="362" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 3" aria-pressed="false" data-src="img/ventana.jpg"><img src="img/ventana.jpg" width="494" height="362" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 4" aria-pressed="false" data-src="img/p1.jpg"><img src="img/p1.jpg" width="681" height="242" alt="" loading="lazy" decoding="async"></button><button type="button" aria-label="Foto 5" aria-pressed="false" data-src="img/p4.jpg"><img src="img/p4.jpg" width="680" height="241" alt="" loading="lazy" decoding="async"></button></div></div>
 <div class="box"><h2 data-en="Electric spin scrubber with extension handle">Cepillo giratorio eléctrico con mango extensible</h2>
 <div class="price">$32.97</div><small data-en="Plus $4.99 shipping and taxes">Más $4.99 de envío e impuestos</small>
 <ul><li data-en="Heads for different surfaces">Cabezales para distintas superficies</li><li data-en="Cable rechargeable">Recargable por cable</li><li data-en="Ships to Puerto Rico and the US">Envíos a Puerto Rico y EE. UU.</li></ul>
-<label for="qty" data-en="Quantity">Cantidad</label><select id="qty" name="cantidad" autocomplete="off"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+<fieldset id="qty"><legend data-en="Quantity">Cantidad</legend><div class="qty"><label><input type="radio" name="cantidad" value="1" checked autocomplete="off">1</label><label><input type="radio" name="cantidad" value="2" autocomplete="off">2</label><label><input type="radio" name="cantidad" value="3" autocomplete="off">3</label><label><input type="radio" name="cantidad" value="4" autocomplete="off">4</label><label><input type="radio" name="cantidad" value="5" autocomplete="off">5</label></div></fieldset>
 <div id="total" aria-live="polite"></div>
 <button class="btn big" id="pay" type="button" data-en="Buy now">Comprar ahora</button><p id="err" role="alert"></p>
 <small data-en="Secure payment with Stripe, without leaving this page.">Pago seguro con Stripe, sin salir de esta página.</small></div></section>
@@ -129,13 +137,13 @@ footer{background:var(--ink);color:#fff;padding-block:2rem max(2rem,env(safe-are
 <div id="ok" hidden><h2 id="okh" tabindex="-1"></h2><p id="okp"></p><dl id="sum"></dl><small><span data-en="Order number">Número de orden</span>: <span id="ref" translate="no"></span></small></div>
 </section>
 
-<section class="floor"><div class="wrap"><div><h2 data-en="Clean without bending.">Limpia sin doblarte.</h2><p class="lead" data-en="With the extension handle you reach the floor standing up.">Con el mango extensible llegas al piso de pie.</p></div><img src="img/suelo.jpg" width="900" height="602" alt="Mujer limpiando el piso de la cocina de pie con el cepillo" loading="lazy" decoding="async"></div></section>
-<section class="heads"><div class="wrap"><h2 data-en="A head for every job.">Un cabezal para cada tarea.</h2><p class="lead" data-en="Swap it to match the surface.">Cámbialo según la superficie.</p><ul><li><img src="img/piso.jpg" width="374" height="374" alt="" loading="lazy" decoding="async"><span data-en="Floors">Pisos</span></li><li><img src="img/verde.jpg" width="374" height="374" alt="" loading="lazy" decoding="async"><span data-en="Tough grease">Grasa difícil</span></li><li><img src="img/azul.jpg" width="330" height="330" alt="" loading="lazy" decoding="async"><span data-en="Glass">Cristales</span></li><li><img src="img/pulir.jpg" width="337" height="337" alt="" loading="lazy" decoding="async"><span data-en="Polishing">Pulido</span></li><li><img src="img/esquina.jpg" width="322" height="322" alt="" loading="lazy" decoding="async"><span data-en="Corners">Esquinas</span></li><li><img src="img/bano.jpg" width="222" height="222" alt="" loading="lazy" decoding="async"><span data-en="Bathroom">Baño</span></li><li><img src="img/esponja.jpg" width="345" height="345" alt="" loading="lazy" decoding="async"><span data-en="Car surfaces">Autos</span></li></ul></div></section>
-<section class="wrap rooms"><div><img src="img/fregadero.jpg" width="458" height="362" alt="Cepillo limpiando un fregadero de acero" loading="lazy" decoding="async"><h2 data-en="Kitchen and bathroom.">Cocina y baño.</h2><p class="lead" data-en="Sink, tile and tub. Test a small spot first.">Fregadero, losas y bañera. Prueba antes en un área pequeña.</p></div>
-<div><img src="img/ventana.jpg" width="494" height="362" alt="Mujer limpiando una ventana alta con el cepillo" loading="lazy" decoding="async"><h2 data-en="Reach higher.">Llega más alto.</h2><p class="lead" data-en="The handle helps with windows and walls.">El mango ayuda con ventanas y paredes.</p></div></section>
+<section class="heads"><div class="wrap"><div><h2 data-en="A head for every job.">Un cabezal para cada tarea.</h2><p class="lead" data-en="Swap it to match the surface.">Cámbialo según la superficie.</p></div><div class="show" aria-hidden="true"><img src="img/piso.jpg" width="374" height="374" alt="" class="on" loading="lazy" decoding="async"><img src="img/verde.jpg" width="374" height="374" alt="" loading="lazy" decoding="async"><img src="img/azul.jpg" width="330" height="330" alt="" loading="lazy" decoding="async"><img src="img/pulir.jpg" width="337" height="337" alt="" loading="lazy" decoding="async"><img src="img/esquina.jpg" width="322" height="322" alt="" loading="lazy" decoding="async"><img src="img/bano.jpg" width="222" height="222" alt="" loading="lazy" decoding="async"><img src="img/esponja.jpg" width="345" height="345" alt="" loading="lazy" decoding="async"></div><div class="pick"><button type="button" aria-pressed="true" data-en="Floors">Pisos</button><button type="button" aria-pressed="false" data-en="Tough grease">Grasa difícil</button><button type="button" aria-pressed="false" data-en="Glass">Cristales</button><button type="button" aria-pressed="false" data-en="Polishing">Pulido</button><button type="button" aria-pressed="false" data-en="Corners">Esquinas</button><button type="button" aria-pressed="false" data-en="Bathroom">Baño</button><button type="button" aria-pressed="false" data-en="Car surfaces">Autos</button></div></div></section>
+<section class="wrap uses"><article class="wide"><div class="txt"><h2 data-en="Clean without bending.">Limpia sin doblarte.</h2><p class="lead" data-en="With the extension handle you reach the floor standing up.">Con el mango extensible llegas al piso de pie.</p></div><div class="shot"><img src="img/suelo.jpg" width="900" height="602" alt="Mujer limpiando el piso de la cocina de pie con el cepillo" loading="lazy" decoding="async"><div class="notch"></div></div></article>
+<article><img src="img/fregadero.jpg" width="458" height="362" alt="Cepillo limpiando un fregadero de acero" loading="lazy" decoding="async"><div class="txt"><h2 data-en="Kitchen and bathroom.">Cocina y baño.</h2><p class="lead" data-en="Sink, tile and tub. Test a small spot first.">Fregadero, losas y bañera. Prueba antes en un área pequeña.</p></div></article>
+<article><img src="img/ventana.jpg" width="494" height="362" alt="Mujer limpiando una ventana alta con el cepillo" loading="lazy" decoding="async"><div class="txt"><h2 data-en="Reach higher.">Llega más alto.</h2><p class="lead" data-en="The handle helps with windows and walls.">El mango ayuda con ventanas y paredes.</p></div></article></section>
 <section class="steps"><div class="wrap"><h2 data-en="Ready in 4 steps.">Listo en 4 pasos.</h2><ol><li><img src="img/p1.jpg" width="681" height="242" alt="" loading="lazy" decoding="async"><span data-en="1. Attach the head">1. Pon el cabezal</span></li><li><img src="img/p2.jpg" width="682" height="241" alt="" loading="lazy" decoding="async"><span data-en="2. Screw on the handle">2. Enrosca el mango</span></li><li><img src="img/p3.jpg" width="679" height="241" alt="" loading="lazy" decoding="async"><span data-en="3. Turn it on">3. Enciéndelo</span></li><li><img src="img/p4.jpg" width="680" height="241" alt="" loading="lazy" decoding="async"><span data-en="4. Recharge it">4. Recárgalo</span></li></ol></div></section>
-<section class="wrap facts"><div><h2 data-en="Specifications">Especificaciones</h2><table><tr><th scope=row data-en="Brush heads">Cabezales</th><td data-en="7">7</td></tr><tr><th scope=row data-en="Length without handle">Largo sin mango</th><td data-en="9.8 inches">9.8 pulgadas</td></tr><tr><th scope=row data-en="Length with handle">Largo con mango</th><td data-en="43 to 55 inches">43 a 55 pulgadas</td></tr><tr><th scope=row data-en="Power">Energía</th><td data-en="Rechargeable">Recargable</td></tr></table><small data-en="Supplier data and photos. Accessories may vary.">Datos y fotos del suplidor. Los accesorios pueden variar.</small></div>
-<div><h2 data-en="Questions">Preguntas</h2><div class="faq"><details><summary data-en="Where do you ship?">¿A dónde envían?</summary><p data-en="Puerto Rico and the United States. Shipping is $4.99 per order.">Puerto Rico y Estados Unidos. El envío cuesta $4.99 por orden.</p></details><details><summary data-en="How do I pay?">¿Cómo pago?</summary><p data-en="You pay right here, in a secure Stripe form. BrilloYa never sees or stores your card details.">Pagas aquí mismo, en un formulario seguro de Stripe. BrilloYa no ve ni guarda los datos de tu tarjeta.</p></details><details><summary data-en="What about returns?">¿Y las devoluciones?</summary><p data-en="Ask us for return terms before you buy.">Pídenos los términos de devolución antes de comprar.</p></details></div></div></section>
+<section class="facts"><div class="wrap"><div><h2 data-en="Specifications">Especificaciones</h2><table><tr><th scope=row data-en="Brush heads">Cabezales</th><td data-en="7">7</td></tr><tr><th scope=row data-en="Length without handle">Largo sin mango</th><td data-en="9.8 inches">9.8 pulgadas</td></tr><tr><th scope=row data-en="Length with handle">Largo con mango</th><td data-en="43 to 55 inches">43 a 55 pulgadas</td></tr><tr><th scope=row data-en="Power">Energía</th><td data-en="Rechargeable">Recargable</td></tr></table><small data-en="Supplier data and photos. Accessories may vary.">Datos y fotos del suplidor. Los accesorios pueden variar.</small></div>
+<div><h2 data-en="Questions">Preguntas</h2><div class="faq"><details><summary data-en="Where do you ship?">¿A dónde envían?</summary><p data-en="Puerto Rico and the United States. Shipping is $4.99 per order.">Puerto Rico y Estados Unidos. El envío cuesta $4.99 por orden.</p></details><details><summary data-en="How do I pay?">¿Cómo pago?</summary><p data-en="You pay right here, in a secure Stripe form. BrilloYa never sees or stores your card details.">Pagas aquí mismo, en un formulario seguro de Stripe. BrilloYa no ve ni guarda los datos de tu tarjeta.</p></details><details><summary data-en="What about returns?">¿Y las devoluciones?</summary><p data-en="Ask us for return terms before you buy.">Pídenos los términos de devolución antes de comprar.</p></details></div></div></div></section>
 </main>
 <footer><div class="wrap">© <span translate="no">BrilloYa</span> · Puerto Rico</div></footer>
 <script>
@@ -145,10 +153,12 @@ document.querySelectorAll("[data-en]").forEach(e=>{e.dataset.es??=e.textContent;
 showTotal();$("err").textContent="";if(order)showOrder();else if(checkout)openCheckout()};
 const th=document.querySelectorAll(".thumbs button");th.forEach(b=>b.onclick=()=>{$("main").src=b.dataset.src;th.forEach(x=>x.setAttribute("aria-pressed",x===b))});
 
+const heads=[...document.querySelectorAll(".pick button")],shown=document.querySelectorAll(".show img");heads.forEach((b,i)=>b.onclick=()=>heads.forEach((x,j)=>{x.setAttribute("aria-pressed",i===j);shown[j].classList.toggle("on",i===j)}));
 // Pago
 const PRICE=3297,SHIPPING=499;let checkout=null,order=null,run=0;
 const t=(es,eng)=>en?eng:es,money=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}),usd=c=>money.format(c/100);
-const showTotal=()=>{$("total").textContent=usd(PRICE*$("qty").value+SHIPPING)+t(" con envío, más impuestos"," with shipping, plus taxes")};
+const qty=()=>+document.querySelector("#qty :checked").value;
+const showTotal=()=>{$("total").textContent=usd(PRICE*qty()+SHIPPING)+t(" con envío, más impuestos"," with shipping, plus taxes")};
 $("qty").onchange=showTotal;showTotal();
 
 // Stripe exige cargar su script desde js.stripe.com
@@ -161,7 +171,7 @@ $("close").onclick=()=>{closeCheckout();$("pay").focus()};
 async function openCheckout(){
   closeCheckout();const mine=run;$("err").textContent="";$("pay").disabled=true;
   try{
-    const [res]=await Promise.all([fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({quantity:+$("qty").value,lang:en?"en":"es"})}),loadStripe()]);
+    const [res]=await Promise.all([fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({quantity:qty(),lang:en?"en":"es"})}),loadStripe()]);
     if(!res.ok)throw new Error("checkout "+res.status);
     const s=await res.json();if(mine!==run)return;
     const c=await Stripe(s.publishableKey).createEmbeddedCheckoutPage({clientSecret:s.clientSecret,onComplete:()=>confirmOrder(s.id)});
