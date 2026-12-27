@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>David, el juego</title>
-<meta name="claude:search" content="Juego de aventura en 3D sobre la vida de David en la Biblia, en español, para teléfono y computadora. Cinco capítulos: cuidar ovejas con la honda, tocar el arpa para Saúl, enfrentar a Goliat, cruzar una cueva con sigilo y danzar en Jerusalén. Las escenas se arman como un mosaico antiguo de piedras de color.">
+<meta name="claude:search" content="Juego de aventura en 3D sobre la vida de David en la Biblia, en español, para teléfono y computadora. Cinco capítulos: cuidar ovejas con la honda, tocar el arpa para Saúl, enfrentar a Goliat, cruzar una cueva con sigilo y danzar en Jerusalén. Tiene puntos con multiplicador, ropa que se gana y un modo sin fin contra fieras. Las escenas se arman como un mosaico antiguo de piedras de color.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a474e">
 <link rel="stylesheet" href="estilo.css">
@@ -16,9 +16,10 @@
 
 <div id="hud" hidden>
   <div id="marcas"></div>
-  <div id="tablero"><p id="meta"></p><div id="cuenta" role="img"></div><p id="vidas"></p></div>
+  <div id="tablero"><p id="meta"></p><div id="cuenta" role="img"></div><p id="vidas"></p><p id="puntos"><b>0</b><i></i></p></div>
   <div id="barra" hidden><span></span><div><i></i></div></div>
   <p id="dicho" role="status"></p>
+  <div id="flotas"></div>
   <div id="golpe"></div>
 </div>
 
@@ -34,6 +35,7 @@
     <h1>David</h1>
     <p>De los campos de Belén al trono de Jerusalén, en cinco capítulos.</p>
     <button id="seguir" class="fuerte" type="button">Empezar</button>
+    <div id="extras"><button id="noche" type="button" hidden>Noche de fieras</button><button id="ropa" type="button" hidden>Ropa</button></div>
   </div>
   <ol id="capitulos"></ol>
 </main>

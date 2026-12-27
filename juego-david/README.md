@@ -13,6 +13,9 @@ Abra http://127.0.0.1:3100. También funciona en cualquier alojamiento de págin
 | El gigante | 1 Samuel 17 | Escoger cinco piedras y apuntar a la frente |
 | La cueva | 1 Samuel 24 | Sigilo, y decidir qué hacer con Saúl |
 | El rey | 2 Samuel 6 | Danzar al compás e invitar al pueblo |
+| Noche de fieras | 1 Samuel 17:34-37 | Modo sin fin: oleadas cada vez más rápidas (se abre al ganar El pastor) |
+
+Cada acierto seguido sube el multiplicador hasta ×5 y cada capítulo guarda su récord. Las teselas ganadas desbloquean ropa para David.
 
 Controles: palanca táctil y un botón, o WASD/flechas y espacio. En el arpa: tocar las cuerdas, o D, F, J y K. Escape pausa. El avance se guarda en el navegador.
 

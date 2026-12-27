@@ -86,6 +86,16 @@ export function caminar(f, dt, vel) {
 export function mirar(f, dx, dz, dt, k = 10) { let d = Math.atan2(dx, dz) - f.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); f.rotation.y += d * Math.min(1, dt * k); }
 
 export const DAVID = { tunica: 0xf0e2c0, faja: P.granada, manto: P.pavo, pelo: P.cobre, piel: P.pielC, alto: 0.94 };
+/** Ropa que se gana con teselas. */
+export const ROPA = [
+  { id: 'pastor', nombre: 'Pastor', pide: 0, tunica: 0xf0e2c0, faja: P.granada, manto: P.pavo },
+  { id: 'olivo', nombre: 'Olivar', pide: 3, tunica: 0xe8d9a8, faja: P.barro, manto: 0x66782f },
+  { id: 'colores', nombre: 'Granada', pide: 6, tunica: P.ocre, faja: P.pavoO, manto: P.granada },
+  { id: 'noche', nombre: 'Noche', pide: 9, tunica: 0x2c4a63, faja: P.oro, manto: 0x182c40 },
+  { id: 'purpura', nombre: 'Púrpura', pide: 12, tunica: 0xf6ead0, faja: P.oro, manto: 0x6d2a6b },
+  { id: 'oro', nombre: 'Rey', pide: 15, tunica: P.oro, faja: P.vino, manto: P.vino, corona: true },
+];
+export function vestir(id) { const { tunica, faja, manto, corona } = ROPA.find((x) => x.id === id) ?? ROPA[0]; Object.assign(DAVID, { tunica, faja, manto, corona: !!corona }); }
 export function david(o = {}) { return persona({ ...DAVID, ...o }); }
 
 /** Lira de la época: dos brazos curvos, yugo y cuerdas. */
