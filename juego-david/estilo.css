@@ -1,0 +1,67 @@
+/* Colores de los mosaicos: vidrio pavo real, caliza, granada y oro. */
+@font-face{font-family:"Suez One";src:url(recursos/suez-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Mona Sans";src:url(recursos/mona-sans.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
+:root{color-scheme:dark;--noche:#062125;--pavo:#0a474e;--cal:#efe6d2;--granada:#c22f36;--oro:#f1c04a;--tinta:#1d1514;--izq:max(18px,env(safe-area-inset-left));--der:max(18px,env(safe-area-inset-right));--arr:max(16px,env(safe-area-inset-top));--aba:max(18px,env(safe-area-inset-bottom));--curva:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:var(--noche);color:var(--cal);font:500 16px/1.5 "Mona Sans",system-ui,sans-serif;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+h1,h2,p,ul,ol,blockquote{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2{font-family:"Suez One",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--oro);outline-offset:3px}#hoja:focus{outline:0}
+#lienzo,#capa,#hud,#marcas,#golpe,#zona{position:fixed;inset:0;width:100%;height:100%;display:block}
+#capa{pointer-events:none}.cuerdas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:none}
+#carga{position:fixed;inset:0;display:grid;place-items:center;font:400 22px "Suez One",serif}
+.fuerte,.suave{min-height:50px;padding:0 22px;border-radius:7px;font-weight:700;transition:background .18s,transform .18s var(--curva)}
+.fuerte{background:var(--granada);color:#fff}.fuerte:hover{background:#a5232b}.fuerte:active,.suave:active{transform:scale(.97)}
+.suave{color:var(--tinta);box-shadow:inset 0 0 0 2px #1d151440}.suave:hover{background:#1d151414}
+.teselas{display:inline-flex;gap:3px}.teselas i{width:11px;height:11px;border-radius:2px;background:#efe6d233}.teselas i:nth-child(2){transform:rotate(-5deg)}.teselas i:nth-child(3){transform:rotate(4deg)}.teselas .si{background:var(--oro)}
+
+#portada{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:var(--arr) var(--der) var(--aba) var(--izq)}
+#portada>div{margin-block:auto;padding-left:clamp(0px,4vw,64px);max-width:440px}
+#portada h1{font-size:clamp(76px,13vw,150px);line-height:.9;letter-spacing:-.02em;color:var(--cal);text-shadow:0 3px 14px #04191cb0}
+#portada p{margin:14px 0 22px;max-width:19em;font-size:18px;font-weight:600;line-height:1.4;padding:9px 13px;background:var(--noche);border-radius:5px}
+#capitulos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--noche);border-radius:9px;overflow:hidden;width:100%;max-width:1000px;margin-inline:auto}
+#capitulos button{width:100%;height:100%;min-height:88px;padding:12px 4px 13px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:14px;line-height:1.15;transition:background .18s}
+#capitulos button:not(:disabled):hover{background:var(--pavo)}#capitulos button:focus-visible{outline-offset:-4px}
+#capitulos svg{width:26px;height:26px;color:var(--oro)}#capitulos b{font-weight:650}
+#capitulos :disabled{cursor:default;color:#8fa9a8}#capitulos :disabled svg{color:#5d8283}
+
+#hoja{position:fixed;left:50%;bottom:var(--aba);translate:-50% 0;width:min(560px,100% - 28px);max-height:calc(100% - 90px);overflow-y:auto;touch-action:pan-y;padding:24px 24px 22px;background:var(--cal);color:var(--tinta);border-radius:11px;box-shadow:0 18px 44px #04191c99;animation:sube .55s var(--curva)}
+@keyframes sube{from{transform:translateY(34px);clip-path:inset(40% 0 0 0)}}
+#hoja h2{font-size:clamp(27px,5.4vw,36px);margin-bottom:10px;color:var(--pavo)}#hoja .lugar{font-weight:650;font-size:15px;color:#7c1f33;margin-bottom:2px}
+#hoja p+p{margin-top:8px}#hoja .suma{margin-top:14px}#hoja ul{margin-top:14px;display:grid;gap:7px;font-size:15px;line-height:1.42;font-weight:600}
+#hoja li{display:grid;grid-template-columns:11px 1fr;gap:10px}#hoja li::before{content:"";width:11px;height:11px;margin-top:5px;border-radius:2px;background:var(--granada);transform:rotate(-4deg)}
+#hoja blockquote{margin-top:14px;padding:13px 15px;background:var(--pavo);color:var(--cal);border-radius:6px;font:400 17px/1.42 "Suez One",Georgia,serif}#hoja cite{display:block;margin-top:6px;font:500 14px "Mona Sans",sans-serif;color:#b9d6d3}
+#hoja .teselas{margin-bottom:12px;gap:6px}#hoja .teselas i{width:28px;height:28px;border-radius:4px;background:#1d15141f}#hoja .teselas .si{background:#df9a2b;animation:cae .5s var(--curva) backwards}#hoja .teselas i:nth-child(1){animation-delay:.25s}#hoja .teselas i:nth-child(2){animation-delay:.42s}#hoja .teselas i:nth-child(3){animation-delay:.59s}
+@keyframes cae{from{transform:translateY(-46px) rotate(40deg);opacity:0}}
+.filas{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.filas .fuerte{flex:1 1 auto}.suma{font-weight:650}
+
+#hud,#marcas,#golpe{pointer-events:none}
+#tablero{position:absolute;top:var(--arr);left:var(--izq);max-width:calc(100% - 150px);padding:10px 14px 11px;background:var(--noche);border-radius:7px}
+#meta{font-weight:700;line-height:1.25}#meta:empty+#cuenta{margin-top:0}#cuenta{display:flex;gap:4px;margin-top:8px}#cuenta:empty{display:none}
+#cuenta i{width:16px;height:16px;border-radius:3px;background:#efe6d22e;transition:background .3s}#cuenta i:nth-child(even){transform:rotate(-4deg)}#cuenta .si{background:var(--oro)}#cuenta .no{background:var(--granada)}
+#vidas{font-size:14px;margin-top:5px}#vidas:empty{display:none}
+#barra{position:absolute;top:calc(var(--arr) + 82px);left:var(--izq);width:min(270px,60vw);padding:8px 14px 11px;background:var(--noche);border-radius:7px;font-size:14px;font-weight:650}
+#barra div{height:9px;margin-top:5px;background:#efe6d22e;border-radius:3px;overflow:hidden}#barra i{display:block;height:100%;background:var(--oro);transform-origin:left;transform:scaleX(0)}#barra.alto i{background:#e5484f}
+#dicho{position:absolute;top:26%;left:50%;width:max-content;max-width:min(420px,88vw);translate:-50% 0;padding:10px 18px;background:var(--cal);color:var(--tinta);border-radius:7px;font:400 19px/1.3 "Suez One",Georgia,serif;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .4s var(--curva)}
+#dicho.ver{opacity:1;transform:none}#dicho:empty{display:none}#dicho b{display:block;font:700 14px "Mona Sans",sans-serif;color:#7c1f33}
+#golpe{opacity:0;background:var(--granada)}#golpe.ver{animation:golpe .5s}@keyframes golpe{from{opacity:.55}}
+#marcas i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;background:var(--oro);clip-path:polygon(0 0,100% 0,50% 100%)}#marcas .peligro{background:#e5484f;left:-15px;top:-15px;width:30px;height:30px}#marcas .oveja{background:var(--cal)}
+.reticula{position:absolute;left:-29px;top:-29px;width:58px;height:58px;border:4px solid var(--cal);border-radius:50%}.reticula::after{content:"";position:absolute;inset:20px;border-radius:50%;background:var(--cal)}.reticula.lista{border-color:var(--oro);background:#f1c04a40}.reticula.lista::after{background:var(--granada)}
+
+#zona{touch-action:none}#controles button{touch-action:none}
+#palanca{position:fixed;left:-52px;top:-52px;width:104px;height:104px;border-radius:50%;border:3px solid #efe6d2a0;background:#06212566;pointer-events:none}#palanca:not(.activa){left:var(--izq);top:auto;bottom:calc(var(--aba) + 8px);opacity:.75}
+#palanca i{position:absolute;inset:27px;border-radius:50%;background:var(--cal)}
+#accion{position:fixed;right:var(--der);bottom:calc(var(--aba) + 6px);width:112px;height:112px;border-radius:50%;font-weight:750;font-size:16px;color:#fff;background:radial-gradient(circle,var(--granada) 62%,transparent 62.5%),conic-gradient(var(--oro) calc(var(--c,0)*360deg),#062125cc 0);transition:transform .12s}
+#accion.activo{transform:scale(.94)}#accion.listo{background:radial-gradient(circle,#8f1d25 62%,transparent 62.5%),conic-gradient(var(--oro) 360deg,#0000 0)}
+#pausa,#sonido{position:fixed;top:var(--arr);width:46px;height:46px;border-radius:7px;background:var(--noche);display:grid;place-items:center}#pausa{right:var(--der)}#sonido{right:calc(var(--der) + 54px)}[data-estado=portada] #sonido{right:var(--der)}[data-estado=relato] #sonido{right:var(--der)}
+#pausa svg,#sonido svg{width:24px;height:24px}#sonido .raya{display:none}.mudo .ondas{display:none}.mudo .raya{display:inline!important}
+
+@media(orientation:portrait){
+  #portada>div{margin-block:auto 18px;padding:0;max-width:none;text-align:center}#portada h1{font-size:clamp(84px,27vw,150px)}#portada p{margin-inline:auto;width:fit-content}#portada .fuerte{width:100%;max-width:420px}
+  #capitulos button{min-height:98px;font-size:13px;padding-inline:2px}
+}
+@media(max-height:480px){#portada h1{font-size:72px}#portada p{margin:8px 0 12px;font-size:16px}#capitulos button{min-height:66px;gap:3px;padding-block:7px}#capitulos svg{width:20px;height:20px}#hoja{max-height:calc(100% - 28px);padding:16px 20px;width:min(660px,100% - 120px)}#accion{width:96px;height:96px}#dicho{top:16%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

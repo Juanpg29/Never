@@ -117,3 +117,7 @@ El servidor debe poder conectarse a `wsearch.nlm.nih.gov` y `eutils.ncbi.nlm.nih
 Datos de contacto, notas, diagnósticos, cuentas, progreso y conversaciones con Alba cifrados en disco (AES-256-GCM); fechas de citas y usuarios del equipo no van cifradas. Contraseñas con scrypt, límite de intentos, bloqueo a los 20 minutos, permisos por rol, versiones de cada nota y registro de accesos.
 
     npm test
+
+## Aparte: David, el juego
+
+La carpeta [`juego-david`](juego-david/README.md) contiene un juego independiente sobre la vida de David. No comparte datos ni código con la aplicación de expedientes.
