@@ -19,7 +19,9 @@ Abra http://127.0.0.1:3100. También funciona en cualquier alojamiento de págin
 | Lira en las misiones | Tocar las cuerdas | 1, 2, 3 y 4 |
 | Pausa | Botón de pausa | Escape |
 
-Ajustes: precisión asistida, música sin prisa, dos pulsaciones en lugar de sostener, menos movimiento de cámara, vibración y sensibilidad. Todo sonido que orienta lleva subtítulo y una marca en la pantalla, de modo que se puede jugar en silencio.
+**Dificultad**, en Ajustes: «Serena», «Difícil» (la de inicio) y «Muy difícil». En las dos últimas la exigencia crece de la misión 01 a la 50: guardias más rápidos y con más alcance, márgenes más cortos, la marca de la honda se mueve, frases de lira más largas, y algunos errores hacen repetir la prueba. Cada fallo en un mismo paso la suaviza un poco. Nada de esto cambia lo que ocurre en el relato.
+
+Otros ajustes: precisión asistida (anula la dificultad añadida), música sin prisa, dos pulsaciones en lugar de sostener, menos movimiento de cámara, vibración y sensibilidad. Todo sonido que orienta lleva subtítulo y una marca en la pantalla, de modo que se puede jugar en silencio.
 
 ## Fidelidad
 
@@ -39,13 +41,15 @@ Sin compilación ni dependencias nuevas; sigue siendo three.js 0.170 con el efec
 
     node pruebas/catalogo.mjs [carpeta de bible-passage-reference-parser]
     node pruebas/pantallas.cjs 3100
-    node pruebas/robot.cjs 1 50 3100
+    node pruebas/robot.cjs 1 50 3100 1        # dificultad 0, 1 o 2; añada «torpe» para medir fallos
 
 | Prueba | Resultado |
 |---|---|
 | Catálogo, guiones, desbloqueo y guardado | 14 de 14 |
-| Pantallas, reanudación en cada paso y escenas delicadas | 24 de 24 |
-| Robot: misiones terminadas de principio a fin, sin errores | 50 de 50 |
+| Pantallas, reanudación en cada paso y escenas delicadas | 25 de 25 |
+| Robot en «Difícil»: misiones terminadas sin errores | 50 de 50 |
+| Robot en «Muy difícil» | 50 de 50 |
+| Robot torpe (reacciona tarde), misiones 01–13 y 38–46: fallos en Serena / Difícil / Muy difícil | 11 / 35 / 85 |
 
 El robot juega con el ciclo real en Chromium, pero conoce la solución: demuestra que cada misión se puede terminar, no que sea divertida, clara o de dificultad justa. **Falta una persona** para eso, para oír el sonido, para probar en un teléfono real y para cotejar los pasajes.
 

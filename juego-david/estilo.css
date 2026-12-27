@@ -111,3 +111,4 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 @media(orientation:portrait) and (max-height:760px){#hoja.lista>.filas{bottom:-16px;margin-bottom:-16px;padding-bottom:16px}.ficha{bottom:-16px;margin:14px -20px -16px;padding:12px 20px 16px}#hoja .avance{margin-bottom:12px}#hoja .avance i{width:100%;height:auto}}
 @media(max-height:480px){#hoja.lista{max-height:calc(100% - 28px)}#portada>#avance{padding:7px 12px 9px}#portada #avance p{margin-bottom:5px;font-size:14px}}
 @media(max-height:480px) and (min-width:640px){#panel.mapa{left:auto;right:14px;translate:0;width:min(380px,50%);max-height:calc(100% - 82px);padding:8px 14px 9px;font-size:15px}#panel.mapa small{margin-bottom:3px}#panel.mapa .tierra{max-height:calc(100dvh - 180px)}}
+.ops.calla button:disabled{text-decoration:none}

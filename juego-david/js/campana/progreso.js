@@ -1,5 +1,5 @@
 // Partida de la campaña, separada del catálogo y de los desafíos.
-export const AJUSTES = { precision: false, sinTiempo: false, dosPulsos: false, quieta: false, vibra: true, sens: 1 };
+export const AJUSTES = { nivel: 1, precision: false, sinTiempo: false, dosPulsos: false, quieta: false, vibra: true, sens: 1 };
 const LLAVE = 'david-campana-v1';
 export function crearProgreso(tienda = localStorage) {
   let d; try { d = JSON.parse(tienda.getItem(LLAVE)) ?? {}; } catch { d = {}; }
