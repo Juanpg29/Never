@@ -1,24 +1,63 @@
 # David, el juego
 
-Juego 3D en español sobre la vida de David, para teléfono y computadora. No necesita internet ni instalar nada más que Node.js:
+Juego 3D en español sobre la vida de David, para teléfono y computadora: 50 misiones en cinco actos, de 1 Samuel 16:1 a 1 Reyes 2:12. No hay que instalar nada más que Node.js:
 
     node juego-david/servir.js
 
-Abra http://127.0.0.1:3100. También funciona en cualquier alojamiento de páginas estáticas subiendo esta carpeta.
+Abra http://127.0.0.1:3100. También funciona en cualquier alojamiento de páginas estáticas. Solo el enlace opcional a la lectura necesita internet.
 
-| Capítulo | Pasaje | Se juega |
+## Cómo se juega
+
+- **Continuar** retoma la misión y el paso en que se quedó. **Misiones** repite las completadas sin perder avance; los títulos futuros quedan ocultos. **Pasajes** reúne las referencias. **Desafíos** conserva los cinco capítulos anteriores y Noche de fieras, ahora más difíciles.
+- Al cerrar cada misión, «Ver el pasaje» separa qué relata la Biblia, qué se recreó para jugar y dónde leerlo.
+
+| Acción | Teléfono | Teclado |
 |---|---|---|
-| El pastor | 1 Samuel 16 y 17:34-37 | Reunir ovejas y espantar al león y al oso con la honda |
-| El arpa | 1 Samuel 16:14-23 | Ritmo con cuatro cuerdas para calmar a Saúl |
-| El gigante | 1 Samuel 17 | Escoger cinco piedras y apuntar a la frente |
-| La cueva | 1 Samuel 24 | Sigilo, y decidir qué hacer con Saúl |
-| El rey | 2 Samuel 6 | Danzar al compás e invitar al pueblo |
-| Noche de fieras | 1 Samuel 17:34-37 | Modo sin fin: oleadas cada vez más rápidas (se abre al ganar El pastor) |
+| Moverse, orientar la mano o la mirada | Palanca | Flechas o WASD |
+| Actuar; mantener y soltar | Botón rojo | Espacio |
+| Cancelar un gesto | Cancelar | X |
+| Lira en las misiones | Tocar las cuerdas | 1, 2, 3 y 4 |
+| Pausa | Botón de pausa | Escape |
 
-Cada acierto seguido sube el multiplicador hasta ×5 y cada capítulo guarda su récord. Las teselas ganadas desbloquean ropa para David.
+Ajustes: precisión asistida, música sin prisa, dos pulsaciones en lugar de sostener, menos movimiento de cámara, vibración y sensibilidad. Todo sonido que orienta lleva subtítulo y una marca en la pantalla, de modo que se puede jugar en silencio.
 
-Controles: palanca táctil y un botón, o WASD/flechas y espacio. En el arpa: tocar las cuerdas, o D, F, J y K. Escape pausa. El avance se guarda en el navegador.
+## Fidelidad
 
-`js/main.js` lleva el ciclo del juego; cada `js/cap-*.js` es un capítulo; `js/figuras.js` construye personajes y mundo; `js/mosaico.js` es el efecto de teselas; `js/sonido.js` sintetiza música y efectos.
+La referencia es la RVR1960. El juego no reproduce su texto: narra con palabras propias en tercera persona y enlaza al capítulo. **Las referencias y los resúmenes están pendientes de cotejo con esa edición por una persona.** Hechos, límites y dudas de cada escena: [docs/REGISTRO-BIBLICO.md](docs/REGISTRO-BIBLICO.md). Estado de cada misión: [docs/PROGRESO.md](docs/PROGRESO.md).
 
-Créditos: three.js (MIT); Mona Sans y Suez One (SIL OFL 1.1); licencias en `recursos/`. Dirección visual guiada por [impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0), sin incluir su código. Citas: Reina-Valera 1909, dominio público. Hay libertades de juego: el escudero que alza el escudo, las jabalinas y los guardias dentro de la cueva no están así en el texto bíblico.
+## Cómo está hecho
+
+Sin compilación ni dependencias nuevas; sigue siendo three.js 0.170 con el efecto de mosaico.
+
+- `js/campana/catalogo.js`: las 50 misiones, sus hechos y referencias. `guiones-1.js` y `guiones-2.js`: los pasos de cada una.
+- `motor.js` y `pasos.js`: escena y mecánicas. `mundos.js` y `mapa.js`: lugares, personajes y mapa. `menu.js` y `progreso.js`: pantallas y guardado.
+- `js/cap-*.js`: los desafíos. La partida anterior (`david-juego-v1`) se conserva; la campaña usa `david-campana-v1`.
+
+## Pruebas
+
+`robot.cjs` y `pantallas.cjs` necesitan Playwright y el juego servido en el puerto indicado:
+
+    node pruebas/catalogo.mjs [carpeta de bible-passage-reference-parser]
+    node pruebas/pantallas.cjs 3100
+    node pruebas/robot.cjs 1 50 3100
+
+| Prueba | Resultado |
+|---|---|
+| Catálogo, guiones, desbloqueo y guardado | 14 de 14 |
+| Pantallas, reanudación en cada paso y escenas delicadas | 24 de 24 |
+| Robot: misiones terminadas de principio a fin, sin errores | 50 de 50 |
+
+El robot juega con el ciclo real en Chromium, pero conoce la solución: demuestra que cada misión se puede terminar, no que sea divertida, clara o de dificultad justa. **Falta una persona** para eso, para oír el sonido, para probar en un teléfono real y para cotejar los pasajes.
+
+## Repositorios consultados
+
+| Repositorio | Revisión | Qué aportó |
+|---|---|---|
+| [mrdoob/three.js](https://github.com/mrdoob/three.js) | `9f751867` (el juego usa 0.170) | Motor gráfico que ya usaba el juego; no se actualizó |
+| [microsoft/playwright](https://github.com/microsoft/playwright) | `854ed017` | Ejecuta las pruebas en navegador |
+| [openbibleinfo/Bible-Passage-Reference-Parser](https://github.com/openbibleinfo/Bible-Passage-Reference-Parser) | `38cc83b4` (npm 4.0.0) | `esm/lang/es.js` valida las 50 referencias en las pruebas; no va en el juego |
+| [goldfire/howler.js](https://github.com/goldfire/howler.js) | `1d305357` (2.2.4) | `howler.spatial.js` elige entre panorama estéreo y espacial; el juego usa el estéreo nativo y no necesitó la biblioteca |
+| [y-lohse/inkjs](https://github.com/y-lohse/inkjs) | `2365d0b2` (2.4.1) | Solo se miró versión y licencia; se descartó porque los guiones son listas lineales |
+| [youversion/platform-sdk-react](https://github.com/youversion/platform-sdk-react) | `81143fd7` | Descartado: requiere React |
+
+Créditos: three.js (MIT); Mona Sans y Suez One (SIL OFL 1.1); licencias en `recursos/`. Dirección visual guiada por [impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0), sin incluir su código.

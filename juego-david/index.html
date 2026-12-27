@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>David, el juego</title>
-<meta name="claude:search" content="Juego de aventura en 3D sobre la vida de David en la Biblia, en español, para teléfono y computadora. Cinco capítulos: cuidar ovejas con la honda, tocar el arpa para Saúl, enfrentar a Goliat, cruzar una cueva con sigilo y danzar en Jerusalén. Tiene puntos con multiplicador, ropa que se gana y un modo sin fin contra fieras. Las escenas se arman como un mosaico antiguo de piedras de color.">
+<meta name="claude:search" content="Juego de aventura en 3D sobre la vida de David en la Biblia, en español, para teléfono y computadora. Campaña de 50 misiones en cinco actos, de 1 Samuel 16 a 1 Reyes 2, con la referencia de cada pasaje. Incluye cinco desafíos de habilidad y un modo sin fin contra fieras. Las escenas se arman como un mosaico antiguo de piedras de color.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a474e">
 <link rel="stylesheet" href="estilo.css">
@@ -26,18 +26,21 @@
 <div id="controles" hidden>
   <div id="zona"></div>
   <div id="palanca"><i></i></div>
+  <button id="cancela" type="button" hidden>Cancelar</button>
   <button id="accion" type="button"><span></span></button>
   <button id="pausa" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 
+<section id="panel" aria-live="polite" hidden></section>
+
 <main id="portada" hidden>
   <div>
     <h1>David</h1>
-    <p>De los campos de Belén al trono de Jerusalén, en cinco capítulos.</p>
+    <p id="lema">De los campos de Belén al trono de Salomón, en 50 misiones.</p>
     <button id="seguir" class="fuerte" type="button">Empezar</button>
-    <div id="extras"><button id="noche" type="button" hidden>Noche de fieras</button><button id="ropa" type="button" hidden>Ropa</button></div>
+    <div id="extras"><button id="misiones" type="button">Misiones</button><button id="pasajes" type="button">Pasajes</button><button id="desafios" type="button">Desafíos</button><button id="ajustes" type="button">Ajustes</button></div>
   </div>
-  <ol id="capitulos"></ol>
+  <div id="avance"></div>
 </main>
 <section id="hoja" role="dialog" aria-label="Relato" tabindex="-1" hidden></section>
 <div id="sistema"><button id="sonido" type="button" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="ondas" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="raya" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>

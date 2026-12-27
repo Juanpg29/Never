@@ -8,6 +8,8 @@ export function crearHud(cam) {
     marcador(t, m) { $('#puntos').firstElementChild.textContent = t; const e = $('#puntos').lastElementChild; const x = m > 1 ? `×${m}` : ''; if (e.textContent !== x) { e.textContent = x; e.className = ''; void e.offsetWidth; e.className = `m${m}`; } },
     flota(t, x, y, grande) { if ($('#flotas').childElementCount > 14) return; const e = document.createElement('b'); e.textContent = t; if (grande) e.className = 'grande'; e.style.left = `${Math.max(60, Math.min(innerWidth - 60, x))}px`; e.style.top = `${Math.max(110, y)}px`; e.onanimationend = () => e.remove(); setTimeout(() => e.remove(), 1200); $('#flotas').append(e); },
     vidas(n) { $('#vidas').textContent = n > 0 ? `${n} ${n === 1 ? 'vida' : 'vidas'}` : ''; },
+    /** Misión en curso y personaje que se controla. */
+    quien(t) { $('#vidas').textContent = t; },
     barra(t, x) { const e = $('#barra'); e.hidden = !t; if (t) { if (t !== ultimo) { ultimo = t; e.firstElementChild.textContent = t; } e.lastElementChild.firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, x))})`; e.classList.toggle('alto', /viendo|Tormento/.test(t) && x > 0.6); } else ultimo = ''; },
     carga(x) { $('#accion').style.setProperty('--c', x); $('#accion').classList.toggle('listo', x >= 0.99); },
     decir(t, s = 2, quien) { const e = $('#dicho'); e.replaceChildren(); if (quien) { const b = document.createElement('b'); b.textContent = quien; e.append(b); } e.append(t); e.classList.add('ver'); dicho = s; },
