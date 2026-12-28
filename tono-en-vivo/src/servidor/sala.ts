@@ -19,6 +19,8 @@ interface Vivo {
 type Rol = 'lider' | 'invitado';
 interface EstadoConexion {
   rol: Rol;
+  /** Identidad de la página: sobrevive a sus reconexiones. */
+  pestana: string;
   /** Fichas del límite de frecuencia. */
   saldo: number;
   t: number;
@@ -27,6 +29,7 @@ const RITMO: Record<Rol, { porSegundo: number; maximo: number }> = {
   lider: { porSegundo: 30, maximo: 90 },
   invitado: { porSegundo: 1, maximo: 15 },
 };
+const PESTANA = /[?&]pestana=([A-Za-z0-9-]{8,40})(?:&|$)/;
 const MAX_INVITADOS = 80;
 
 /**
@@ -40,7 +43,7 @@ export class Sala extends Server<Env> {
   private vivo: Vivo = { cancion: 1, sec: 0, estado: null };
   private sinGuardar = false;
   /** Pestaña que manda y su última señal. En memoria a propósito: si la sala hibernó, el líder no estaba. */
-  private lider: { id: string; visto: number } | null = null;
+  private lider: { id: string; pestana: string; visto: number } | null = null;
   private ultimoN = 0;
 
   override async onStart(): Promise<void> {
@@ -86,17 +89,22 @@ export class Sala extends Server<Env> {
     return null;
   }
 
-  override onConnect(c: Connection<EstadoConexion>): void {
+  override onConnect(c: Connection<EstadoConexion>, { request }: ConnectionContext): void {
     if (!this.ficha || this.ficha.vence <= Date.now()) return c.close(CIERRE.SALA_CERRADA, 'sala_cerrada');
     if (c.tags.includes('rechazado')) return c.close(CIERRE.NO_AUTORIZADO, 'no_autorizado');
     const rol: Rol = c.tags.includes('lider') ? 'lider' : 'invitado';
+    const pestana = PESTANA.exec(new URL(request.url).search)?.[1] ?? c.id;
+    // Tras un corte de wifi, la conexión vieja puede tardar minutos en morir: la misma página la releva.
+    for (const vieja of this.getConnections<EstadoConexion>(rol)) {
+      if (vieja.id !== c.id && vieja.state?.pestana === pestana) vieja.close(CIERRE.RELEVADO, 'relevado');
+    }
     if (rol === 'invitado' && this.musicos() > MAX_INVITADOS) return c.close(CIERRE.SALA_LLENA, 'sala_llena');
-    c.setState({ rol, saldo: RITMO[rol].maximo, t: Date.now() });
+    c.setState({ rol, pestana, saldo: RITMO[rol].maximo, t: Date.now() });
     this.instantanea(c, rol);
     if (rol === 'lider') {
       const { invitado, codigo, codigoVence } = this.ficha;
       this.enviar(c, { v: VERSION, t: 'acceso', invitado, codigo, codigoVence });
-      if (this.hayLider() && this.lider!.id !== c.id) this.enviar(c, { v: VERSION, t: 'control', activo: false });
+      if (this.hayLider() && this.lider!.pestana !== pestana) this.enviar(c, { v: VERSION, t: 'control', activo: false });
       else this.darControl(c);
     }
     this.anunciarPresencia();
@@ -212,7 +220,7 @@ export class Sala extends Server<Env> {
   }
 
   private darControl(c: Connection<EstadoConexion>): void {
-    this.lider = { id: c.id, visto: Date.now() };
+    this.lider = { id: c.id, pestana: c.state!.pestana, visto: Date.now() };
     this.ultimoN = 0;
     for (const otra of this.getConnections<EstadoConexion>('lider')) this.enviar(otra, { v: VERSION, t: 'control', activo: otra.id === c.id });
   }
@@ -260,7 +268,7 @@ export class Sala extends Server<Env> {
     const r = RITMO[s.rol];
     const ahora = Date.now();
     const saldo = Math.min(r.maximo, s.saldo + ((ahora - s.t) / 1000) * r.porSegundo) - 1;
-    c.setState({ rol: s.rol, saldo: Math.max(0, saldo), t: ahora });
+    c.setState({ ...c.state!, saldo: Math.max(0, saldo), t: ahora });
     return saldo >= 0;
   }
 

@@ -4,6 +4,7 @@
   "main": "src/servidor/index.ts",
   "compatibility_date": "2026-12-15",
   "assets": {
+    "directory": "./dist",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/parties/*"]
   },
@@ -20,6 +21,7 @@
     "HORAS_SALA": 12,
     "HORAS_CODIGO": 4
   },
+  "dev": { "port": 8787 },
   "observability": { "enabled": true, "head_sampling_rate": 1 }
   // Opcional: `wrangler secret put CLAVE_LIDER` exige esa clave para crear salas.
 }

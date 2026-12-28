@@ -43,10 +43,10 @@ class Cliente {
     return this;
   }
 }
-const abrir = (sala: string, credencial: string, origen = SITIO) =>
-  exports.default.fetch(new Request(`${SITIO}/parties/sala/${sala}?_pk=elegido`, { headers: { Upgrade: 'websocket', Origin: origen, 'Sec-WebSocket-Protocol': `${SUBPROTOCOLO}, ${credencial}` } }));
-const entrar = async (sala: string, credencial: string) => {
-  const r = await abrir(sala, credencial);
+const abrir = (sala: string, credencial: string, origen = SITIO, pestana = '') =>
+  exports.default.fetch(new Request(`${SITIO}/parties/sala/${sala}?_pk=elegido${pestana && `&pestana=${pestana}`}`, { headers: { Upgrade: 'websocket', Origin: origen, 'Sec-WebSocket-Protocol': `${SUBPROTOCOLO}, ${credencial}` } }));
+const entrar = async (sala: string, credencial: string, pestana = '') => {
+  const r = await abrir(sala, credencial, SITIO, pestana);
   expect(r.status).toBe(101);
   expect(r.headers.get('Sec-WebSocket-Protocol')).toBe(SUBPROTOCOLO);
   return new Cliente(r.webSocket!);
@@ -135,6 +135,23 @@ describe('salas', () => {
     b.enviar(estado(2, 2));
     await b.hasta(() => b.de('estado').length === 1);
     expect(b.de('estado')[0]!.estado.acorde!.raiz).toBe(2);
+  });
+
+  it('tras un corte, la misma página recupera el mando aunque su conexión vieja siga abierta', async () => {
+    const s = await crear();
+    const m = await entrar(s.sala, s.invitado, 'telefono-1');
+    const viejo = await entrar(s.sala, s.lider, 'pestana-1');
+    viejo.enviar(estado(5, 0));
+    await m.hasta(() => m.de('estado').length === 1);
+    const nuevo = await entrar(s.sala, s.lider, 'pestana-1');
+    await nuevo.hasta(() => nuevo.de('control')[0]?.activo === true);
+    await viejo.hasta(() => viejo.cierre?.code === CIERRE.RELEVADO);
+    nuevo.enviar(estado(6, 7));
+    await m.hasta(() => m.de('estado').at(-1)?.estado.acorde?.raiz === 7);
+    // Un celular que se reconecta tampoco se cuenta dos veces.
+    await entrar(s.sala, s.invitado, 'telefono-1');
+    await m.hasta(() => m.cierre?.code === CIERRE.RELEVADO);
+    await nuevo.hasta(() => nuevo.de('presencia').at(-1)?.musicos === 1);
   });
 
   it('avisa si el líder se va', async () => {

@@ -79,7 +79,8 @@ async function conectar(request: Request, env: Env): Promise<Response> {
   if (partes.length !== 4 || partes[2] !== 'sala' || !SALA_ID.test(partes[3]!)) return error('sala', 404);
   if (subprotocolo !== SUBPROTOCOLO || !CREDENCIAL.test(credencial ?? '')) return error('credencial', 401);
   // PartySocket propone un `_pk` como identificador; se descarta para que lo asigne el servidor.
-  url.search = '';
+  const pestana = url.searchParams.get('pestana');
+  url.search = pestana ? `?${new URLSearchParams({ pestana })}` : '';
   const r = await routePartykitRequest(new Request(url, request), env);
   if (!r?.webSocket) return error('conexion', 502);
   // El navegador exige que el servidor confirme el subprotocolo elegido (nunca la credencial).
