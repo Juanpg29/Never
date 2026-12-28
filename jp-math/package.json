@@ -1,0 +1,14 @@
+{
+  "name": "jp-math",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ver": "node construir.mjs && wrangler dev",
+    "construir": "node construir.mjs",
+    "publicar": "node construir.mjs --publicar && node --test pruebas/*.test.mjs",
+    "test": "node construir.mjs && node --test pruebas/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
