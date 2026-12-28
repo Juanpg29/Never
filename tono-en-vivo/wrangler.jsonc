@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tono-en-vivo",
+  "main": "src/servidor/index.ts",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/parties/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "SALA", "class_name": "Sala" },
+      { "name": "CODIGO", "class_name": "Codigo" },
+      { "name": "PORTERO", "class_name": "Portero" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala", "Codigo", "Portero"] }],
+  "vars": {
+    // Horas de vida de una sala y de su código corto.
+    "HORAS_SALA": 12,
+    "HORAS_CODIGO": 4
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+  // Opcional: `wrangler secret put CLAVE_LIDER` exige esa clave para crear salas.
+}

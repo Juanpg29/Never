@@ -1,0 +1,4 @@
+# Copie este archivo como .dev.vars para probar en su computadora.
+# En producción use: npx wrangler secret put CLAVE_LIDER
+# Si se define, solo quien conozca la clave puede crear salas. Los músicos no la necesitan.
+CLAVE_LIDER=

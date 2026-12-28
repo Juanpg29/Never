@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.base.json", "compilerOptions": { "composite": true, "tsBuildInfoFile": "node_modules/.tmp/servidor.tsbuildinfo", "lib": ["ES2023"], "types": ["@cloudflare/vitest-plugin/types"] }, "include": ["src/servidor", "src/compartido", "pruebas/servidor"] }

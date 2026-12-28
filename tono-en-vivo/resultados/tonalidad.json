@@ -1,0 +1,27 @@
+{
+  "muestra": "500 piezas sintéticas de 32 acordes con una modulación",
+  "aciertoPrimeraTonalidad": 0.95,
+  "aciertoTrasModular": 0.9,
+  "cambiosFalsos": 17,
+  "acordesObservados": 8750,
+  "hastaTonalidad": {
+    "acordes": {
+      "mediana": 4,
+      "p95": 11
+    },
+    "segundos": {
+      "mediana": 5.940073902904987,
+      "p95": 17.843686759471893
+    }
+  },
+  "hastaModular": {
+    "acordes": {
+      "mediana": 8,
+      "p95": 14
+    },
+    "segundos": {
+      "mediana": 11.695218509063125,
+      "p95": 24.04510072879493
+    }
+  }
+}

@@ -1,0 +1,84 @@
+import { z } from 'zod';
+import type { EstadoMusical } from './estado';
+import { CALIDADES } from './musica';
+
+export const VERSION = 1;
+export const SUBPROTOCOLO = 'tono-en-vivo.v1';
+/** Cadencia de presencia del líder y cuánto silencio se tolera antes de darlo por caído. */
+export const LATIDO_MS = 4000;
+export const LIDER_AUSENTE_MS = 10_000;
+export const MAX_BYTES = 4096;
+
+export const CIERRE = {
+  NO_AUTORIZADO: 4401,
+  SALA_CERRADA: 4404,
+  RELEVADO: 4409,
+  ACCESO_RENOVADO: 4410,
+  SALA_LLENA: 4413,
+  ABUSO: 4429,
+} as const;
+
+const clase = z.int().min(0).max(11);
+const acorde = z.strictObject({ raiz: clase, calidad: z.enum(CALIDADES), bajo: clase });
+const tonalidad = z.strictObject({ tonica: clase, modo: z.enum(['mayor', 'menor']).nullable() });
+
+export const EsquemaEstado = z.strictObject({
+  fuente: z.enum(['usb', 'prueba']),
+  teclado: z.enum(['sin_conectar', 'conectado', 'desconectado']),
+  nota: z.int().min(-24).max(151).nullable(),
+  acorde: acorde.extend({ vigente: z.boolean(), confianza: z.enum(['alta', 'media', 'baja']) }).nullable(),
+  incierto: z.boolean(),
+  tonalidad: tonalidad.extend({ estado: z.enum(['probable', 'estable', 'fijada']) }).nullable(),
+  dandoTono: z.boolean(),
+  pausado: z.boolean(),
+  aviso: z.strictObject({ n: z.int().min(0), tipo: z.enum(['modulacion', 'lider']), desde: tonalidad.nullable(), hacia: tonalidad }).nullable(),
+  historial: z.array(acorde).max(3),
+}) satisfies z.ZodType<EstadoMusical>;
+
+const v = z.literal(VERSION);
+const cancion = z.int().min(1).max(1_000_000);
+
+/** Lo único que un líder puede enviar. Un invitado solo puede enviar «sync». */
+export const MensajeLider = z.discriminatedUnion('t', [
+  /** `n` crece con cada envío de esta pestaña: descarta duplicados y atrasados. */
+  z.strictObject({ v, t: z.literal('estado'), cancion, n: z.int().min(1), estado: EsquemaEstado }),
+  z.strictObject({ v, t: z.literal('latido') }),
+  z.strictObject({ v, t: z.literal('tomar') }),
+  z.strictObject({ v, t: z.literal('renovar'), expulsar: z.boolean() }),
+  z.strictObject({ v, t: z.literal('cerrar') }),
+  z.strictObject({ v, t: z.literal('sync') }),
+]);
+export type MensajeLider = z.infer<typeof MensajeLider>;
+export const MensajeInvitado = z.strictObject({ v, t: z.literal('sync') });
+
+export interface Acceso {
+  invitado: string;
+  codigo: string;
+  codigoVence: number;
+}
+
+/** Del servidor a las pantallas. `sec` la asigna el servidor y nunca retrocede en una sesión. */
+export type MensajeServidor =
+  | { v: 1; t: 'instantanea'; sesion: string; cancion: number; sec: number; estado: EstadoMusical | null; lider: boolean; musicos: number; rol: 'lider' | 'invitado'; vence: number }
+  | { v: 1; t: 'estado'; sesion: string; cancion: number; sec: number; estado: EstadoMusical }
+  | { v: 1; t: 'presencia'; lider: boolean; musicos: number }
+  /** Solo al líder: si esta pestaña manda y cómo invitar. */
+  | { v: 1; t: 'control'; activo: boolean }
+  | ({ v: 1; t: 'acceso' } & Acceso)
+  /** Al renovar sin expulsar, los músicos conectados reciben su nueva credencial. */
+  | { v: 1; t: 'credencial'; invitado: string }
+  | { v: 1; t: 'error'; motivo: 'mensaje_invalido' | 'solo_lectura' | 'otra_pestana' };
+
+/** Sin 0/O, 1/I/L ni vocales: fácil de dictar y no forma palabras. */
+export const ALFABETO_CODIGO = '23456789BCDFGHJKMNPQRSTVWXYZ';
+export const LARGO_CODIGO = 6;
+export const limpiarCodigo = (s: string): string =>
+  [...s.toUpperCase()].filter((c) => ALFABETO_CODIGO.includes(c)).join('').slice(0, LARGO_CODIGO);
+
+export const SALA_ID = /^[A-Za-z0-9_-]{16}$/;
+export const CREDENCIAL = /^[A-Za-z0-9_-]{32}$/;
+export interface SalaCreada extends Acceso {
+  sala: string;
+  lider: string;
+  vence: number;
+}
