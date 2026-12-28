@@ -31,7 +31,7 @@
     $('texto').style.fontSize = a + 'px';
   }
   const lista = () => { $('inicio').style.display = 'none'; sessionStorage.setItem('lista', '1'); };
-  if (sessionStorage.getItem('lista')) lista();
+  if (window.obsstudio || sessionStorage.getItem('lista')) lista(); // en OBS no se puede hacer clic
   function pintar(e) {
     $('marco').classList.toggle('visible', e.visible);
     if (!e.visible) return;

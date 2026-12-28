@@ -118,6 +118,11 @@ $('guardar').onsubmit = async e => {
   if (r.hecho) { $('nueva').value = ''; $('pasaje').value = ''; }
 };
 
+$('copiarobs').onclick = async () => {
+  $('obs').select();
+  try { await navigator.clipboard.writeText($('obs').value); $('copiarobs').textContent = 'Copiada'; } catch { /* queda seleccionada para copiarla a mano */ }
+};
+
 // ---- Ajustes y arranque ----
 $('conectar').onsubmit = async e => {
   e.preventDefault();
@@ -136,7 +141,8 @@ async function iniciar() {
     $('conexion').textContent = i.conectado ? 'Conectado.' : 'Sin conectar.';
     if (i.servicio) $('servicio').value = i.servicio;
     $('pin').textContent = i.pin;
-    $('redes').replaceChildren(...i.redes.flatMap(u => [['Pantalla: ', '/pantalla'], ['Control: ', '/']].map(([t, r]) => {
+    $('obs').value = location.origin + '/obs';
+    $('redes').replaceChildren(...i.redes.flatMap(u => [['Pantalla: ', '/pantalla'], ['OBS: ', '/obs'], ['Control: ', '/']].map(([t, r]) => {
       const li = document.createElement('li'); li.textContent = t + u + r; return li;
     })));
   }

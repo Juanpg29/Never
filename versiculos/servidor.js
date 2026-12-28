@@ -11,7 +11,7 @@ import { crearProyector } from './proyector.js';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const ARCHIVOS = {
   '/': ['control.html', 'text/html'], '/control.js': ['control.js', 'text/javascript'],
-  '/pantalla': ['pantalla.html', 'text/html'], '/estilos.css': ['estilos.css', 'text/css'],
+  '/pantalla': ['pantalla.html', 'text/html'], '/obs': ['obs.html', 'text/html'], '/estilos.css': ['estilos.css', 'text/css'],
 };
 
 // La editorial permite citar hasta 500 versículos sin permiso escrito.

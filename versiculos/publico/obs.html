@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Versículo para OBS</title>
+<style>
+  /* Fondo transparente: OBS lo pone encima de la cámara. Medidas relativas al tamaño de la fuente en OBS. */
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; background: transparent; overflow: hidden }
+  main { position: fixed; left: 5vw; right: 5vw; bottom: 6vh; padding: 2.6vh 2.4vw 2vh; background: rgb(8 12 20 / .86); color: #fff; border-radius: 1.2vh; opacity: 0; transition: opacity .35s }
+  main.visible { opacity: 1 }
+  #referencia { font: 700 3.4vh/1.2 system-ui, sans-serif; color: #f2c66d }
+  #texto { font: 400 4.6vh/1.3 Georgia, 'Times New Roman', serif; margin-top: 1vh; text-wrap: pretty }
+  #texto sup { font-size: .55em; color: #f2c66d; margin-right: .25em; line-height: 0 }
+  #credito { font: 400 1.5vh/1.3 system-ui, sans-serif; color: #c4c8d0; margin-top: 1vh }
+  p:empty { display: none }
+</style>
+<main id="marco"><p id="referencia"></p><p id="texto"></p><p id="credito"></p></main>
+<script>
+  const $ = id => document.getElementById(id);
+  // Los pasajes largos bajan de letra para no tapar más del 40 % del video.
+  function ajustar() {
+    let t = 4.6;
+    do { $('texto').style.fontSize = t + 'vh'; t -= .2; } while ($('marco').offsetHeight > innerHeight * .4 && t > 2.4);
+  }
+  new EventSource('/api/pantalla').addEventListener('estado', m => {
+    const e = JSON.parse(m.data);
+    $('marco').classList.toggle('visible', e.visible);
+    if (!e.visible) return;
+    $('referencia').textContent = e.referencia;
+    $('texto').replaceChildren(...e.versos.flatMap(v => {
+      if (e.versos.length === 1) return [v.texto];
+      const n = document.createElement('sup'); n.textContent = v.n;
+      return [n, v.texto + ' '];
+    }));
+    $('credito').textContent = e.credito || '';
+    ajustar();
+  });
+  addEventListener('resize', ajustar);
+</script>
+</html>
