@@ -1,0 +1,55 @@
+// Materiales físicos propios: color, relieve y rugosidad generados aquí, a tamaño real. Sin fotos de terceros.
+import * as T from 'three';
+// id: [nombre, grupo, patrón, tamaño del patrón en mm, colores, rugosidad, metal, relieve, extra]
+export const MATERIALES = {
+  roble: ['Roble claro', 'Madera', 'tabla', 1200, ['#c9a273', '#b58a5a'], .55, 0, .5], nogal: ['Nogal', 'Madera', 'tabla', 1200, ['#6d4a31', '#523521'], .5, 0, .5], cedro: ['Cedro', 'Madera', 'tabla', 1200, ['#9c5a35', '#7f4427'], .55, 0, .5], 'madera-gris': ['Madera gris', 'Madera', 'tabla', 1200, ['#9b948a', '#827b71'], .6, 0, .5], ebano: ['Madera oscura', 'Madera', 'tabla', 1200, ['#33261f', '#251a15'], .45, 0, .4],
+  hormigon: ['Hormigón', 'Piedra', 'nube', 2000, ['#a9a8a3', '#94938e'], .85, 0, .35], microcemento: ['Microcemento', 'Piedra', 'nube', 2400, ['#c4bfb6', '#b4aea4'], .55, 0, .15], marmol: ['Mármol blanco', 'Piedra', 'veta', 1200, ['#f1efeb', '#9fa1a6'], .15, 0, 0], 'marmol-negro': ['Mármol negro', 'Piedra', 'veta', 1200, ['#1d1d20', '#a9a18c'], .15, 0, 0], granito: ['Granito', 'Piedra', 'grano', 600, ['#6f6d6b', '#2e2d2d', '#c9c4bb'], .3, 0, 0], cuarzo: ['Cuarzo claro', 'Piedra', 'grano', 600, ['#ebe8e2', '#d8d3ca', '#f8f6f2'], .25, 0, 0], piedra: ['Piedra natural', 'Piedra', 'laja', 1200, ['#a3937c', '#7c6e5b'], .9, 0, 1.6],
+  ceramica: ['Cerámica blanca', 'Losa', 'losa', 600, ['#efece6', '#bdb8ae'], .3, 0, .7, 2], porcelanato: ['Porcelanato beige', 'Losa', 'losa', 1200, ['#ddd3c2', '#b9ae9b'], .25, 0, .5, 2], 'porcelanato-gris': ['Porcelanato gris', 'Losa', 'losa', 1200, ['#a7a8a8', '#85878a'], .3, 0, .5, 2], terracota: ['Terracota', 'Losa', 'losa', 600, ['#b5653f', '#8c8073'], .75, 0, .8, 2], metro: ['Azulejo metro', 'Losa', 'ladrillo', 600, ['#f4f3ef', '#cfccc4'], .2, 0, .8, 8], ladrillo: ['Ladrillo', 'Losa', 'ladrillo', 800, ['#a65a41', '#c9bfb1'], .9, 0, 1.4, 10],
+  estuco: ['Estuco blanco', 'Pintura', 'grano', 800, ['#f3f1ec', '#ece9e2', '#f8f7f3'], .95, 0, .8], 'estuco-arena': ['Estuco arena', 'Pintura', 'grano', 800, ['#dccdb2', '#d2c2a5', '#e4d7bf'], .95, 0, .8], 'estuco-gris': ['Estuco gris', 'Pintura', 'grano', 800, ['#b8b8b5', '#adadaa', '#c2c2bf'], .95, 0, .8],
+  acero: ['Acero inoxidable', 'Metal', 'cepillo', 600, ['#c3c6c9', '#b2b5b8'], .3, 1, .1], aluminio: ['Aluminio', 'Metal', 'liso', 600, ['#d3d5d7'], .4, 1, 0], 'acero-negro': ['Metal negro', 'Metal', 'liso', 600, ['#232426'], .5, .6, 0], bronce: ['Bronce', 'Metal', 'cepillo', 600, ['#7a5c3c', '#6a4e32'], .4, 1, .1],
+  cristal: ['Cristal', 'Cristal', 'liso', 600, ['#e8f3f2'], .02, 0, 0, 'cristal'], 'cristal-gris': ['Cristal ahumado', 'Cristal', 'liso', 600, ['#6c757a'], .03, 0, 0, 'cristal'], agua: ['Agua', 'Cristal', 'onda', 3000, ['#4aa3b5', '#3d93a8'], .05, 0, 1, 'agua'],
+  teja: ['Teja criolla', 'Techo', 'teja', 900, ['#b4603c', '#8f4428'], .85, 0, 2.4], shingle: ['Teja asfáltica', 'Techo', 'ladrillo', 900, ['#4a4a4c', '#333335'], .95, 0, 1.2, 6], zinc: ['Techo de zinc', 'Techo', 'junta', 900, ['#b9bec2', '#9aa0a5'], .4, .8, 1.6], membrana: ['Sellado blanco', 'Techo', 'nube', 3000, ['#e9e9e6', '#dededa'], .8, 0, .1],
+  grama: ['Grama', 'Exterior', 'pasto', 1500, ['#5f8a3f', '#456d2d', '#7aa351'], 1, 0, 1.4], tierra: ['Tierra', 'Exterior', 'grano', 900, ['#7d5f44', '#634a34', '#977858'], 1, 0, 1], gravilla: ['Gravilla', 'Exterior', 'laja', 260, ['#b3aca0', '#8f887c'], .95, 0, 2], adoquin: ['Adoquín', 'Exterior', 'ladrillo', 600, ['#9d8c7c', '#6c6259'], .9, 0, 1.3, 8], asfalto: ['Asfalto', 'Exterior', 'grano', 500, ['#3d3e40', '#2e2f31', '#55565a'], .95, 0, .8],
+  lino: ['Lino', 'Textil', 'tejido', 120, ['#cfc4b1', '#b8ac97'], 1, 0, 1], alfombra: ['Alfombra', 'Textil', 'pasto', 400, ['#b9ad9d', '#a39787', '#c9beaf'], 1, 0, 1], cuero: ['Cuero', 'Textil', 'nube', 400, ['#7a4a2c', '#653a20'], .5, 0, .6],
+};
+const N = 256, sem = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+const ruido = (x, y, p) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = t => t * t * (3 - 2 * t), m = q => ((q % p) + p) % p, a = sem(m(i), m(j)), b = sem(m(i + 1), m(j)), c = sem(m(i), m(j + 1)), d = sem(m(i + 1), m(j + 1)); return a + (b - a) * s(u) + (c - a) * s(v) + (a - b - c + d) * s(u) * s(v); };
+const fbm = (x, y, p, o = 4) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * ruido(x * p * f, y * p * f, p * f); a /= 2; f *= 2; } return s; };
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mez = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+// u, v en 0..1 → [mezcla de color, altura, rugosidad extra, color 3]
+const PATRON = {
+  liso: () => [0, 1, 0], nube: (u, v) => { const n = fbm(u, v, 4); return [n, n, (n - .5) * .2]; }, grano: (u, v, q) => { const n = sem(Math.floor(u * N / q), Math.floor(v * N / q)), m = fbm(u, v, 24, 2); return [n < .35 ? 1 : 0, m, 0, n > .82 ? 1 : 0]; },
+  tabla: (u, v) => { const f = 6, k = Math.floor(v * f), y = v * f - k, d = sem(k, 7), x = (u + d) % 1, j = Math.min(y, 1 - y) * 200 / N * 6 < .18 || Math.min(x, 1 - x) < .003, g = ruido(u * 4 + k * 9, v * 90, 4096), a = fbm((u + d) % 1, v, 6, 3); return [j ? 1.6 : Math.min(1, g * .55 + a * .5 + sem(k, Math.floor(u + d) + 3) * .35), j ? 0 : .8 + g * .2, g * .12]; },
+  veta: (u, v) => { const n = fbm(u, v, 3, 5), t = Math.abs(Math.sin((u * 2 + v * 2 + n * 2.6) * Math.PI)); return [Math.pow(1 - t, 9) * .85 + n * .12, 1, 0]; },
+  losa: (u, v, q, e) => { const f = 2, x = (u * f) % 1, y = (v * f) % 1, j = Math.min(x, 1 - x, y, 1 - y) < e / 600; return [j ? 1 : fbm(u, v, 6) * .22 + sem(Math.floor(u * f), Math.floor(v * f)) * .08, j ? 0 : 1, j ? .4 : 0]; },
+  ladrillo: (u, v, q, e) => { const f = 8, c = 3, k = Math.floor(v * f), y = v * f - k, x = (u * c + (k % 2) / 2) % 1, i = Math.floor(u * c + (k % 2) / 2) % c, j = Math.min(x, 1 - x) * 8 / 3 < e / 100 * .9 || Math.min(y, 1 - y) < e / 100; return [j ? 1 : sem(i, k) * .35 + fbm(u, v, 16, 2) * .2, j ? 0 : .8 + fbm(u, v, 24, 2) * .2, j ? .1 : 0]; },
+  laja: (u, v) => { const f = 6; let a = 9, b = 9, id = 0; const X = u * f, Y = v * f; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const gx = Math.floor(X) + i, gy = Math.floor(Y) + j, m = q => (q + f) % f, px = gx + sem(m(gx), m(gy)), py = gy + sem(m(gy) + 9, m(gx)), d = Math.hypot(px - X, py - Y); if (d < a) { b = a; a = d; id = sem(m(gx), m(gy) + 3); } else if (d < b) b = d; } const k = b - a; return [k < .06 ? 1.3 : id * .7 + fbm(u, v, 12, 2) * .3, Math.min(1, k * 4), 0]; },
+  cepillo: (u, v) => { const g = ruido(u * 3, v * 220, 4096); return [g, g, g * .15]; }, junta: (u) => { const x = (u * 3) % 1, j = x < .06; return [j ? 1 : 0, j ? 1 : 0, 0]; },
+  teja: (u, v) => { const x = (u * 4) % 1, y = (v * 3) % 1, h = Math.sin(x * Math.PI); return [(1 - h) * .7 + (y < .08 ? .6 : 0) + sem(Math.floor(u * 4), Math.floor(v * 3)) * .3, h * .8 + (1 - y) * .2, 0]; },
+  pasto: (u, v) => { const n = sem(Math.floor(u * N), Math.floor(v * N / 2)), m = fbm(u, v, 8, 3); return [m * 1.1, n, 0, n > .75 ? .8 : 0]; }, tejido: (u, v) => { const x = Math.sin(u * Math.PI * 24), y = Math.sin(v * Math.PI * 24), h = x * y; return [h > 0 ? .1 : .8, Math.abs(h), 0]; }, onda: (u, v) => { const n = fbm(u, v, 5, 3); return [n, n, 0]; },
+};
+// Un acabado puede llevar color propio: «porcelanato@#ddccbb» es el patrón con ese tono
+export const esMat = id => !!id && (id[0] === '#' ? /^#[0-9a-f]{6}$/i.test(id) : !!MATERIALES[id.split('@')[0]]);
+const osc = (h, k) => '#' + hex(h).map(v => Math.round(v * k).toString(16).padStart(2, '0')).join('');
+const dame = id => { const [b, c] = id.split('@'), m = MATERIALES[b]; if (!c) return m; const r = m.slice(); r[4] = [c, osc(c, .8), osc(c, 1.08).length === 7 ? osc(c, .92) : c]; return r; };
+const memo = new Map(), tex = new Map();
+function lienzo(w = N) { const c = document.createElement('canvas'); c.width = c.height = w; return c; }
+export function pinta(id) {
+  if (tex.has(id)) return tex.get(id); const [, , pat, , col, rug, , rel, ex] = dame(id), C = col.map(hex), f = PATRON[pat], h = new Float32Array(N * N), a = lienzo(), r = lienzo(), n = lienzo(), ka = a.getContext('2d'), kr = r.getContext('2d'), kn = n.getContext('2d'), A = ka.createImageData(N, N), R = kr.createImageData(N, N), M = kn.createImageData(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [m, z, q, t] = f(x / N, y / N, 1, typeof ex === 'number' ? ex : 2), i = (y * N + x) * 4; let c = C[1] ? mez(C[0], C[1], m) : C[0]; if (t && C[2]) c = mez(c, C[2], t); for (let k = 0; k < 3; k++) A.data[i + k] = c[k]; const g = Math.max(0, Math.min(1, rug + q)) * 255; R.data[i] = R.data[i + 1] = R.data[i + 2] = g; A.data[i + 3] = R.data[i + 3] = 255; h[y * N + x] = z; }
+  const H = (x, y) => h[((y + N) % N) * N + (x + N) % N]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = (H(x - 1, y) - H(x + 1, y)) * rel, dy = (H(x, y + 1) - H(x, y - 1)) * rel, l = Math.hypot(dx, dy, 1), i = (y * N + x) * 4; M.data[i] = (dx / l * .5 + .5) * 255; M.data[i + 1] = (dy / l * .5 + .5) * 255; M.data[i + 2] = (1 / l * .5 + .5) * 255; M.data[i + 3] = 255; }
+  ka.putImageData(A, 0, 0); kr.putImageData(R, 0, 0); kn.putImageData(M, 0, 0); const o = { a, r, n }; tex.set(id, o); return o;
+}
+export const muestra = id => id?.[0] === '#' ? `background:${id}` : esMat(id) ? `background-image:url(${pinta(id).a.toDataURL()});background-size:cover` : 'background:#ccc';
+export const nombreMat = id => !id ? 'Automático' : id[0] === '#' ? 'Pintura ' + id : MATERIALES[id.split('@')[0]]?.[0] || id;
+export const colorMat = id => id?.[0] === '#' ? id : esMat(id) ? dame(id)[4][0] : '#dddddd';
+// Las UV de toda la geometría van en metros; aquí se escala el patrón a su tamaño real.
+export function mat(id, extra = '') {
+  id = esMat(id) ? id : '#e6e3dd'; const k = id + extra; if (memo.has(k)) return memo.get(k); let m; const D = extra.includes('2') ? T.DoubleSide : T.FrontSide;
+  if (id[0] === '#') m = new T.MeshStandardMaterial({ color: id, roughness: .88, side: D });
+  else { const [, , pat, mm, col, rug, met, rel, ex] = dame(id);
+    if (ex === 'cristal') m = new T.MeshPhysicalMaterial({ color: col[0], roughness: rug, metalness: 0, transparent: true, opacity: id === 'cristal' ? .22 : .5, envMapIntensity: 1.4, side: T.DoubleSide, depthWrite: false, specularIntensity: 1 });
+    else if (pat === 'liso') m = new T.MeshStandardMaterial({ color: col[0], roughness: rug, metalness: met, side: D });
+    else { const p = pinta(id), t = (c, srgb) => { const q = new T.CanvasTexture(c); q.wrapS = q.wrapT = T.RepeatWrapping; q.repeat.setScalar(1000 / mm); q.anisotropy = 8; if (srgb) q.colorSpace = T.SRGBColorSpace; return q; }; m = new T.MeshStandardMaterial({ map: t(p.a, 1), roughnessMap: t(p.r), roughness: 1, metalness: met, side: D }); if (rel) { m.normalMap = t(p.n); m.normalScale.setScalar(.8); } if (ex === 'agua') { m.transparent = true; m.opacity = .82; } } }
+  m.name = id[0] === '#' ? 'pintura-' + id.slice(1) : id; memo.set(k, m); return m;
+}

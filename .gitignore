@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 datos/
 datos-demo/
 datos-voz/
@@ -9,3 +9,5 @@ respaldos/
 *.db-shm
 .env
 demo-web.html
+construccion/datos/
+casa/casa-privada.js
