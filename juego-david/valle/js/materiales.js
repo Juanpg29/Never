@@ -87,7 +87,14 @@ export function tela(m, { viento, vello = 0.25, mueve = 1, polvo = 0.25 } = {}) 
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec4 vTel; uniform vec2 uViento; uniform vec3 uVel; uniform float uT;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTel = color; { float k = color.x * ${mueve.toFixed(2)}; float o = sin( uT * 3.1 + position.x * 9.0 + position.y * 5.0 ) * 0.6 + sin( uT * 6.7 + position.z * 13.0 - position.y * 7.0 ) * 0.4; vec3 em = vec3( uViento.x, 0.0, uViento.y ) - uVel * 1.1; transformed += em * k * ( 0.018 + 0.012 * o ) + objectNormal * k * o * 0.006 * ( 1.0 + length( em ) * 0.35 ); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTel; uniform float uPolvo, uVello;')
+    // donde la articulación estira la tela, el tejido se difumina en vez de verse a cuadros
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, bTel )')).replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, bTel )'))
+      .replace('#include <logdepthbuf_fragment>', `#include <logdepthbuf_fragment>
+        float bTel = 0.0;
+        #ifdef USE_MAP
+          vec2 g1 = dFdx( vMapUv ), g2 = dFdy( vMapUv ); float dTel = sqrt( abs( g1.x * g2.y - g1.y * g2.x ) / max( 1e-12, length( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ) ) ); bTel = clamp( log2( 2.4 / max( dTel, 1e-3 ) ) * 3.0, 0.0, 7.0 );
+        #endif`)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vTel; uniform float uPolvo, uVello;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vTel.y; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.27, 0.18 ), uPolvo * vTel.z );')
       .replace('#include <opaque_fragment>', '{ float f = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ); outgoingLight += f * uVello * diffuseColor.rgb * ( reflectedLight.indirectDiffuse + reflectedLight.directDiffuse ) * 1.5; }\n#include <opaque_fragment>');
   };

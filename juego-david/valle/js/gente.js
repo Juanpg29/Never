@@ -6,7 +6,7 @@ const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const REC =
 const PELO = [0.45, 0.65, 0.85, 1];
 
 export async function cargaModelo(n, { nivel = 2, viento, escala = 1, aniso = 8 } = {}) {
-  const g = await cargador.loadAsync(REC + n + '.glb'), giro = M.giroOjos(); g.mats = {}; const vistos = new Map();
+  const g = await cargador.loadAsync(REC + n + (nivel < 2 ? '_b' : '') + '.glb'), giro = M.giroOjos(); g.mats = {}; const vistos = new Map();
   g.scene.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; let m = vistos.get(o.material);
     if (!m) { m = o.material; const k = m.name; for (const t of ['map', 'normalMap', 'roughnessMap']) if (m[t]) m[t].anisotropy = aniso;
       if (k === 'piel_cabeza') M.piel(m, { cabeza: true, escala }); else if (k === 'piel_cuerpo') M.piel(m, { escala }); else if (k === 'pelo' || k === 'barba') M.pelo(m, { viento }); else if (k === 'ojo') M.ojo(m, giro); else if (k === 'cornea') m = M.cornea(m, giro); else if (k.startsWith('t_')) M.tela(m, { viento }); else if (k === 'pestana' || k === 'ceja') M.vello(m); vistos.set(o.material, m); g.mats[k] = m; }

@@ -6,6 +6,8 @@ Juego 3D en español sobre la vida de David, para teléfono y computadora: 50 mi
 
 Abra http://127.0.0.1:3100. También funciona en cualquier alojamiento de páginas estáticas. Solo el enlace opcional a la lectura necesita internet.
 
+**Nuevo:** [«El valle de Ela»](valle/REVISION.md), demostración aparte de la misión 05 con personajes y escenario realistas. Se abre desde la portada.
+
 ## Cómo se juega
 
 - **Continuar** retoma la misión y el paso en que se quedó. **Misiones** repite las completadas sin perder avance; los títulos futuros quedan ocultos. **Pasajes** reúne las referencias. **Desafíos** conserva los cinco capítulos anteriores y Noche de fieras, ahora más difíciles.

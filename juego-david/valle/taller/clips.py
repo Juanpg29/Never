@@ -5,7 +5,7 @@ import os, json, sys, urllib.request
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 from scipy.ndimage import gaussian_filter1d
-SC = os.environ.get('SCRATCH', '/tmp/claude-0/s/868166394722/scratchpad')
+SC = os.environ.get('SCRATCH', '/tmp/valle-taller')
 BVH = SC + '/ani/bvh'; FPS = 30
 E = json.load(open(SC + '/esqueleto.json')); POS = {k: np.array(v) for k, v in E['pos'].items()}
 HB = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r',

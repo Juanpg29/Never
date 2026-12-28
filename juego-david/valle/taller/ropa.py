@@ -2,7 +2,7 @@
 from cuerpo import *; import subprocess, piel
 from scipy.spatial import cKDTree, ConvexHull
 from PIL import Image
-SC = os.environ.get('TMPSIM', '/tmp/claude-0/s/868166394722/scratchpad'); ACG = SC + '/tex/acg/'
+SC = os.environ.get('TMPSIM', '/tmp/valle-taller'); ACG = SC + '/tex/acg/'
 H = {b: i for i, b in enumerate(HUESOS)}
 def su(a, b, x): return piel.suave(a, b, x)
 
@@ -55,6 +55,10 @@ def fuera(q, V, d):
     """Saca de la piel los puntos que hayan quedado dentro."""
     for _ in range(3): _, j = q['arbol'].query(V); a = ((V - q['X'][j]) * q['N'][j]).sum(1); V = V + q['N'][j] * np.maximum(d - a, 0)[:, None]
     return V
+def vuelto(v, n):
+    """1 donde el revés de la tela ha quedado a la vista (pliegues dados la vuelta); ahí no debe llevar la sombra del forro."""
+    c = v[:, [0, 2]] - v[:, [0, 2]].mean(0); r = np.hypot(*c.T) + 1e-9; A = ((np.arctan2(c[:, 1], c[:, 0]) / (2 * np.pi) + .5) * 90).astype(int) % 90; y = v[:, 1]; Y = ((y - y.min()) / .02).astype(int); R = np.zeros((90, Y.max() + 1)); np.maximum.at(R, (A, Y), r)
+    fuera_ = (n[:, 0] * c[:, 0] + n[:, 2] * c[:, 1]) / r; return su(.1, .45, fuera_) * su(.045, .02, R[A, Y] - r)
 def prenda(nombre, mat, P, w, uvm, ab=0., mueve=None, polvo=None, sombra=None, grosor=.0, tapa=False, cierra=True, borde=.0):
     """Convierte una rejilla en malla con UV en metros. uvm: (repeticiones por metro)."""
     na, ns = P.shape[:2]; V = P.reshape(-1, 3); g = Rejilla(P); f = g.caras(abierto=not cierra); n = normales(V, f)
@@ -68,18 +72,19 @@ def prenda(nombre, mat, P, w, uvm, ab=0., mueve=None, polvo=None, sombra=None, g
     if (n * (V - V.mean(0))).sum() < 0: n = -n
     k = len(V); C = np.stack([np.zeros(k) if mueve is None else mueve, np.ones(k) if sombra is None else sombra, np.full(k, .3) if polvo is None else polvo, np.ones(k)], 1); vv, nv, wv, cv = V[ix], n[ix], w[ix], C[ix]
     if grosor:
-        m = len(vv); ci = cv.copy(); ci[:, 1] *= .45; vv = np.concatenate([vv, vv - nv * grosor]); T = np.concatenate([T, T[:, ::-1] + m]); 
+        m = len(vv); ci = cv.copy(); ci[:, 1] *= .45 + .55 * (vuelto(vv, -nv) if cierra else 0); vv = np.concatenate([vv, vv - nv * grosor]); T = np.concatenate([T, T[:, ::-1] + m]); 
         for a, b in (((na - 1) * nn, 1), (0, -1)): q_ = a + np.arange(nn - 1); s_ = np.concatenate([np.stack([q_, q_ + m, q_ + 1], 1), np.stack([q_ + 1, q_ + m, q_ + m + 1], 1)]); T = np.concatenate([T, s_ if b > 0 else s_[:, ::-1]])
         if not cierra:
             for a, b in ((0, 1), (nn - 1, -1)): q_ = np.arange(na - 1) * nn + a; s_ = np.concatenate([np.stack([q_, q_ + m, q_ + nn], 1), np.stack([q_ + nn, q_ + m, q_ + nn + m], 1)]); T = np.concatenate([T, s_ if b < 0 else s_[:, ::-1]])
         nv = np.concatenate([nv, -nv]); wv = np.concatenate([wv, wv]); cv = np.concatenate([cv, ci]); uv = np.concatenate([uv, uv])
+    if os.environ.get('DEPURA'): cv = cv.copy(); cv[:, 2] = 1. if 'manga' in nombre else 0.; cv[:, 1] = 1
     return dict(nombre=nombre, mat=mat, v=vv, n=nv, w=wv, uv=uv, t=T, c=cv)
 def cinta(q, pts, normal, ancho, grosor, w, mat, nombre, uvm=8):
     """Correa: barrido de una sección rectangular redondeada a lo largo de una curva cerrada o abierta."""
     pts = np.asarray(pts); T = np.gradient(pts, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.asarray(normal); N = N - T * (N * T).sum(1, keepdims=True); N /= np.linalg.norm(N, axis=1, keepdims=True); L = np.cross(T, N); a = np.linspace(0, 2 * np.pi, 10, endpoint=False); cs = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .35 * ancho / 2; sn = np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .6 * grosor / 2; P = pts[:, None] + L[:, None] * cs[None, :, None] + N[:, None] * sn[None, :, None]; return prenda(nombre, mat, P, np.repeat(w, 10, 0), uvm)
 def rigido(n, h): w = np.zeros((n, len(HUESOS))); w[:, H[h]] = 1; return w
 
-def tunica(q, id, bajo, holg=.022, faldon=.55, manga=.62, mat='t_lana', escote=1., ns=150, n=34, cintura=True, uvm=4, na=None, rig=.4, dens=1.):
+def tunica(q, id, bajo, holg=.022, faldon=.55, manga=.62, mat='t_lana', escote=1., ns=150, n=34, cintura=True, uvm=4, na=None, rig=.4, dens=1., remete=False):
     e, J = q['e'], q['J']; ns = int(ns * dens); cue = J[H['neck_01']][1] - .020 * e; cin = (J[H['spine_01']][1] + J[H['spine_02']][1]) / 2; y0 = bajo; na = na or int((cue - y0) / (.0088 * e) * dens); P = tronco(q, y0, cue, na, ns, holg, faldon); y = P[..., 1]; pr = []
     ang = np.linspace(0, 2 * np.pi, ns, endpoint=False); baja = np.exp(-(np.minimum(ang, 2 * np.pi - ang) / .33) ** 2) * .045 * e * escote; hom = su(cue - .10 * e, cue, y); P[..., 1] -= baja[None] * hom
     if cintura: k = np.exp(-((y - cin) / (.028 * e)) ** 2); c = P.mean(1, keepdims=True); d = P - c; d[..., 1] = 0; ln = np.linalg.norm(d, axis=2, keepdims=True); P = P - d / ln * (k * (holg - .004) * e)[..., None]
@@ -89,7 +94,7 @@ def tunica(q, id, bajo, holg=.022, faldon=.55, manga=.62, mat='t_lana', escote=1
     if manga:
         for l in 'lr':
             nm = max(14, int(26 * dens)); km = max(28, int(56 * dens)); Q = miembro(q, f'upperarm_{l}', f'lowerarm_{l}', .0, manga, nm, km, .006, [f'upperarm_{l}', f'clavicle_{l}', f'lowerarm_{l}'], abre=.040); t = np.repeat(np.linspace(0, 1, nm), km); a_ = np.tile(np.linspace(0, 2 * np.pi, km, endpoint=False), nm); fm = Rejilla(Q).caras(); Vm = Q.reshape(-1, 3); nq = normales(Vm, fm); ct = Q.mean(1).repeat(km, 0); nq *= np.sign((nq * (Vm - ct)).sum(1, keepdims=True))
-            Vm = Vm + nq * ((np.sin(a_ * 5 + t * 2 + (l == 'l')) * .5 + np.sin(a_ * 9 + 1 - t * 3) * .3 + np.sin(t * 19 + np.sin(a_ * 2) * 2) * .35) * .006 * e * t)[:, None]; Vm[:, 1] -= (np.clip(-nq[:, 1], 0, 1) * t ** 1.5) * .030 * e; Vm = fuera(q, Vm, .004 * e); Vm = ct + (Vm - ct) * np.interp(t, [0, .05, .16], [.50, .80, 1.])[:, None]; wm = pesos(q, Vm, suav=6, f=fm); pr.append(prenda('manga_' + l, mat, Vm.reshape(Q.shape), wm, uvm, mueve=su(.5, 1, t) * .35, grosor=.0026 * e))
+            Vm = Vm + nq * ((np.sin(a_ * 5 + t * 2 + (l == 'l')) * .5 + np.sin(a_ * 9 + 1 - t * 3) * .3 + np.sin(t * 19 + np.sin(a_ * 2) * 2) * .35) * .006 * e * t)[:, None]; Vm[:, 1] -= (np.clip(-nq[:, 1], 0, 1) * t ** 1.5) * .030 * e; Vm = fuera(q, Vm, .004 * e); Vm = ct + (Vm - ct) * np.interp(t, [0, .05, .16] if remete else [0, .03, .08], [.50, .80, 1.] if remete else [.72, .96, 1.03])[:, None]; wm = pesos(q, Vm, suav=6, f=fm); pr.append(prenda('manga_' + l, mat, Vm.reshape(Q.shape), wm, uvm, mueve=su(.5, 1, t) * .35, grosor=.0026 * e))
     q['cin'] = cin; q['tun'] = V.reshape(P.shape); q['ang'] = ang; return pr
 def cinto(q, y, ancho, mat='t_cuero', dx=0.):
     e = q['e']; T = q['tun']; i = np.abs(T[..., 1].mean(1) - y).argmin(); a = T[max(i - 2, 0):i + 3].mean(0); c = a.mean(0); d = a - c; d[:, 1] = 0; r = np.linalg.norm(d, axis=1); d /= r[:, None]; r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2); r = np.convolve(np.r_[r[-4:], r, r[:4]], np.ones(9) / 9, 'valid') + .005 * e; p = c + d * r[:, None]; p[:, 1] = y; w = pesos(q, p); k = np.r_[np.arange(len(p)), 0]; b = cinta(q, p[k], d[k], ancho * e, .0045 * e, w[k], mat, 'cinto'); return [b], p, d

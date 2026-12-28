@@ -2,7 +2,7 @@
 No usa código de MakeHuman: lee sus archivos de datos. Unidades: metros, +Y arriba, mira a +Z."""
 import os, json, sys
 import numpy as np, scipy.sparse as sp
-F = os.environ.get('FUENTES', '/tmp/claude-0/s/868166394722/scratchpad/mh')
+F = os.environ.get('FUENTES', '/tmp/valle-taller/mh')
 MH = F + '/mh_git/makehuman/data'; DEB = F + '/deb/x/usr/share/makehuman/data'; MP = F + '/mpfb2/src/mpfb/data'
 
 def lee_obj(p):

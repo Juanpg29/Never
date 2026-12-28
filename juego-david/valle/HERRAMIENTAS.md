@@ -13,6 +13,7 @@ Revisión del 28 de diciembre de 2026 para la demostración «Valle de Ela»: we
 | [MakeHuman](https://github.com/makehumancommunity/makehuman), solo datos | commit a8bc2d54ff | **Datos CC0**; código AGPL-3.0 | Malla base y formas (targets) |
 | [MPFB2](https://github.com/makehumancommunity/mpfb2), solo datos | commit 30c159e463 | **Datos CC0**; código GPL-3.0 | Esqueleto y pesos |
 | [Blender](https://github.com/blender/blender) como módulo `bpy` | 5.3.1 | GPL | Tela y proceso de mallas, sin interfaz. No se distribuye con el juego |
+| [Playwright](https://github.com/microsoft/playwright) | el del entorno | Apache 2.0 | Pruebas en navegador y capturas |
 | [glTF-Transform](https://github.com/donmccurdy/glTF-Transform) | 4.5.1 | MIT | Optimizar los GLB |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | 1.3.0 | MIT | Compresión de mallas y su decodificador web |
 | [cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) | commit 09a07f54f3 | Sin archivo LICENSE. Su `READMEFIRST.txt` cita a la CMU: uso libre en proyectos de investigación y comerciales | Captura de movimiento |
@@ -97,6 +98,8 @@ Todos estaban disponibles. En «hardware», «—» significa que no se vio un r
 | [three-good-godrays](https://github.com/Ameobea/three-good-godrays) | commit 2d15ba9239 | zlib | Rayos de luz volumétricos |
 | [postprocessing](https://github.com/pmndrs/postprocessing) | v7 en beta | zlib | Cadena de efectos; hoy se usa la de Three.js |
 | [GaussianSplats3D](https://github.com/mkkellogg/GaussianSplats3D) | v0.4.7 | MIT (solo el visor) | Fondos capturados con fotos, si se entrenan con una herramienta de licencia libre |
+
+Estado de la demostración, mediciones y límites: [REVISION.md](REVISION.md).
 
 ## 4. Migrar a Unreal Engine 5
 

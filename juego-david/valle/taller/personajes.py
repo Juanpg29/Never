@@ -3,7 +3,7 @@ from cuerpo import *; import piel, pelo, sys, time
 from fichas_personajes import P as FICHAS
 from scipy.spatial import cKDTree
 from PIL import Image
-SAL = os.environ.get('SALIDA', '/tmp/claude-0/s/868166394722/scratchpad/pj'); os.makedirs(SAL, exist_ok=True)
+SAL = os.environ.get('SALIDA', '/tmp/valle-taller/pj'); os.makedirs(SAL, exist_ok=True)
 EXP = {'parpadeo_i': {'eye-left-closure': 1}, 'parpadeo_d': {'eye-right-closure': 1}, 'ojos_abre': {'eye-left-opened-up': 1, 'eye-right-opened-up': 1}, 'ojos_entorna': {'eye-left-slit': 1, 'eye-right-slit': 1},
  'cejas_baja': {'eyebrows-left-down': 1, 'eyebrows-right-down': 1}, 'cejas_sube': {'eyebrows-left-up': 1, 'eyebrows-right-up': 1}, 'cejas_pena': {'eyebrows-left-inner-up': 1, 'eyebrows-right-inner-up': 1},
  'boca_abre': {'mouth-open': 1}, 'boca_u': {'mouth-pursing': 1}, 'boca_i': {'mouth-retraction': 1}, 'sonrisa': {'mouth-corner-puller': 1}, 'boca_triste': {'mouth-depression': 1}, 'labios_prieta': {'mouth-compression': 1}, 'gruñe': {'mouth-upward-retraction': 1, 'nose-left-elevation': .7, 'nose-right-elevation': .7}, 'nariz': {'nose-left-dilatation': 1, 'nose-right-dilatation': 1}, 'cuello': {'neck-platysma': 1}}
