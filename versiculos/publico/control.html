@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versículos en pantalla</title>
+<link rel="stylesheet" href="/estilos.css">
+</head>
+<body>
+<header>
+  <h1>Versículos en pantalla</h1>
+  <span id="cuenta" role="status">Sin pantallas abiertas</span>
+  <button id="abrir">Abrir pantalla</button>
+</header>
+<main>
+  <p id="aviso" role="alert" hidden></p>
+
+  <section class="hablar">
+    <button id="micro" aria-pressed="false">Encender micrófono</button>
+    <p id="oido" aria-live="polite">Diga, por ejemplo, «Juan tres dieciséis».</p>
+  </section>
+
+  <form id="escribir">
+    <label for="cita">O escriba la cita</label>
+    <div><input id="cita" autocomplete="off" placeholder="1 Corintios 13:4-7"><button>Mostrar</button></div>
+  </form>
+
+  <section aria-label="En pantalla ahora">
+    <div id="vista"><p id="texto">Nada en pantalla</p><p id="referencia"></p></div>
+    <div class="fila">
+      <button data-orden="anterior">Anterior</button>
+      <button data-orden="siguiente">Siguiente</button>
+      <button data-orden="limpiar">Limpiar pantalla</button>
+    </div>
+  </section>
+
+  <section id="recientes" hidden><h2>Recientes</h2><div class="fila" id="lista"></div></section>
+
+  <details id="preparar" hidden>
+    <summary>Preparar versículos del culto</summary>
+    <p>Los versículos guardados salen en letra grande y sin internet. Los demás se abren en Bible.com.</p>
+    <form id="guardar">
+      <label for="nueva">Cita</label>
+      <div><input id="nueva" autocomplete="off" placeholder="Romanos 8:28-29" required><a class="boton" id="copiar" href="https://www.bible.com/es/bible/149/" target="_blank" rel="noopener">Ver RV1960</a></div>
+      <label for="pasaje">Texto (si son varios, con el número delante de cada versículo)</label>
+      <textarea id="pasaje" rows="4" required></textarea>
+      <button>Guardar</button>
+      <p id="guardado" role="status"></p>
+    </form>
+  </details>
+
+  <details id="ajustes" hidden>
+    <summary>Ajustes</summary>
+    <h2>Licencia RV1960 (opcional)</h2>
+    <p>Con una clave que incluya RV1960, toda la Biblia sale en letra grande.</p>
+    <p id="conexion"></p>
+    <form id="conectar">
+      <label for="servicio">Servicio</label>
+      <select id="servicio"><option value="youversion">YouVersion Platform</option><option value="apibible">API.Bible</option></select>
+      <label for="clave">Clave de la iglesia</label>
+      <div><input id="clave" type="password" autocomplete="off" required><button>Conectar</button></div>
+    </form>
+    <h2>Otras pantallas y teléfonos</h2>
+    <p>En la misma red wifi, abra en el navegador del televisor o teléfono:</p>
+    <ul id="redes"></ul>
+    <p>PIN para controlar desde otro equipo: <strong id="pin"></strong></p>
+  </details>
+</main>
+<dialog id="pedirpin"><form method="dialog"><label for="elpin">PIN de la computadora principal</label><div><input id="elpin" inputmode="numeric" autocomplete="off"><button>Entrar</button></div></form></dialog>
+<script src="/control.js"></script>
+</body>
+</html>

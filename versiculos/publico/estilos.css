@@ -1,0 +1,35 @@
+:root { color-scheme: light dark; --fondo: #f4f5f7; --panel: #fff; --tinta: #16202e; --suave: #566173; --borde: #ccd2dc; --accion: #1c4f9c; --sobre: #fff; --vivo: #b3261e; --aviso: #fff1cc }
+@media (prefers-color-scheme: dark) { :root { --fondo: #12161d; --panel: #1c222c; --tinta: #eef1f6; --suave: #a9b3c3; --borde: #3a4454; --accion: #8db8ff; --sobre: #0c1626; --vivo: #ff8f86; --aviso: #463910 } }
+* { box-sizing: border-box; margin: 0 }
+body { background: var(--fondo); color: var(--tinta); font: 17px/1.5 system-ui, sans-serif; padding: 16px }
+header, main { max-width: 760px; margin: 0 auto }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 20px }
+h1 { font-size: 22px; margin-right: auto }
+h2 { font-size: 16px; margin: 20px 0 6px }
+#cuenta, label { color: var(--suave); font-size: 15px }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px }
+button, .boton, input, select, textarea { font: inherit; min-height: 46px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--borde); background: var(--panel); color: var(--tinta) }
+button, .boton { font-weight: 600; cursor: pointer; text-decoration: none }
+button:hover, .boton:hover { border-color: var(--accion) }
+:focus-visible { outline: 3px solid var(--accion); outline-offset: 2px }
+#micro { width: 100%; min-height: 84px; font-size: 24px; background: var(--accion); border-color: var(--accion); color: var(--sobre) }
+#micro[aria-pressed=true] { background: var(--vivo); border-color: var(--vivo) }
+#micro:disabled { opacity: .5; cursor: default }
+#oido { margin-top: 10px; min-height: 3em; color: var(--suave); overflow-wrap: anywhere }
+form div { display: flex; gap: 8px; margin-top: 4px }
+input { flex: 1; min-width: 0 }
+textarea { display: block; width: 100%; margin: 4px 0 12px; resize: vertical }
+select { display: block; margin: 4px 0 12px }
+#vista { background: #000; color: #fff; border-radius: 8px; padding: 24px; min-height: 180px; display: grid; align-content: center; gap: 12px }
+#texto { font: 22px/1.4 Georgia, serif }
+#vista.vacia #texto { color: #a8a8a8; font: inherit; text-align: center }
+#referencia { color: #f2c66d; font-weight: 700 }
+#referencia:empty { display: none }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
+section > .fila > button { flex: 1 1 150px }
+#lista button { flex: 0 1 auto }
+#aviso { background: var(--aviso); padding: 12px 16px; border-radius: 8px }
+[hidden] { display: none !important }
+summary { cursor: pointer; font-weight: 600; min-height: 44px }
+li { overflow-wrap: anywhere }
+dialog { margin: auto; border: 1px solid var(--borde); border-radius: 12px; padding: 24px; background: var(--panel); color: var(--tinta) }

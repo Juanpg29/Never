@@ -1,0 +1,12 @@
+{
+  "name": "versiculos-en-pantalla",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Diga una cita bíblica y aparece en las pantallas de la iglesia (RV1960)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node --test pruebas/*.test.js"
+  }
+}

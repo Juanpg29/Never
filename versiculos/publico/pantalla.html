@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; background: #000; color: #fff; overflow: hidden; cursor: none }
+  main { height: 100%; padding: 5vh 6vw 4vh; display: grid; grid-template-rows: 1fr auto auto; opacity: 0; transition: opacity .35s }
+  main.visible { opacity: 1 }
+  #caja { min-height: 0; display: flex; align-items: center; overflow: hidden }
+  #texto { width: 100%; font: 400 40px/1.28 Georgia, 'Times New Roman', serif; text-wrap: pretty }
+  #texto sup { font-size: .5em; color: #f2c66d; margin-right: .25em; line-height: 0 }
+  #referencia { font: 700 max(28px, 6vh)/1.2 system-ui, sans-serif; color: #f2c66d; padding-top: 3vh }
+  #credito { font: 400 max(10px, 1.5vh)/1.4 system-ui, sans-serif; color: #a8a8a8; padding-top: 1.2vh }
+  #inicio { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; font: 400 24px/1.5 system-ui, sans-serif; background: #000; cursor: pointer; border: 0; color: #fff; width: 100% }
+  @media (prefers-reduced-motion: reduce) { main { transition: none } }
+</style>
+<main id="marco"><div id="caja"><p id="texto"></p></div><p id="referencia"></p><p id="credito"></p></main>
+<button id="inicio">Pantalla lista.<br>Toque o haga clic para verla completa.</button>
+<script>
+  const $ = id => document.getElementById(id);
+  // La letra más grande que cabe.
+  function ajustar() {
+    let a = 16, b = Math.round(innerHeight * .2);
+    while (a < b) {
+      const m = Math.ceil((a + b) / 2);
+      $('texto').style.fontSize = m + 'px';
+      if ($('texto').offsetHeight <= $('caja').clientHeight && $('texto').scrollWidth <= $('caja').clientWidth) a = m; else b = m - 1;
+    }
+    $('texto').style.fontSize = a + 'px';
+  }
+  const lista = () => { $('inicio').style.display = 'none'; sessionStorage.setItem('lista', '1'); };
+  if (sessionStorage.getItem('lista')) lista();
+  function pintar(e) {
+    $('marco').classList.toggle('visible', e.visible);
+    if (!e.visible) return;
+    lista();
+    $('texto').replaceChildren(...e.versos.flatMap(v => {
+      if (e.versos.length === 1) return [v.texto];
+      const n = document.createElement('sup'); n.textContent = v.n;
+      return [n, v.texto + ' '];
+    }));
+    // Sin texto propio, al menos la cita en grande para buscarla en la Biblia.
+    if (e.externo) $('texto').textContent = e.referencia;
+    $('referencia').textContent = e.externo ? '' : e.referencia;
+    $('credito').textContent = e.credito || '';
+    ajustar();
+  }
+  new EventSource('/api/pantalla').addEventListener('estado', m => pintar(JSON.parse(m.data)));
+  addEventListener('resize', ajustar);
+  const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
+  addEventListener('click', () => {
+    lista();
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    despierta();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); });
+</script>
+</html>
