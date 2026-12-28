@@ -58,7 +58,7 @@ export class Contador extends DurableObject {
     return this.ctx.blockConcurrencyWhile(async () => {
       await this.preparar();
       const s = this.ctx.storage, e = this.env;
-      const kU = await this.clave('u', usuario + '|' + ip), kI = await this.clave('i', ip);
+      const kU = await this.clave('u', usuario === 'sin-id' ? usuario + ip : usuario), kI = await this.clave('i', ip);
       const [u = 0, i = 0, n = 0] = await Promise.all([s.get(kU), s.get(kI), s.get('neuronas')]);
       if (n + RESERVA > Number(e.TOPE_NEURONAS)) return { ok: false, causa: 'cuota' };
       if (u >= Number(e.LIMITE_USUARIO) || i >= Number(e.LIMITE_RED)) return { ok: false, causa: 'limite' };
