@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>David y Goliat: el valle de Ela</title>
+<meta name="description" content="Demostración jugable en 3D de la misión 05: David y Goliat, según 1 Samuel 17.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14100b">
+<link rel="stylesheet" href="valle.css">
+<script type="importmap">{"imports":{"three":"../recursos/three.module.min.js","three/addons/":"./lib/jsm/","three/examples/jsm/":"./lib/jsm/","n8ao":"./lib/N8AO.js","postprocessing":"./lib/postprocessing-vacio.js"}}</script>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Escena del valle de Ela"></canvas>
+<div id="bandas" aria-hidden="true"><i></i><i></i></div>
+<div id="hud" hidden>
+  <p id="meta" role="status"></p>
+  <ul id="piedras" aria-label="Piedras recogidas" hidden><li></li><li></li><li></li><li></li><li></li></ul>
+  <p id="lejos" hidden></p>
+  <div id="marca" hidden><i></i><span></span></div>
+  <div id="mira" hidden><svg viewBox="-60 -60 120 120"><circle class="aro" r="46"/><path id="zona" class="zona"/><g id="aguja"><circle cx="0" cy="-46" r="5"/></g><circle id="fuerza" r="46" pathLength="100"/><circle class="punto" r="1.8"/></svg></div>
+  <p id="aviso" role="status"></p>
+</div>
+<div id="cap" hidden><b></b><span></span></div>
+<div id="dicho" aria-live="polite" hidden><p></p><small></small></div>
+<div id="tacto" hidden><div id="pal"><i></i></div><button id="acc" type="button">Honda</button></div>
+<button id="usa" type="button" hidden></button>
+<button id="pausa" type="button" aria-label="Pausa" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<main id="hoja"></main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
