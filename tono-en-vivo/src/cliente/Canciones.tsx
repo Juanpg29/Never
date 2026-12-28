@@ -26,6 +26,7 @@ export function PanelCanciones({ consola, notacion }: { consola: Consola; notaci
             <li key={c.id}>
               <button type="button" aria-pressed={cancion === c.id} onClick={() => consola.empezar(c)}>
                 <span>{c.titulo}</span>
+                {c.partitura && <small className="con-partitura">Partitura</small>}
                 {c.tonalidad && <small><Mus>{nombre(c.tonalidad)}</Mus></small>}
               </button>
               <button type="button" className="suave" aria-label={`Ver ${c.titulo}`} onClick={() => abrir(c)}>Ver</button>

@@ -5,6 +5,8 @@ import type { Modo, Tonalidad } from '../compartido/musica';
 import { guardar, leer } from './almacen';
 import { Consola } from './consola';
 import type { ProblemaMidi } from './entradaMidi';
+import { AtrilLider, PanelPartitura } from './PanelPartitura';
+import { NOMBRE_INSTRUMENTO, type Instrumento } from '../compartido/instrumentos';
 import { PanelCanciones } from './Canciones';
 import { GUSTOS, Lectura, NOMBRE_SENAL, type Gustos } from './Lectura';
 import { textoAcorde, textoNota, textoTonalidad } from './nombres';
@@ -79,10 +81,10 @@ export function Lider() {
       )}
 
       <div className="mesa">
-        <section className="monitor">
-          <Lectura e={e} g={g} atenuada={e.pausado} aviso={aviso} senal={senal} />
-          <Alternativas />
-          <Piano sonando={c.monitor.sonando} pedal={c.monitor.pedal} tocable={c.prueba} alTocar={(n, abajo) => consola.tecla(n, abajo)} />
+        <section className={`monitor ${c.partitura ? 'con-atril' : ''}`}>
+          {c.partitura ? <AtrilLider consola={consola} p={c.partitura} notacion={notacion} senal={senal} /> : <Lectura e={e} g={g} atenuada={e.pausado} aviso={aviso} senal={senal} />}
+          {!c.partitura && <Alternativas />}
+          {(!c.partitura || c.prueba) && <Piano sonando={c.monitor.sonando} pedal={c.monitor.pedal} tocable={c.prueba} alTocar={(n, abajo) => consola.tecla(n, abajo)} />}
           <div className="senales" role="group" aria-label="Señales a la banda">
             {SENALES.map((s, i) => <button key={s} type="button" aria-pressed={e.parte === s} onClick={() => consola.motor.senalar(s)}>{NOMBRE_SENAL[s]}<kbd>{i + 1}</kbd></button>)}
           </div>
@@ -90,6 +92,7 @@ export function Lider() {
 
         <aside>
           <PanelSala alExpulsar={() => pedirConfirmacion('expulsar')} />
+          <PanelPartitura consola={consola} notacion={notacion} />
           <PanelCanciones consola={consola} notacion={notacion} />
           <PanelTeclado />
           <PanelPrueba />
@@ -300,6 +303,7 @@ function PanelSala({ alExpulsar }: { alExpulsar: () => void }) {
           <span className="nota">Sirve hasta las {new Date(v.acceso.codigoVence).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })}</span>
         </p>
       )}
+      {v.instrumentos.length > 0 && <p className="banda" data-prueba="banda">En la sala: {contar(v.instrumentos)}</p>}
       <div className="fila">
         <button type="button" onClick={() => mostrar(!visible)}>{visible ? 'Ocultar QR' : 'Mostrar QR'}</button>
         {enlace && <button type="button" data-enlace={enlace} onClick={() => void navigator.clipboard.writeText(enlace).then(() => { ponerCopiado(true); setTimeout(() => ponerCopiado(false), 1500); })}>{copiado ? 'Copiado' : 'Copiar enlace'}</button>}
@@ -308,6 +312,13 @@ function PanelSala({ alExpulsar }: { alExpulsar: () => void }) {
       </div>
     </details>
   );
+}
+
+/** «Bajo, Trompeta (2)». */
+function contar(lista: Instrumento[]): string {
+  const n = new Map<Instrumento, number>();
+  for (const i of lista) n.set(i, (n.get(i) ?? 0) + 1);
+  return [...n].map(([i, c]) => NOMBRE_INSTRUMENTO[i] + (c > 1 ? ` (${c})` : '')).join(', ');
 }
 
 const EJEMPLOS: [string, number[][], number][] = [

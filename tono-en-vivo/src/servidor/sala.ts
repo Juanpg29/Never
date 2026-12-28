@@ -1,5 +1,7 @@
 import { Server, type Connection, type ConnectionContext, type WSMessage } from 'partyserver';
 import type { EstadoMusical } from '../compartido/estado';
+import type { Instrumento } from '../compartido/instrumentos';
+import { MAX_PARTITURA, type Partitura } from '../compartido/partitura';
 import {
   ALFABETO_CODIGO, CIERRE, LARGO_CODIGO, LIDER_AUSENTE_MS, MAX_BYTES, MensajeInvitado, MensajeLider, VERSION,
   type Acceso, type MensajeServidor, type SalaCreada,
@@ -19,6 +21,7 @@ interface Vivo {
 type Rol = 'lider' | 'invitado';
 interface EstadoConexion {
   rol: Rol;
+  instrumento?: Instrumento;
   /** Identidad de la página: sobrevive a sus reconexiones. */
   pestana: string;
   /** Fichas del límite de frecuencia. */
@@ -33,14 +36,15 @@ const PESTANA = /[?&]pestana=([A-Za-z0-9-]{8,40})(?:&|$)/;
 const MAX_INVITADOS = 80;
 
 /**
- * Una sala = un Durable Object. Guarda solo la ficha de acceso y el último estado:
- * ni audio, ni notas, ni la interpretación.
+ * Una sala = un Durable Object. Guarda la ficha de acceso, el último estado y la partitura
+ * que el líder decidió mostrar; se borra todo al cerrar. Nunca audio ni lo que toca en vivo.
  */
 export class Sala extends Server<Env> {
   static override options = { hibernate: true };
 
   private ficha: Ficha | null = null;
   private vivo: Vivo = { cancion: 1, sec: 0, estado: null };
+  private partitura: Partitura | null = null;
   private sinGuardar = false;
   /** Pestaña que manda y su última señal. En memoria a propósito: si la sala hibernó, el líder no estaba. */
   private lider: { id: string; pestana: string; visto: number } | null = null;
@@ -48,6 +52,7 @@ export class Sala extends Server<Env> {
 
   override async onStart(): Promise<void> {
     this.ficha = (await this.ctx.storage.get<Ficha>('ficha')) ?? null;
+    this.partitura = (await this.ctx.storage.get<Partitura>('partitura')) ?? null;
     const guardado = await this.ctx.storage.get<Vivo>('vivo');
     // Lo guardado puede ir hasta 2 s atrás: el salto garantiza que la secuencia nunca retroceda.
     if (guardado) this.vivo = { ...guardado, sec: guardado.sec + 1000 };
@@ -100,6 +105,7 @@ export class Sala extends Server<Env> {
     }
     if (rol === 'invitado' && this.musicos() > MAX_INVITADOS) return c.close(CIERRE.SALA_LLENA, 'sala_llena');
     c.setState({ rol, pestana, saldo: RITMO[rol].maximo, t: Date.now() });
+    if (this.partitura) this.enviar(c, { v: VERSION, t: 'partitura', partitura: this.partitura });
     this.instantanea(c, rol);
     if (rol === 'lider') {
       const { invitado, codigo, codigoVence } = this.ficha;
@@ -130,8 +136,8 @@ export class Sala extends Server<Env> {
   override async onMessage(c: Connection<EstadoConexion>, crudo: WSMessage): Promise<void> {
     const rol = c.state?.rol;
     if (!rol || !this.ficha) return c.close(CIERRE.NO_AUTORIZADO, 'no_autorizado');
-    if (!this.dentroDelRitmo(c)) return c.close(CIERRE.ABUSO, 'demasiados_mensajes');
-    if (typeof crudo !== 'string' || crudo.length > MAX_BYTES) return c.close(CIERRE.ABUSO, 'mensaje_grande');
+    if (!this.dentroDelRitmo(c, typeof crudo === 'string' && crudo.length > MAX_BYTES ? 20 : 1)) return c.close(CIERRE.ABUSO, 'demasiados_mensajes');
+    if (typeof crudo !== 'string' || crudo.length > (rol === 'lider' ? MAX_PARTITURA : MAX_BYTES)) return c.close(CIERRE.ABUSO, 'mensaje_grande');
 
     let datos: unknown;
     try {
@@ -140,12 +146,17 @@ export class Sala extends Server<Env> {
       return this.enviar(c, { v: VERSION, t: 'error', motivo: 'mensaje_invalido' });
     }
     if (rol === 'invitado') {
-      // El permiso se decide aquí, no en el cliente: un invitado solo puede pedir la instantánea.
-      if (MensajeInvitado.safeParse(datos).success) return this.instantanea(c, rol);
+      // El permiso se decide aquí, no en el cliente: un invitado solo pide la instantánea y dice qué toca.
+      const m = MensajeInvitado.safeParse(datos);
+      if (m.success && m.data.t === 'instrumento') {
+        c.setState({ ...c.state!, instrumento: m.data.id });
+        return this.anunciarPresencia();
+      }
+      if (m.success) return this.instantanea(c, rol);
       return this.enviar(c, { v: VERSION, t: 'error', motivo: 'solo_lectura' });
     }
     const m = MensajeLider.safeParse(datos);
-    if (!m.success) return this.enviar(c, { v: VERSION, t: 'error', motivo: 'mensaje_invalido' });
+    if (!m.success || (m.data.t !== 'partitura' && crudo.length > MAX_BYTES)) return this.enviar(c, { v: VERSION, t: 'error', motivo: 'mensaje_invalido' });
     await this.delLider(c, m.data);
   }
 
@@ -176,6 +187,10 @@ export class Sala extends Server<Env> {
         if (this.vivo.sec === 1 || Date.now() - antes > 2000) await this.guardar();
         return;
       }
+      case 'partitura':
+        this.partitura = m.partitura;
+        this.difundir({ v: VERSION, t: 'partitura', partitura: m.partitura });
+        return this.ctx.storage.put('partitura', m.partitura);
       case 'renovar':
         return this.renovar(m.expulsar);
       case 'cerrar':
@@ -202,6 +217,7 @@ export class Sala extends Server<Env> {
     this.ficha = null;
     this.vivo = { cancion: 1, sec: 0, estado: null };
     this.sinGuardar = false;
+    this.partitura = null;
     this.lider = null;
     for (const c of this.getConnections()) c.close(CIERRE.SALA_CERRADA, 'sala_cerrada');
     if (codigo) await this.env.CODIGO.getByName(codigo).soltar(this.name);
@@ -231,6 +247,12 @@ export class Sala extends Server<Env> {
     return n;
   }
 
+  private instrumentos(sin?: string): Instrumento[] {
+    const r: Instrumento[] = [];
+    for (const c of this.getConnections<EstadoConexion>('invitado')) if (c.id !== sin && c.state?.instrumento) r.push(c.state.instrumento);
+    return r;
+  }
+
   private instantanea(c: Connection<EstadoConexion>, rol: Rol): void {
     this.enviar(c, {
       v: VERSION, t: 'instantanea', sesion: this.ficha!.sesion, ...this.vivo, lider: this.hayLider(), musicos: this.musicos(), rol, vence: this.ficha!.vence,
@@ -238,7 +260,7 @@ export class Sala extends Server<Env> {
   }
 
   private anunciarPresencia(sin?: string): void {
-    this.difundir({ v: VERSION, t: 'presencia', lider: this.hayLider(), musicos: this.musicos(sin) }, sin);
+    this.difundir({ v: VERSION, t: 'presencia', lider: this.hayLider(), musicos: this.musicos(sin), instrumentos: this.instrumentos(sin) }, sin);
   }
 
   private difundir(m: MensajeServidor, sin?: string): void {
@@ -263,11 +285,11 @@ export class Sala extends Server<Env> {
     }
   }
 
-  private dentroDelRitmo(c: Connection<EstadoConexion>): boolean {
+  private dentroDelRitmo(c: Connection<EstadoConexion>, costo: number): boolean {
     const s = c.state!;
     const r = RITMO[s.rol];
     const ahora = Date.now();
-    const saldo = Math.min(r.maximo, s.saldo + ((ahora - s.t) / 1000) * r.porSegundo) - 1;
+    const saldo = Math.min(r.maximo, s.saldo + ((ahora - s.t) / 1000) * r.porSegundo) - costo;
     c.setState({ ...c.state!, saldo: Math.max(0, saldo), t: ahora });
     return saldo >= 0;
   }

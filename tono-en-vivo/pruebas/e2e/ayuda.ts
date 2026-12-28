@@ -52,10 +52,11 @@ export async function invitacion(lider: Page) {
   return { enlace: enlace.replace('https://ejemplo.test', ''), codigo: (await lider.getByTestId('codigo').innerText()).replace(/\s/g, '') };
 }
 /** Cada músico es un contexto independiente: otro almacenamiento, otra conexión. */
-export async function unir(browser: Browser, enlace: string, opciones: Parameters<Browser['newContext']>[0] = {}): Promise<Page> {
+export async function unir(browser: Browser, enlace: string, opciones: Parameters<Browser['newContext']>[0] = {}, instrumento = 'Teclado'): Promise<Page> {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, ...opciones });
   const p = await c.newPage();
   await p.goto(enlace);
+  await p.getByRole('button', { name: instrumento, exact: true }).click();
   await expect(p.getByTestId('conexion')).not.toHaveText('Conectando');
   return p;
 }
@@ -86,3 +87,32 @@ export const bajo = (p: Page) => p.getByTestId('bajo');
 export const conexion = (p: Page) => p.getByTestId('conexion');
 
 export const C = [36, 55, 60, 64], F = [41, 57, 60, 65], G7 = [43, 55, 59, 65], DO_SOBRE_MI = [40, 55, 60, 67];
+
+/** Toca sobre el metrónomo desde dentro de la página: así el viaje de Playwright no desafina el pulso. */
+export async function grabar(lider: Page, bloques: number[][], bpm = 120) {
+  await lider.getByLabel('Pulsos por minuto').first().fill(String(bpm));
+  await lider.getByRole('button', { name: 'Grabar partitura' }).click();
+  await expect(lider.getByTestId('grabando')).toContainText('Entrada: 4');
+  await lider.evaluate(({ bloques, ms }) => new Promise<void>((listo) => {
+    const m = (window as unknown as { __midi: { enviar(b: number[]): void } }).__midi;
+    const caja = document.querySelector('[data-prueba=grabando]')!;
+    const ver = new MutationObserver(() => {
+      if (!caja.textContent!.includes('compás 1')) return;
+      ver.disconnect();
+      // El aviso del pulso llega 150 ms antes de que se oiga.
+      const inicio = performance.now() + 150;
+      bloques.forEach((b, i) => {
+        // Una redonda en la izquierda y dos blancas en la derecha.
+        const en = (x: number, f: () => void) => setTimeout(f, inicio + (i + x) * ms * 4 - performance.now());
+        const [grave, ...resto] = b;
+        en(0, () => b.forEach((n) => m.enviar([0x90, n, 90])));
+        en(0.49, () => resto.forEach((n) => m.enviar([0x80, n, 0])));
+        en(0.5, () => resto.forEach((n) => m.enviar([0x90, n, 80])));
+        en(0.98, () => [grave!, ...resto].forEach((n) => m.enviar([0x80, n, 0])));
+      });
+      setTimeout(listo, 150 + bloques.length * ms * 4);
+    });
+    ver.observe(caja, { subtree: true, childList: true, characterData: true });
+  }), { bloques, ms: 60_000 / bpm });
+  await lider.getByRole('button', { name: 'Terminar grabación' }).click();
+}

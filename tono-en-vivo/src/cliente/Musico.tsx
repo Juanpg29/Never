@@ -4,6 +4,11 @@ import { CREDENCIAL, SALA_ID } from '../compartido/protocolo';
 import { marca } from './almacen';
 import { GUSTOS, Lectura, textoConcierto, type Gustos, type VistaElegida } from './Lectura';
 import { textoAjuste, type Ajuste } from './nombres';
+import { INSTRUMENTOS, NOMBRE_INSTRUMENTO, type Instrumento } from '../compartido/instrumentos';
+import { guardar, leer } from './almacen';
+import { escrituraDe, perfilDe } from './instrumentos';
+import { NOMBRE_SENAL } from './Lectura';
+import { Partitura, prepararPartituras } from './Partitura';
 import { Dialogo, Interruptor, Mus, Opciones, useGuardado, usePantallaCompleta, usePantallaEncendida, useVista } from './piezas';
 import { ConexionMusico, type FinDeSala, type VistaRed } from './red';
 
@@ -76,14 +81,37 @@ function Sala({ sala, credencial }: { sala: string; credencial: string }) {
     crear(c);
     return () => c.cerrar();
   }, [sala, credencial]);
-  return conexion ? <Pantalla conexion={conexion} /> : null;
+  return conexion ? <Pantalla conexion={conexion} sala={sala} /> : null;
 }
 
-function Pantalla({ conexion }: { conexion: ConexionMusico }) {
+/** Al entrar, cada músico dice qué toca: de ahí salen su transporte, su vista y su partitura. */
+function Elegir({ previo, alElegir }: { previo: Instrumento | null; alElegir: (i: Instrumento) => void }) {
+  return (
+    <main className="elegir">
+      <h1>¿Qué toca hoy?</h1>
+      <p>La app se adapta a su instrumento para seguir al líder.</p>
+      <div className="instrumentos">
+        {INSTRUMENTOS.map((i) => <button key={i} type="button" aria-pressed={i === previo} onClick={() => alElegir(i)}>{NOMBRE_INSTRUMENTO[i]}</button>)}
+      </div>
+    </main>
+  );
+}
+
+function Pantalla({ conexion, sala }: { conexion: ConexionMusico; sala: string }) {
   const v = useVista(conexion);
   const [g, ponerGustos] = useGuardado<Gustos>('gustos', GUSTOS);
   const gustos = { ...GUSTOS, ...g };
   const [ajustes, abrirAjustes] = useState(false);
+  // Se pregunta una vez por sala: recargar en plena canción no vuelve a preguntar.
+  const [elegido, marcarElegido] = useState(() => !!gustos.instrumento && leer('salaElegida', '') === sala);
+  const [soloAcorde, verAcorde] = useState(false);
+  useEffect(() => {
+    if (elegido && gustos.instrumento) conexion.tocar(gustos.instrumento);
+  }, [conexion, elegido, gustos.instrumento]);
+  useEffect(() => {
+    const h = setTimeout(() => void prepararPartituras().catch(() => {}), 1500);
+    return () => clearTimeout(h);
+  }, []);
   const aviso = useReciente(v.estado?.aviso, v.enVivo, 6000);
   const senal = useReciente(v.estado?.senal, v.enVivo, 4000);
   const [pantalla] = usePantallaEncendida();
@@ -107,6 +135,18 @@ function Pantalla({ conexion }: { conexion: ConexionMusico }) {
     const [titulo, texto] = FINAL[v.fin ?? 'cerrada'];
     return <Mensaje titulo={titulo} texto={texto} />;
   }
+  if (!elegido) {
+    return (
+      <Elegir previo={gustos.instrumento} alElegir={(i) => {
+        // Si repite instrumento, conserva lo que ya había ajustado a su gusto.
+        if (i !== gustos.instrumento) ponerGustos({ ...gustos, ...perfilDe(i) });
+        guardar('salaElegida', sala);
+        marcarElegido(true);
+        if (i === 'cejilla' && i !== gustos.instrumento) abrirAjustes(true);
+      }} />
+    );
+  }
+  const atril = e.atril && v.partitura?.id === e.atril.id ? e.atril : null;
   const cambiar = (c: Partial<Gustos>) => ponerGustos({ ...gustos, ...c });
 
   return (
@@ -115,13 +155,22 @@ function Pantalla({ conexion }: { conexion: ConexionMusico }) {
         <span className={`punto ${red.tono}`} role="status" data-prueba="conexion">{red.texto}</span>
         {e.fuente === 'prueba' && <span className="etiqueta">Prueba</span>}
         <span className="hueco" />
+        {atril && <button type="button" className="suave" onClick={() => verAcorde(!soloAcorde)}>{soloAcorde ? 'Partitura' : 'Ver acorde'}</button>}
         {completa.disponible && (
           <button type="button" className="suave" onClick={completa.alternar}>{completa.activa ? 'Salir' : 'Ampliar'}</button>
         )}
         <button type="button" className="suave" onClick={() => abrirAjustes(true)}>Mi vista</button>
       </header>
 
-      <Lectura e={e} g={gustos} atenuada={!red.viva} aviso={aviso} senal={senal} />
+      {atril && !soloAcorde ? (
+        <section className="atril">
+          <p className="cancion-atril"><strong>{v.partitura!.titulo}</strong>{atril.compas !== null && <span>Compás {atril.compas + 1} de {v.partitura!.compases}</span>}</p>
+          <div className="atril-papel">
+            {atril.cuenta ? <div className="senal cuenta" data-prueba="cuenta">{atril.cuenta}</div> : senal && <div className="senal" role="status" data-prueba="senal-banda">{NOMBRE_SENAL[senal.id]}</div>}
+            <Partitura p={v.partitura!} escritura={escrituraDe(gustos)} compas={atril.compas} escala={gustos.escala} />
+          </div>
+        </section>
+      ) : <Lectura e={e} g={gustos} atenuada={!red.viva} aviso={aviso} senal={senal} />}
 
       {ajuste && (
         <footer className="local" data-prueba="ajuste">
@@ -132,14 +181,22 @@ function Pantalla({ conexion }: { conexion: ConexionMusico }) {
 
       <Dialogo titulo="Mi vista" abierto={ajustes} alCerrar={() => abrirAjustes(false)}>
         <p className="nota">Estos ajustes son solo de este teléfono. Nada de aquí cambia la sala.</p>
+        <div className="fila-instrumento">
+          <span>Instrumento: <strong data-prueba="instrumento">{gustos.instrumento && NOMBRE_INSTRUMENTO[gustos.instrumento]}</strong></span>
+          <button type="button" onClick={() => { abrirAjustes(false); marcarElegido(false); }}>Cambiar</button>
+        </div>
         <Opciones<VistaElegida> nombre="Qué quiero ver" valor={gustos.vista} alElegir={(vista) => cambiar({ vista })}
           opciones={[['completa', 'Vista completa'], ['tono', 'Tono base'], ['acordes', 'Acordes'], ['bajo', 'Bajo']]} />
-        <Opciones nombre="Mi instrumento" valor={gustos.ajuste.tipo} alElegir={(tipo) => cambiar({ ajuste: tipo === 'cejilla' ? { tipo, traste: 2 } : ({ tipo } as Ajuste) })}
+        <Opciones nombre="Cómo está escrito" valor={gustos.ajuste.tipo} alElegir={(tipo) => cambiar({ ajuste: tipo === 'cejilla' ? { tipo, traste: 2 } : ({ tipo } as Ajuste) })}
           opciones={[['concierto', 'Tono real'], ['sib', 'En Si♭ (trompeta, clarinete, tenor)'], ['mib', 'En Mi♭ (saxo alto, barítono)'], ['cejilla', 'Guitarra con cejilla']]} />
         {gustos.ajuste.tipo === 'cejilla' && (
           <Opciones nombre="Cejilla en el traste" valor={gustos.ajuste.traste} alElegir={(traste) => cambiar({ ajuste: { tipo: 'cejilla', traste } })}
             opciones={Array.from({ length: 9 }, (_, i) => [i + 1, String(i + 1)] as [number, string])} />
         )}
+        <Opciones nombre="En la partitura" valor={gustos.partitura} alElegir={(partitura) => cambiar({ partitura })}
+          opciones={[['completa', 'Dos manos'], ['melodia', 'Melodía'], ['bajo', 'Línea del bajo']]} />
+        <Opciones nombre="Tamaño de la partitura" valor={gustos.escala} alElegir={(escala) => cambiar({ escala })}
+          opciones={[[0.8, 'Pequeña'], [1, 'Normal'], [1.35, 'Grande']]} />
         <Opciones nombre="Cómo leo los acordes" valor={gustos.notacion} alElegir={(notacion) => cambiar({ notacion })}
           opciones={[['ambas', 'Do y C'], ['latina', 'Do Re Mi'], ['cifrado', 'C D E'], ['numeros', 'Números 1 4 5']]} />
         <Opciones nombre="Alteraciones" valor={gustos.alteraciones} alElegir={(alteraciones) => cambiar({ alteraciones })}

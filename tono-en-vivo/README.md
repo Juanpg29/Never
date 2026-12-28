@@ -87,9 +87,23 @@ Según la [página de precios de Durable Objects](https://developers.cloudflare.
 
 ## Repertorio y hoja de acordes
 
-En **Canciones** guarde el nombre y el tono. Al elegir una, la banda ve ambos antes de la primera nota, y los cambios de tono se siguen detectando. Mientras toca, la hoja se escribe sola: las partes salen de las señales y las vueltas repetidas se pliegan (×2). Puede guardarla, copiarla o imprimirla. No registra compases ni letra.
+En **Canciones** guarde el nombre y el tono. Al elegir una, la banda ve ambos antes de la primera nota, y los cambios de tono se siguen detectando. Mientras toca, la hoja se escribe sola: las partes salen de las señales y las vueltas repetidas se pliegan (×2). Puede guardarla, copiarla o imprimirla. No registra compases ni letra; para eso, grabe una partitura.
 
 Las canciones se guardan en el navegador del pianista: no pasan a otra computadora y se pierden si borra los datos del sitio.
+
+## Grabar una partitura y tocarla todos juntos
+
+1. En **Partitura**, ponga el tempo (o púlselo en «Marcar tempo») y el compás: 4/4, 3/4, 2/4 o 6/8.
+2. **Grabar partitura.** Suenan los pulsos de entrada y después la app escribe lo que toca. **Terminar grabación** al acabar.
+3. Revise. Puede cambiar la tonalidad, simplificar a corcheas, mover la barra un pulso, escucharla, imprimirla o descargarla para MuseScore (MusicXML).
+4. **Guardar y abrir a la banda.** Todos los celulares pasan a la partitura con los acordes encima: el teclado ve las dos manos; el bajo, su línea; los demás, la melodía. Cada uno, transportado a su instrumento.
+5. **Tocar juntos** cuenta la entrada y marca el compás en todas las pantallas. Un toque en un compás lleva a todos allí.
+
+Límites: hace falta seguir el metrónomo; sin él no hay forma segura de saber dónde va cada barra (para tocar libre está la hoja de acordes). No escribe tresillos, y cada mano se escribe a una voz: si una nota larga suena bajo una melodía en la misma mano, se acorta. Conviene revisar la partitura antes de usarla; para corregir notas sueltas, use MuseScore.
+
+## Entrar con un instrumento
+
+Al entrar por QR o por código, cada músico elige qué toca. La app ajusta el transporte, la vista y la partitura, y el líder ve la lista de instrumentos en **Sala**. Se cambia en **Mi vista**.
 
 ## Durante la canción
 
@@ -165,6 +179,7 @@ Versiones exactas en `package-lock.json`.
 | PartyServer, PartySocket, Durable Objects, Wrangler | Salas, reconexión y publicación |
 | Zod | Validar cada mensaje en el servidor |
 | React, Vite, TypeScript, node-qrcode, Archivo | Interfaz |
+| abcjs (MIT) | Dibujar las partituras |
 | Vitest, `@cloudflare/vitest-plugin`, Playwright | Pruebas |
 
 | Evaluada y no usada | Motivo |

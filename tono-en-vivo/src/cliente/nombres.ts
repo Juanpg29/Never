@@ -1,4 +1,4 @@
-import { intervaloCorto, mod12, type Acorde, type Calidad, type Modo, type Tonalidad } from '../compartido/musica';
+import { esDiatonica, intervaloCorto, mod12, NOTAS_DE, type Acorde, type Calidad, type Modo, type Tonalidad } from '../compartido/musica';
 
 /**
  * Nombres musicales. Cada nota es una posición en el círculo de quintas
@@ -61,6 +61,16 @@ function quintaBajo(a: Acorde, raiz: Quinta, k: Tonalidad | null, alteraciones: 
   const q = raiz + tabla[mod12(a.bajo - a.raiz)]!;
   // Mejor un enarmónico común que un doble bemol o un Mi♯ perdido.
   return q > 11 || q < -8 ? acotar(q) : q;
+}
+
+/** Nombre de una nota en el pentagrama. En Do, sobre Mi 7 se escribe Sol♯ y nunca La♭. */
+export function quintaMelodia(clase: number, k: Tonalidad, acorde: Acorde | null, alteraciones: Alteraciones): Quinta {
+  if (alteraciones !== 'auto' || esDiatonica(clase, k)) return quintaNota(clase, k, alteraciones);
+  if (acorde && NOTAS_DE[acorde.calidad].includes(mod12(clase - acorde.raiz))) {
+    return acotar(quintaBajo({ ...acorde, bajo: clase }, quintaNota(acorde.raiz, k, 'auto', acorde.calidad), k, 'auto'));
+  }
+  // Entre el primer y el segundo grado, de paso: Do♯, no Re♭.
+  return mod12(clase - k.tonica) === 1 ? acotar(quintaTonica(k) + 7) : quintaNota(clase, k);
 }
 
 const SUFIJO: Record<Calidad, string> = {

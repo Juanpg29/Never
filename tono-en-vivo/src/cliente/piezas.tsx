@@ -135,7 +135,7 @@ export function Interruptor({ texto, valor, alCambiar }: { texto: string; valor:
 }
 
 /** Diálogo nativo: atrapa el foco y se cierra con Escape. */
-export function Dialogo({ titulo, abierto, alCerrar, children }: { titulo: string; abierto: boolean; alCerrar: () => void; children: ReactNode }) {
+export function Dialogo({ titulo, abierto, alCerrar, children, grande = false }: { titulo: string; grande?: boolean; abierto: boolean; alCerrar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -143,7 +143,7 @@ export function Dialogo({ titulo, abierto, alCerrar, children }: { titulo: strin
     if (!abierto && d.open) d.close();
   }, [abierto]);
   return (
-    <dialog ref={ref} onClose={alCerrar} aria-label={titulo} onClick={(e) => e.target === ref.current && alCerrar()}>
+    <dialog ref={ref} className={grande ? 'grande' : ''} onClose={alCerrar} aria-label={titulo} onClick={(e) => e.target === ref.current && alCerrar()}>
       {abierto && (
         <div className="dialogo">
           <header>

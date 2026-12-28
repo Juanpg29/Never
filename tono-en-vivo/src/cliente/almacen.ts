@@ -7,12 +7,14 @@ export function leer<T>(clave: string, porDefecto: T): T {
     return porDefecto;
   }
 }
-export function guardar(clave: string, valor: unknown): void {
+/** Devuelve false si no se pudo guardar. */
+export function guardar(clave: string, valor: unknown): boolean {
   try {
     if (valor === null || valor === undefined) localStorage.removeItem(`tono.${clave}`);
     else localStorage.setItem(`tono.${clave}`, JSON.stringify(valor));
+    return true;
   } catch {
-    // Sin almacenamiento: se pierde solo la comodidad de recordar.
+    return false;
   }
 }
 

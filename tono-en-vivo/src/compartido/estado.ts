@@ -7,6 +7,8 @@ export const SENALES = [...PARTES, ...ORDENES] as const;
 export type Parte = (typeof PARTES)[number];
 export type Senal = (typeof SENALES)[number];
 
+import type { Atril } from './partitura';
+
 export type Confianza = 'alta' | 'media' | 'baja';
 
 /** Lo que ve toda la banda. Solo datos musicales: los nombres se componen en cada pantalla. */
@@ -28,10 +30,12 @@ export interface EstadoMusical {
   titulo: string | null;
   parte: Parte | null;
   senal: { n: number; id: Senal } | null;
+  /** La banda está leyendo una partitura. */
+  atril: Atril | null;
   /** Hasta tres acordes confirmados anteriores, del más nuevo al más viejo. */
   historial: Acorde[];
 }
 
 export const estadoVacio = (fuente: EstadoMusical['fuente'] = 'usb', teclado: EstadoMusical['teclado'] = 'sin_conectar'): EstadoMusical => ({
-  fuente, teclado, nota: null, acorde: null, incierto: false, tonalidad: null, dandoTono: false, pausado: false, aviso: null, titulo: null, parte: null, senal: null, historial: [],
+  fuente, teclado, nota: null, acorde: null, incierto: false, tonalidad: null, dandoTono: false, pausado: false, aviso: null, titulo: null, parte: null, senal: null, atril: null, historial: [],
 });

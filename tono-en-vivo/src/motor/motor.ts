@@ -1,4 +1,5 @@
 import type { EstadoMusical } from '../compartido/estado';
+import type { Atril } from '../compartido/partitura';
 import { estadoVacio, PARTES, type Parte, type Senal } from '../compartido/estado';
 import { mismaTonalidad, mismoAcorde, NOTAS_DE, type Acorde, type Tonalidad } from '../compartido/musica';
 import { alturasDe, leerAcorde, type Confianza, type Lectura } from './acordes';
@@ -198,6 +199,11 @@ export class Motor {
   senalar(id: Senal): void {
     const parte = (PARTES as readonly Senal[]).includes(id) ? (id as Parte) : this.estado.parte;
     this.publicar({ senal: { n: ++this.senales, id }, parte });
+  }
+
+  /** La banda pasa a leer una partitura, o vuelve al acorde en vivo con null. */
+  ponerAtril(atril: Atril | null): void {
+    this.publicar({ atril });
   }
 
   pausar(pausado: boolean): void {

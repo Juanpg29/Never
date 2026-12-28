@@ -220,13 +220,59 @@ dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 .linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1.3rem; font-size: 1.35rem; font-weight: 700; }
 .linea em { font-style: normal; font-weight: 500; font-size: 1rem; }
 .fila .campo.ancho { width: 100%; }
+.con-partitura { color: var(--azul); }
+
+/* Partituras */
+.monitor.con-atril { grid-template-rows: minmax(380px, 1fr) auto auto; }
+.partitura { overflow-y: auto; min-width: 0; color: inherit; }
+.partitura svg { display: block; overflow: visible; }
+.partitura .abcjs-chord { fill: var(--ambar); }
+.partitura .compas-actual { fill: var(--azul); fill-opacity: 0.28; }
+.partitura.elegible { cursor: pointer; }
+.hoja .partitura { overflow: visible; }
+.hoja .partitura .abcjs-chord { fill: #000; }
+.atril { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; gap: 0.3rem; }
+.atril-lider { grid-template-rows: auto minmax(0, 1fr) auto; }
+.atril-papel { position: relative; min-height: 0; }
+.atril-papel > .partitura { position: absolute; inset: 0; }
+.cancion-atril { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.cancion-atril span { color: var(--quieto); }
+.cuenta { font-variant-numeric: tabular-nums; min-height: 100%; background: var(--fondo); color: var(--ambar); font-size: clamp(7rem, 45vmin, 18rem); }
+.atril-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.atril-barra > span { color: var(--quieto); }
+.tempo { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.tempo label { flex: 0 1 5rem; }
+.tempo input { text-align: center; font-weight: 700; }
+.grabando { display: grid; gap: 0.7rem; }
+.grabando strong { font-size: 1.5rem; color: var(--mal); font-variant-numeric: tabular-nums; }
+.banda { margin: 0.3rem 0; }
+dialog.grande { width: min(96vw, 960px); }
+.revisar { display: grid; gap: 0.6rem; min-width: 0; }
+.corregir { align-items: start; gap: 0 1rem; }
+.corregir .campo { flex: 1 1 12rem; }
+.corregir .fila { margin: 0; }
+
+/* Elegir instrumento */
+.elegir { min-height: 100dvh; max-width: 44rem; margin: 0 auto; padding: 1.4rem 1rem 2rem; display: grid; align-content: center; gap: 0.8rem; }
+.elegir h1 { font-size: 2.3rem; line-height: 1.05; font-weight: 800; font-stretch: 85%; }
+.elegir > p { color: var(--quieto); margin-bottom: 0.4rem; }
+.instrumentos { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.55rem; }
+.instrumentos button { min-height: 60px; }
+.fila-instrumento { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
 @media print {
-  @page { margin: 18mm; }
+  @page { margin: 16mm; }
+  html, body, #raiz { height: auto; }
   body, dialog { background: #fff; }
-  .lider > :not(.mesa), .monitor, aside > :not(:has(dialog[open])), dialog[open] .dialogo > :not(.hoja), aside details > :not(dialog) { display: none !important; }
-  .lider, .mesa, aside { display: block; padding: 0; max-height: none; overflow: visible; }
-  dialog[open] { inset: 0 auto auto 0; margin: 0; border: 0; width: 100%; max-width: none; max-height: none; overflow: visible; }
+  .lider *:not(:has(dialog[open])):not(dialog[open]):not(dialog[open] *) { display: none !important; }
+  dialog[open] .dialogo > header, dialog[open] .dialogo > :not(.hoja):not(.revisar), .revisar > :not(.hoja) { display: none !important; }
+  .lider, .mesa, aside, .monitor, .atril { display: block; padding: 0; min-height: 0; max-height: none; overflow: visible; }
+  dialog[open] { position: absolute; inset: 0 auto auto 0; margin: 0; border: 0; width: 100%; max-width: none; max-height: none; overflow: visible; }
   dialog::backdrop { display: none; }
-  .hoja { padding: 0; }
+  .hoja { padding: 0; display: block; border-radius: 0; }
+  dialog[open], dialog[open] * { outline: 0 !important; box-shadow: none; }
+  dialog[open], .dialogo { border-radius: 0; }
+  .hoja .tono { margin: 0.2rem 0 1rem; }
+  .partitura > div > * { break-inside: avoid; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

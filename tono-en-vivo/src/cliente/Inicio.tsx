@@ -53,7 +53,7 @@ export function Inicio() {
           <div><dt>Sin partitura previa</dt><dd>Lee lo que usted toca, aunque lo esté improvisando. También los cambios de tono.</dd></div>
           <div><dt>Cada uno en su idioma</dt><dd>Do Re Mi, C D E o números. Transpuesto para Si♭, Mi♭ o guitarra con cejilla.</dd></div>
           <div><dt>Señales sin levantar la mano</dt><dd>Coro, puente, otra vez, suave: un toque y toda la banda lo ve.</dd></div>
-          <div><dt>La hoja se escribe sola</dt><dd>Al terminar, los acordes quedan listos para guardar, copiar o imprimir.</dd></div>
+          <div><dt>Partitura al instante</dt><dd>Grabe con el metrónomo y todos la leen, con sus acordes y para su instrumento.</dd></div>
         </dl>
       </main>
     </div>

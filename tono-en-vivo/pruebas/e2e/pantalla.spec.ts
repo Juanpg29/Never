@@ -107,6 +107,7 @@ test('volver a la pestaña vuelve a pedir la pantalla encendida y comprueba la c
   });
   const p = await c.newPage();
   await p.goto(enlace);
+  await p.getByRole('button', { name: 'Teclado', exact: true }).click();
   await expect(conexion(p)).toHaveText('En vivo');
   const antes = await p.evaluate(() => (window as unknown as { __bloqueos: number }).__bloqueos);
   expect(antes).toBeGreaterThan(0);

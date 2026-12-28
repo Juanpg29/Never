@@ -1,6 +1,8 @@
 import PartySocket from 'partysocket';
 import type { EstadoMusical } from '../compartido/estado';
-import { CIERRE, LATIDO_MS, SUBPROTOCOLO, VERSION, type Acceso, type MensajeLider, type MensajeServidor, type SalaCreada } from '../compartido/protocolo';
+import type { Instrumento } from '../compartido/instrumentos';
+import type { Partitura } from '../compartido/partitura';
+import { CIERRE, LATIDO_MS, SUBPROTOCOLO, VERSION, type Acceso, type MensajeInvitado, type MensajeLider, type MensajeServidor, type SalaCreada } from '../compartido/protocolo';
 import type { Reloj } from '../motor/reloj';
 import { marca, Observable } from './almacen';
 
@@ -16,6 +18,8 @@ export interface VistaRed {
   enVivo: boolean;
   lider: boolean;
   musicos: number;
+  instrumentos: Instrumento[];
+  partitura: Partitura | null;
   vence: number;
 }
 
@@ -82,9 +86,11 @@ abstract class Conexion<V extends VistaRed> extends Observable<V> {
       this.sec = m.sec;
       marca('recibido', m.estado.acorde);
       this.poner({ conexion: 'viva', estado: m.estado, enVivo: true, lider: true } as Partial<V>);
-    } else if (m.t === 'presencia') {
-      if (this.valor.lider !== m.lider || this.valor.musicos !== m.musicos || this.valor.conexion !== 'viva') {
-        this.poner({ conexion: 'viva', lider: m.lider, musicos: m.musicos } as Partial<V>);
+    } else if (m.t === 'partitura') this.poner({ partitura: m.partitura } as Partial<V>);
+    else if (m.t === 'presencia') {
+      const instrumentos = m.instrumentos ?? [];
+      if (this.valor.instrumentos.join() !== instrumentos.join() || this.valor.lider !== m.lider || this.valor.musicos !== m.musicos || this.valor.conexion !== 'viva') {
+        this.poner({ conexion: 'viva', lider: m.lider, musicos: m.musicos, instrumentos } as Partial<V>);
       }
     }
     this.alMensaje(m);
@@ -127,23 +133,33 @@ abstract class Conexion<V extends VistaRed> extends Observable<V> {
     window.removeEventListener('offline', this.alCaer);
     this.socket.close();
   }
-  protected enviar(m: MensajeLider): boolean {
+  protected enviar(m: MensajeLider | MensajeInvitado): boolean {
     if (this.socket.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify(m));
     return true;
   }
 }
 
-const VISTA: VistaRed = { conexion: 'conectando', fin: null, estado: null, enVivo: false, lider: false, musicos: 0, vence: 0 };
+const VISTA: VistaRed = { conexion: 'conectando', fin: null, estado: null, enVivo: false, lider: false, musicos: 0, instrumentos: [], partitura: null, vence: 0 };
 
 export class ConexionMusico extends Conexion<VistaRed> {
   constructor(sala: string, credencial: string, private alRenovar: (credencial: string) => void) {
     super({ ...VISTA }, sala, credencial);
   }
   protected override alMensaje(m: MensajeServidor): void {
+    // En cada conexión, porque el servidor lo olvida al desconectarse.
+    if (m.t === 'instantanea') this.avisarInstrumento();
     if (m.t !== 'credencial') return;
     this.credencial = m.invitado;
     this.alRenovar(m.invitado);
+  }
+  private instrumento: Instrumento | null = null;
+  tocar(id: Instrumento): void {
+    this.instrumento = id;
+    this.avisarInstrumento();
+  }
+  private avisarInstrumento(): void {
+    if (this.instrumento) this.enviar({ v: VERSION, t: 'instrumento', id: this.instrumento });
   }
 }
 
@@ -164,6 +180,7 @@ export class ConexionLider extends Conexion<VistaLider> {
     private reloj: Reloj,
     private estadoLocal: () => EstadoMusical,
     /** Primera instantánea tras abrir la página: recupera el contexto si aquí aún no hay nada. */
+    private partituraLocal: () => Partitura | null,
     private recuperar: (e: EstadoMusical) => boolean,
   ) {
     super({ ...VISTA, activo: false, acceso: null }, sala.sala, sala.lider);
@@ -177,7 +194,10 @@ export class ConexionLider extends Conexion<VistaLider> {
     else if (m.t === 'control') {
       this.poner({ activo: m.activo });
       // Tras una caída se envía solo el estado de ahora, no lo que pasó mientras tanto.
-      if (m.activo) this.mandarAhora();
+      if (m.activo) {
+        this.mandarPartitura();
+        this.mandarAhora();
+      }
     } else if (m.t === 'error' && m.motivo === 'otra_pestana') this.poner({ activo: false });
   }
 
@@ -209,6 +229,11 @@ export class ConexionLider extends Conexion<VistaLider> {
     if (!this.valor.activo) return;
     this.ultimoEnvio = performance.now();
     this.enviar({ v: VERSION, t: 'estado', cancion: this.cancion, n: ++this.n, estado: this.estadoLocal() });
+  }
+  /** Solo si el servidor no tiene ya esta versión. */
+  mandarPartitura(): void {
+    const p = this.partituraLocal();
+    if (p && this.valor.activo && this.valor.partitura?.id !== p.id) this.enviar({ v: VERSION, t: 'partitura', partitura: p });
   }
   nuevaCancion(): void {
     this.cancion++;

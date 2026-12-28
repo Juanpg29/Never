@@ -2,6 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { estadoVacio, type EstadoMusical } from '../../src/compartido/estado';
+import { MAX_PARTITURA } from '../../src/compartido/partitura';
 import { CIERRE, SUBPROTOCOLO, type MensajeServidor, type SalaCreada } from '../../src/compartido/protocolo';
 
 const SITIO = 'https://tono.prueba';
@@ -95,6 +96,38 @@ describe('salas', () => {
     expect(intruso.de('error').every((e) => e.motivo === 'solo_lectura')).toBe(true);
     expect(otro.de('estado')).toHaveLength(1);
     expect(otro.cierre).toBeNull();
+  });
+
+  it('la partitura llega a todos, también a quien entra tarde, y un invitado no puede enviarla', async () => {
+    const s = await crear();
+    const lider = await entrar(s.sala, s.lider);
+    const m = await entrar(s.sala, s.invitado);
+    const golpes = Array.from({ length: 1200 }, (_, i) => [i * 4, 4, [60, 64, 67]]);
+    const partitura = { id: 'p1', titulo: 'Prueba', bpm: 80, compas: '4/4', tonalidad: { tonica: 0, modo: 'mayor' }, compases: 300, derecha: golpes, izquierda: [[0, 70, [36]]], acordes: [] };
+    m.enviar({ v: 1, t: 'partitura', partitura: { ...partitura, derecha: [], izquierda: [] } });
+    await m.hasta(() => m.de('error').length === 1);
+    expect(m.de('error')[0]!.motivo).toBe('solo_lectura');
+    lider.enviar({ v: 1, t: 'partitura', partitura });
+    await m.hasta(() => m.de('partitura').length === 1);
+    await evictDurableObject(env.SALA.getByName(s.sala));
+    const tarde = await entrar(s.sala, s.invitado);
+    await tarde.hasta(() => tarde.de('partitura').length === 1);
+    expect(tarde.de('partitura')[0]!.partitura).toEqual(partitura);
+    lider.enviar({ v: 1, t: 'partitura', partitura: { ...partitura, derecha: [[0, 4, [200]]] } });
+    await lider.hasta(() => lider.de('error').some((e) => e.motivo === 'mensaje_invalido'));
+  });
+
+  it('el líder ve qué instrumentos hay en la sala', async () => {
+    const s = await crear();
+    const lider = await entrar(s.sala, s.lider);
+    const a = await entrar(s.sala, s.invitado);
+    const b = await entrar(s.sala, s.invitado);
+    a.enviar({ v: 1, t: 'instrumento', id: 'bajo' });
+    b.enviar({ v: 1, t: 'instrumento', id: 'trompeta' }).enviar({ v: 1, t: 'instrumento', id: 'inventado' });
+    await lider.hasta(() => lider.de('presencia').at(-1)?.instrumentos.length === 2);
+    expect(lider.de('presencia').at(-1)!.instrumentos.toSorted()).toEqual(['bajo', 'trompeta']);
+    a.cerrar();
+    await lider.hasta(() => lider.de('presencia').at(-1)?.instrumentos.join() === 'trompeta');
   });
 
   it('aísla dos salas', async () => {
@@ -250,8 +283,11 @@ describe('puertas', () => {
     l.enviar('no es json').enviar({ v: 1, t: 'estado', cancion: 1, n: 1, estado: { ...con(0), extra: 1 } }).enviar({ v: 2, t: 'latido' }).enviar(estado(1, 12));
     await l.hasta(() => l.de('error').length === 4);
     const grande = await entrar(s.sala, s.lider);
-    grande.enviar('x'.repeat(5000));
+    grande.enviar('x'.repeat(MAX_PARTITURA + 1));
     await grande.hasta(() => grande.cierre?.code === CIERRE.ABUSO);
+    const invitado = await entrar(s.sala, s.invitado);
+    invitado.enviar('x'.repeat(5000));
+    await invitado.hasta(() => invitado.cierre?.code === CIERRE.ABUSO);
     const insistente = await entrar(s.sala, s.invitado);
     for (let i = 0; i < 40; i++) insistente.enviar({ v: 1, t: 'sync' });
     await insistente.hasta(() => insistente.cierre?.code === CIERRE.ABUSO);

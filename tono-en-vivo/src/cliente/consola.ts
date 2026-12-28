@@ -1,4 +1,7 @@
 import type { EstadoMusical } from '../compartido/estado';
+import { pulsosPorCompas, COMPASES, MAX_COMPASES, type Compas, type Partitura } from '../compartido/partitura';
+import { Grabadora, type Toma } from '../motor/transcripcion';
+import { Metronomo } from './metronomo';
 import type { Tonalidad } from '../compartido/musica';
 import type { SalaCreada } from '../compartido/protocolo';
 import { CC_PEDAL, leerMidi } from '../motor/midi';
@@ -22,8 +25,16 @@ export interface Cancion {
   titulo: string;
   tonalidad: Tonalidad | null;
   pasos: Paso[];
+  partitura?: Partitura;
 }
 export interface VistaConsola {
+  grabacion: { compas: number | null; cuenta: number | null } | null;
+  /** Lo último que se grabó, hasta guardarlo o descartarlo. */
+  toma: Toma | null;
+  /** Partitura abierta para toda la banda. */
+  partitura: Partitura | null;
+  tocando: boolean;
+  sinEspacio: boolean;
   canciones: Cancion[];
   /** Canción del repertorio que está sonando. */
   cancion: string | null;
@@ -53,6 +64,8 @@ export class Consola extends Observable<VistaConsola> {
   readonly motor: Motor;
   readonly midi: EntradaMidi;
   sala: ConexionLider | null = null;
+  readonly metronomo = new Metronomo(this.reloj);
+  private grabadora: Grabadora | null = null;
   private escriba = new Escriba();
   private usado = false;
   private cuadro = 0;
@@ -70,6 +83,7 @@ export class Consola extends Observable<VistaConsola> {
       canciones: leer<Cancion[]>('canciones', []), cancion: enCurso.cancion, pasos: enCurso.pasos,
       estado: this.motor.actual, monitor: this.motor.monitor(), ajustes, senal: SIN_SENAL, prueba: false,
       controlTono: leer<number | null>('controlTono', null), aprendiendo: false, errorSala: null, creando: false,
+      grabacion: null, toma: null, partitura: null, tocando: false, sinEspacio: false,
     };
     this.midi = new EntradaMidi(
       (datos, puerto) => {
@@ -95,6 +109,7 @@ export class Consola extends Observable<VistaConsola> {
     if (ev.tipo === 'nota_on') marca('midi', ev.nota);
     if (ev.tipo === 'control' && this.alControl(ev.control, ev.valor)) return;
     this.motor.midi(ev);
+    this.grabadora?.anotar(this.motor.monitor().sonando, this.reloj.ahora());
     const s = this.valor.senal;
     if (ev.tipo === 'nota_on') this.valor.senal = { ...s, nota: ev.nota, canal: ev.canal, veces: s.veces + 1 };
     else if (ev.tipo === 'control' && ev.control === CC_PEDAL) this.valor.senal = { ...s, canal: ev.canal, pedal: ev.valor >= 64, pedalVisto: true };
@@ -138,6 +153,7 @@ export class Consola extends Observable<VistaConsola> {
       marca('acorde', estado.acorde);
     }
     this.sala?.publicar();
+    this.grabadora?.anotarEstado(estado, this.reloj.ahora());
     if (this.escriba.anotar(estado, this.reloj.ahora())) this.guardarHoja(this.valor.cancion);
     this.poner({ estado, monitor: this.motor.monitor() });
   }
@@ -175,8 +191,10 @@ export class Consola extends Observable<VistaConsola> {
     this.usado = true;
     this.escriba.reiniciar();
     this.guardarHoja(c?.id ?? null);
+    this.detener();
     this.motor.nuevaCancion(c ?? undefined);
     this.sala?.nuevaCancion();
+    this.mostrar(c?.partitura ?? null);
   }
   private guardarHoja(cancion: string | null): void {
     const pasos = [...this.escriba.pasos];
@@ -187,6 +205,8 @@ export class Consola extends Observable<VistaConsola> {
   guardarCancion(c: Omit<Cancion, 'id'> & { id?: string }): void {
     const nueva: Cancion = { id: c.id || crypto.randomUUID(), titulo: c.titulo.trim().slice(0, 80), tonalidad: c.tonalidad, pasos: c.pasos };
     const { canciones } = this.valor;
+    const partitura = c.partitura ?? canciones.find((x) => x.id === nueva.id)?.partitura;
+    if (partitura) nueva.partitura = partitura;
     const esta = canciones.some((x) => x.id === nueva.id);
     this.ponerCanciones(esta ? canciones.map((x) => (x.id === nueva.id ? nueva : x)) : [...canciones, nueva]);
   }
@@ -194,8 +214,94 @@ export class Consola extends Observable<VistaConsola> {
     this.ponerCanciones(this.valor.canciones.filter((c) => c.id !== id));
   }
   private ponerCanciones(canciones: Cancion[]): void {
-    guardar('canciones', canciones);
-    this.poner({ canciones });
+    this.poner({ canciones, sinEspacio: !guardar('canciones', canciones) });
+  }
+
+  // ─── Partituras ─────────────────────────────────────────────────────────
+
+  grabar(bpm: number, compas: Compas, sonido: boolean): void {
+    this.detener();
+    this.mostrar(null);
+    this.motor.silenciar();
+    const porCompas = pulsosPorCompas(compas);
+    this.poner({ toma: null, grabacion: { compas: null, cuenta: null } });
+    const inicio = this.metronomo.iniciar({
+      bpm, porCompas, sonido, desde: 0, entrada: Math.max(4, porCompas),
+      alPulso: (p) => {
+        if (p >= MAX_COMPASES * porCompas) return this.terminarGrabacion();
+        this.poner({ grabacion: p < 0 ? { compas: null, cuenta: -p } : { compas: Math.floor(p / porCompas), cuenta: null } });
+      },
+    });
+    this.grabadora = new Grabadora(inicio, bpm, compas);
+  }
+  terminarGrabacion(): void {
+    const toma = this.grabadora?.terminar(this.reloj.ahora()) ?? null;
+    this.grabadora = null;
+    this.metronomo.parar();
+    this.poner({ grabacion: null, toma: toma?.notas.length ? toma : null });
+  }
+  descartarToma(): void {
+    this.detener();
+    this.poner({ toma: null });
+  }
+  /** Abre la partitura en todos los celulares; con null vuelven al acorde en vivo. */
+  mostrar(p: Partitura | null): void {
+    if (!p && !this.valor.partitura && !this.motor.actual.atril) return;
+    this.detener();
+    this.poner({ partitura: p });
+    this.sala?.mandarPartitura();
+    this.motor.ponerAtril(p && { id: p.id, compas: null, cuenta: null });
+  }
+  /** Cuenta la entrada y va marcando el compás en todas las pantallas. */
+  tocarJuntos(bpm: number, sonido: boolean): void {
+    const p = this.valor.partitura;
+    if (!p) return;
+    const porCompas = pulsosPorCompas(p.compas);
+    const desde = this.motor.actual.atril?.compas ?? 0;
+    this.marchar({
+      p, bpm, sonido, piano: false, desde, entrada: Math.max(4, porCompas),
+      alPulso: (n) => {
+        if (n < 0) this.motor.ponerAtril({ id: p.id, compas: desde, cuenta: -n });
+        else if (n % porCompas === 0 || this.motor.actual.atril?.cuenta) this.motor.ponerAtril({ id: p.id, compas: Math.floor(n / porCompas), cuenta: null });
+      },
+      alFin: () => this.motor.ponerAtril({ id: p.id, compas: null, cuenta: null }),
+    });
+  }
+  /** Solo en esta computadora. */
+  escuchar(p: Partitura): void {
+    this.marchar({ p, bpm: p.bpm, sonido: false, piano: true, desde: 0, entrada: 0, alPulso: () => {}, alFin: () => {} });
+  }
+  private marchar(o: { p: Partitura; bpm: number; sonido: boolean; piano: boolean; desde: number; entrada: number; alPulso: (n: number) => void; alFin: () => void }): void {
+    this.detener();
+    const { p } = o;
+    const { ticks, pulso } = COMPASES[p.compas];
+    const golpes = [...p.derecha, ...p.izquierda];
+    this.poner({ tocando: true });
+    this.metronomo.iniciar({
+      bpm: o.bpm, porCompas: ticks / pulso, sonido: o.sonido, entrada: o.entrada, desde: (o.desde * ticks) / pulso,
+      alPulso: (n) => {
+        if (n < (p.compases * ticks) / pulso) return o.alPulso(n);
+        this.detener();
+        o.alFin();
+      },
+      ...(o.piano && {
+        notas: (n: number) => golpes.filter(([en]) => Math.floor(en / pulso) === n).flatMap(([en, dura, notas]) => notas.map((nota) => ({ nota, en: (en % pulso) / pulso, dura: dura / pulso }))),
+      }),
+    });
+  }
+  irACompas(compas: number): void {
+    const p = this.valor.partitura;
+    if (!p) return;
+    const c = Math.max(0, Math.min(p.compases - 1, compas));
+    this.metronomo.irA(c * pulsosPorCompas(p.compas));
+    this.motor.ponerAtril({ id: p.id, compas: c, cuenta: null });
+  }
+  detener(): void {
+    if (this.grabadora) return this.terminarGrabacion();
+    this.metronomo.parar();
+    if (this.valor.tocando) this.poner({ tocando: false });
+    const a = this.motor.actual.atril;
+    if (a?.cuenta) this.motor.ponerAtril({ ...a, cuenta: null });
   }
   fijar(k?: Tonalidad): void {
     this.usado = true;
@@ -243,13 +349,16 @@ export class Consola extends Observable<VistaConsola> {
     this.abrir({ sala, lider, vence });
   }
   private abrir(s: SalaGuardada): void {
-    this.sala = new ConexionLider(s, this.reloj, () => this.motor.actual, (e) => {
+    this.sala = new ConexionLider(s, this.reloj, () => this.motor.actual, () => this.valor.partitura, (e) => {
       if (this.usado) return false;
       this.usado = true;
       this.motor.restaurar(e);
       return true;
     });
     this.sala.suscribir(() => {
+      // Al recargar la página, la partitura abierta vuelve desde la sala.
+      const p = this.sala?.leer().partitura;
+      if (p && !this.valor.partitura && this.motor.actual.atril?.id === p.id) this.poner({ partitura: p });
       if (this.sala?.leer().conexion === 'terminada') guardar('sala', null);
     });
     if (this.valor.estado) this.poner({});

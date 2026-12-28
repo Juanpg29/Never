@@ -67,6 +67,7 @@ test('quien entra tarde ve el estado actual', async ({ browser }) => {
   await otro.goto('/');
   await otro.getByLabel('Código de la sala').fill(codigo.toLowerCase());
   await otro.getByRole('button', { name: 'Entrar a la sala' }).click();
+  await otro.getByRole('button', { name: 'Teclado', exact: true }).click();
   await expect(acorde(otro)).toContainText('Do con bajo en Mi');
 });
 
@@ -87,6 +88,7 @@ test('un músico sin red vuelve solo al acorde de ahora, sin repetir los que se 
   const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   const red = await cable(p);
   await p.goto(enlace);
+  await p.getByRole('button', { name: 'Teclado', exact: true }).click();
   await pulsar(lider, ...C);
   await expect(acorde(p)).toContainText('Do mayor');
   await soltar(lider, ...C);

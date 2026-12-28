@@ -1,5 +1,7 @@
 import type { EstadoMusical, Senal } from '../compartido/estado';
 import type { Acorde, Tonalidad } from '../compartido/musica';
+import type { Instrumento } from '../compartido/instrumentos';
+import type { VistaPartitura } from './notacion';
 import { mod12 } from '../compartido/musica';
 import {
   grado, semitonosDe, simplificar, textoAcorde, textoModulacion, textoNota, textoTonalidad, transportarAcorde, transportarTonalidad,
@@ -16,8 +18,14 @@ export interface Gustos {
   grados: boolean;
   sencillo: boolean;
   historial: boolean;
+  instrumento: Instrumento | null;
+  partitura: VistaPartitura;
+  claveDeFa: boolean;
+  octava: number;
+  /** Tamaño de la partitura. */
+  escala: number;
 }
-export const GUSTOS: Gustos = { vista: 'completa', notacion: 'ambas', alteraciones: 'auto', ajuste: { tipo: 'concierto' }, grados: false, sencillo: false, historial: false };
+export const GUSTOS: Gustos = { vista: 'completa', notacion: 'ambas', alteraciones: 'auto', ajuste: { tipo: 'concierto' }, grados: false, sencillo: false, historial: false, instrumento: null, partitura: 'completa', claveDeFa: false, octava: 0, escala: 1 };
 
 export const NOMBRE_SENAL: Record<Senal, string> = {
   intro: 'Intro', verso: 'Verso', coro: 'Coro', puente: 'Puente', final: 'Final', otra: 'Otra vez', suave: 'Suave', fuerte: 'Fuerte', solo: 'Solo piano',
