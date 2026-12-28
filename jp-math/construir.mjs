@@ -19,7 +19,7 @@ const reglas = [
   [cloudflare, /^[a-f0-9]{32}$/, 'analiticas.cloudflare'], [google, /^G-[A-Z0-9]+$/, 'analiticas.google'],
 ];
 const errores = reglas.filter(([v, r]) => v && !r.test(v)).map(x => 'Formato inválido en ' + x[2]);
-if (publicar) for (const k of ['correo', 'dominio']) if (!config[k]) errores.push(`Falta "${k}" en config.json`);
+if (publicar && !config.dominio) errores.push('Falta "dominio" en config.json');
 if (errores.length) { console.error(errores.join('\n')); process.exit(1); }
 
 fs.rmSync(salida, { recursive: true, force: true });
@@ -81,5 +81,5 @@ escribir('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="
 escribir('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${dom}/sitemap.xml\n`);
 escribir('_headers', '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n');
 if (cliente) escribir('ads.txt', `google.com, ${cliente.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n`);
-if (!config.correo || !base) console.warn('Pendiente antes de publicar: ' + [!config.correo && 'correo', !base && 'dominio'].filter(Boolean).join(' y '));
+if (!config.correo || !base) console.warn('Pendiente en config.json: ' + [!config.correo && 'correo', !base && 'dominio'].filter(Boolean).join(' y '));
 console.log(`Listo: ${PAGINAS.length} páginas en sitio/`);

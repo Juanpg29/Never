@@ -28,7 +28,7 @@ En `config.json`, llena:
 - `correo`: el correo público de contacto.
 - `dominio`: la dirección completa, sin barra final. Si todavía no tienes dominio, usa `https://jp-math.TU-SUBDOMINIO.workers.dev`.
 
-`npm run publicar` se detiene si falta alguno.
+`npm run publicar` se detiene si falta `dominio`. Sin `correo`, el sitio se publica y Contacto avisa que estará disponible pronto.
 
 ## 2. Publicar gratis en Cloudflare
 
@@ -43,6 +43,8 @@ En `config.json`, llena:
 4. Despliega. Cada cambio en esa rama se publica solo, si pasa las pruebas.
 
 También se puede publicar desde una computadora con Node: `npm install`, `npx wrangler login`, `npm run publicar` y `npx wrangler deploy`.
+
+El sitio ya está publicado en `https://jp-math.fg462rdswk.workers.dev` con una variante que lleva las páginas dentro del Worker (`incrustar.mjs`). En esa variante, cada archivo servido cuenta para las 100,000 peticiones gratis al día. Al conectar GitHub con los pasos de arriba, el mismo proyecto pasa a la forma normal, sin ese límite para las páginas.
 
 PiSta no necesita llave. Cloudflare conecta la IA al servidor mediante el binding `AI` de `wrangler.jsonc`.
 
