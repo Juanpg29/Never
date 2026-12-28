@@ -8,7 +8,7 @@ export const G2 = {
     N('Los filisteos cuelgan los cuerpos en el muro de Bet-sán. La noticia llega a Jabes de Galaad.', { h: 2 }),
     IR('Camina toda la noche', [0, -34], { mundo: 'desierto', luz: 'noche', en: [0, 13], como: 'soldado', quienEs: 'los valientes de Jabes', con: ['soldado', 5] }),
     SIGILO('Llega al muro sin que te vean', [0, -12], { mundo: 'muralla', luz: 'noche', en: [0, 13], como: 'soldado', quienEs: 'los valientes de Jabes', guardia: 'filisteo', guardias: [[[-11, 3], [2, 3]], [[11, -5], [-2, -5]]], grava: [[6, 6, 3], [-6, -3, 2.6]], h: 3 }),
-    IR('Regresa a Jabes', 'arbol', { mundo: 'campo', luz: 'alba', en: [0, 12], como: 'soldado', quienEs: 'los valientes de Jabes', con: ['soldado', 5], pon: [['arbol', 0, -22]], accion: 'Sepultar', texto: 'Queman los cuerpos, sepultan los huesos debajo de un árbol en Jabes y ayunan siete días.', h: 4 }),
+    IR('Regresa a Jabes', 'arbol', { mundo: 'campo', luz: 'alba', en: [0, 12], como: 'soldado', quienEs: 'los valientes de Jabes', con: ['soldado', 5], pon: [['arbol', 0, -22]], accion: 'Sepultar', texto: 'Queman los cuerpos, entierran los huesos bajo un árbol, en su ciudad, y ayunan siete días.', h: 4 }),
   ],
   22: [
     IR('Un hombre llega con la ropa rasgada', 'amalecita', { mundo: 'ruinas', luz: 'alba', en: [0, 8], pon: [['amalecita', 0, -12], ['soldado1', -5, 4, 1], ['soldado2', 5, 4, -1]], accion: 'Preguntar', texto: 'Dice que viene del campamento de Israel, que Saúl y Jonatán han muerto, y entrega la corona y la argolla del rey.', h: 0 }),
@@ -27,7 +27,7 @@ export const G2 = {
     IR('Lleva a los hombres de David al estanque de Gabaón', [0, 0], { mundo: 'campo', luz: 'dia', en: [0, 13], como: 'joab', con: ['soldado', 4], pon: [['pozo', -4, -6], ['abner', 0, -14], ['vecino1', -3, -15], ['vecino2', 3, -15], ['vecino3', -5, -17], ['vecino4', 5, -17]], texto: 'Joab queda a un lado del estanque y Abner, con los siervos de Is-boset, al otro.' }),
     IR('Sigue al grupo de Abner', [0, -28], { mueve: [['abner', 0, -38], ['vecino1', -4, -37], ['vecino2', 4, -37], ['vecino3', -7, -39], ['vecino4', 7, -39]], texto: 'La batalla es muy reñida aquel día. Abner y los hombres de Israel son vencidos por los siervos de David.', h: 4 }),
     N('Asael, ligero de pies, persigue a Abner. Abner le pide dos veces que se aparte, y él no lo hace. Abner lo mata.', { h: 5, rotulo: 'En el camino de Gabaón' }),
-    ESPERA('Reconoce el alto de la persecución', { mundo: 'monte', luz: 'ocaso', en: [0, 8], como: 'joab', pon: [['abner', 0, -16], ['soldado1', -2, -18], ['soldado2', 2, -18]], falsas: ['Voces en el collado', 'Pasos entre las piedras', 'El viento de la tarde'], senal: 'Abner grita desde la cumbre que cese la lucha', accion: 'Tocar trompeta', brillo: [0, -16], h: 6 }),
+    ESPERA('Reconoce el alto de la persecución', { mundo: 'monte', luz: 'ocaso', en: [0, 8], como: 'joab', pon: [['abner', 0, -16], ['soldado1', -2, -18], ['soldado2', 2, -18]], falsas: ['Voces en el collado', 'Pasos entre las piedras', 'El viento de la tarde'], senal: 'Abner grita desde la cumbre que cese la lucha', accion: 'Tocar el cuerno', brillo: [0, -16], h: 6 }),
   ],
   24: [
     N('Is-boset reprocha algo a Abner, y este decide pasar el reino a David. Le envía mensajeros para hacer pacto.', { h: 0, mundo: 'sala', en: [0, 3], pon: [...TRONO, ['siervo', 0, -4]], mira: 'siervo' }),
@@ -45,7 +45,7 @@ export const G2 = {
     IR('En Hebrón, escucha a los recién llegados', 'amalecita1', { mundo: 'sala', en: [0, -6], como: 'david', pon: [...TRONO, ['amalecita1', -1.4, 3], ['amalecita2', 1.4, 3], ['soldado1', 5, 0, -1]], accion: 'Escuchar', texto: 'Dicen que Jehová ha vengado a David de Saúl y de su descendencia. Esperan aprobación.' }),
     ELIGE('¿Qué caso anterior recuerda David?', ['El del mensajero que creyó traer buenas noticias a Siclag', 'El de Nabal en Carmel', 'El de los hombres de Keila'], { h: 2, pista: 'También esperaba una recompensa' }),
     N('David condena que hayan matado a un hombre justo en su propia casa y ordena la muerte de los dos.', { h: 3, quita: ['amalecita1', 'amalecita2'] }),
-    IR('Acude al sepulcro de Abner', 'sepulcro', { mundo: 'ciudad', luz: 'ocaso', en: [0, 8], pon: [['sepulcro', 0, -14]], accion: 'Honrar', texto: 'La cabeza de Is-boset es sepultada en el sepulcro de Abner, en Hebrón.', h: 4 }),
+    IR('Acude al sepulcro de Abner', 'sepulcro', { mundo: 'ciudad', luz: 'ocaso', en: [0, 8], pon: [['sepulcro', 0, -14]], accion: 'Honrar', texto: 'La cabeza de Is-boset recibe sepultura en Hebrón, junto a Abner.', h: 4 }),
   ],
   26: [
     JUNTA('Recibe a las tribus en Hebrón', 'anciano', 6, [0, -4], { mundo: 'ciudad', luz: 'alba', en: [0, 6], h: 0, queda: true }),
@@ -67,7 +67,7 @@ export const G2 = {
   28: [
     COMPAS('Acompaña el arca en el carro nuevo', 4, { mundo: 'campo', luz: 'dia', en: [0, 11], pon: [['levita1', -3, 4, 1.5], ['levita2', 3, 4, -1.5], ['uza', 2, -4, -1]], con: ['carroarca', 1], avanza: 2, h: 0 }),
     N('En la era de Nacón los bueyes tropiezan. Uza extiende la mano y sostiene el arca. Muere allí, junto a ella. David se entristece, teme y detiene el traslado.', { h: 1, quita: ['uza'] }),
-    IR('Lleva el arca a casa de Obed-edom', 'casa', { pon: [['casa', 0, -20]], con: [['arca', 1], ['levita', 4]], texto: 'El arca queda allí tres meses, y Jehová bendice a Obed-edom y a toda su casa.', h: 2 }),
+    IR('Lleva el arca a casa de Obed-edom', 'casa', { pon: [['casa', 0, -20]], con: [['arca', 1], ['levita', 4]], texto: 'El arca queda allí tres meses, y Jehová bendice a esa familia.', h: 2 }),
     COMPAS('Cuenta seis pasos', 6, { mundo: 'campo', luz: 'alba', en: [0, 11], con: [['arca', 1], ['levita', 4]], pon: [['altar', 5, 0]], avanza: 1.4, pulso: 0.9 }),
     N('A los seis pasos de los que llevan el arca, David sacrifica un buey y un carnero engordado.', { h: 3, mira: 'altar' }),
     COMPAS('Danza con todas tus fuerzas', 10, { mundo: 'ciudad', luz: 'dia', en: [0, 11], pon: [['arca', 0, 14], ['mujer1', -5, 4, 1.5], ['vecino2', 5, 2, -1.5], ['mujer3', -5, -4, 1.5], ['vecino5', 5, -6, -1.5]], mueve: [['arca', 0, -8]], accion: 'Danzar', avanza: 1.7, pulso: 0.58, h: 4 }),
@@ -76,7 +76,7 @@ export const G2 = {
   ],
   29: [
     IR('Recorre tu casa de cedro', [0, -8], { mundo: 'sala', en: [0, 7], pon: [['profeta', 4, 2, -1]] }),
-    IR('Mira dónde está el arca', 'arca', { mundo: 'campo', luz: 'ocaso', en: [0, 10], pon: [['arca', 0, -8], ['tienda', 0, -12]], texto: 'David vive en una casa de cedro, y el arca de Dios está entre cortinas.', h: 0 }),
+    IR('Mira dónde está el arca', 'arca', { mundo: 'campo', luz: 'ocaso', en: [0, 10], pon: [['arca', 0, -8], ['tienda', 0, -12]], texto: 'David vive entre paredes de cedro. El arca, en cambio, sigue bajo una tienda.', h: 0 }),
     IR('Habla con Natán', 'profeta', { mundo: 'sala', en: [0, 7], pon: [['profeta', -3, -4, 0.5]], accion: 'Hablar', texto: 'Natán le responde que haga lo que tiene en su corazón, porque Jehová está con él.', h: 1 }),
     ELIGE('Aquella noche cambia el mensaje. ¿Cuál es la diferencia?', ['La primera respuesta era de Natán; la segunda la recibió de Jehová', 'Natán pidió tiempo para pensarlo', 'David cambió de idea durante la noche'], { h: 2, luz: 'noche', pista: 'Fíjate en quién habla cada vez' }),
     UNE('Ordena la promesa', [['La casa de David', 'Jehová la afirmará'], ['La casa para el nombre de Dios', 'La edificará su descendiente'], ['El reino de David', 'Será estable para siempre']], { h: 3 }),
@@ -85,13 +85,13 @@ export const G2 = {
   30: [
     MAPA('Reconstruye las campañas', ['Filistea', 'Moab', 'Soba'], { mundo: 'sala', en: [0, -6], pon: [...TRONO, ['mesa', 0, -3]], extra: ['Jerusalén', 'Tiro', 'Beerseba'], h: 0 }),
     MAPA('Sigue con Siria y Edom', ['Damasco', 'Edom'], { extra: ['Jerusalén', 'Sidón', 'Moab', 'Dan'], pistas: ['Marca Damasco, de los sirios', 'Marca Edom, al sur'], h: 1 }),
-    IR('Recibe al enviado de Hamat', 'siervo', { pon: [['siervo', 0, 4, 3], ['provisiones1', 2, 4]], accion: 'Recibir', texto: 'Toi, rey de Hamat, envía a su hijo con utensilios de plata, de oro y de bronce.', h: 2 }),
+    IR('Recibe al enviado de Hamat', 'siervo', { pon: [['siervo', 0, 4, 3], ['provisiones1', 2, 4]], accion: 'Recibir', texto: 'Toi, rey de Hamat, envía a su hijo con objetos de oro, plata y bronce.', h: 2 }),
     RECOGE('Aparta lo dedicado a Jehová', 3, 'vasija', { sitio: [0, 0], ancho: 6, malos: 3, malo: 'provisiones', txtMalo: 'Eso es alimento. Busca los utensilios', accion: 'Dedicar', h: 3 }),
     UNE('Relaciona a cada oficial con su tarea', [['Joab', 'El ejército'], ['Josafat', 'Cronista'], ['Seraías', 'Escriba'], ['Benaía', 'Cereteos y peleteos']], { h: 4, pista: 'Benaía no es el escriba' }),
   ],
   31: [
-    N('David recuerda su pacto con Jonatán y pregunta si queda alguien de la casa de Saúl a quien hacer misericordia.', { h: 0, mundo: 'sala', en: [0, -6], pon: [...TRONO, ['siba', 0, 4, 3]] }),
-    IR('Habla con Siba', 'siba', { accion: 'Preguntar', texto: 'Siba le dice que queda un hijo de Jonatán, lisiado de los pies, en casa de Maquir, en Lodebar.' }),
+    N('David recuerda su pacto con Jonatán y pregunta si vive algún descendiente de Saúl para tratarlo con bondad.', { h: 0, mundo: 'sala', en: [0, -6], pon: [...TRONO, ['siba', 0, 4, 3]] }),
+    IR('Habla con Siba', 'siba', { accion: 'Preguntar', texto: 'Siba le dice que vive un hijo de Jonatán que no puede andar bien. Está en casa de Maquir, en Lodebar.' }),
     MAPA('Localiza a Mefi-boset', ['Lodebar'], { extra: ['Jerusalén', 'Jericó', 'Bet-sán', 'Mahanaim'], pistas: ['Marca Lodebar, en la región del Jordán'], h: 1 }),
     IR('Acompaña su llegada', [0, -30], { mundo: 'ciudad', luz: 'dia', en: [0, 11], con: ['mefiboset', 1] }),
     IR('Recíbelo sin temor', 'mefiboset', { mundo: 'sala', en: [0, -6], pon: [...TRONO, ['mefiboset', 0, 2, 3], ['siba', 4, 2, -2.6]], accion: 'Tranquilizarlo', texto: 'Mefi-boset se postra. David le dice que no tema y le devuelve todas las tierras de Saúl.', h: 2 }),
@@ -107,7 +107,7 @@ export const G2 = {
     IR('Avanza hacia los sirios', [0, -25], { con: ['soldado', 5] }),
     IR('Acude a apoyar a Abisai', [0, 6], { mueve: [['filisteo1', -10, -37], ['filisteo2', 10, -37], ['abisai', 2, 5]], texto: 'Los sirios huyen. Al verlo, los amonitas se retiran a la ciudad.', h: 3 }),
     IR('Cruza el Jordán', [0, -30], { mundo: 'rio', luz: 'dia', en: [0, 12], como: 'david', con: ['soldado', 7], texto: 'David reúne a todo Israel, cruza el Jordán y derrota a los sirios en Helam.', h: 4 }),
-    N('Los reyes que ayudaban a Hadad-ezer hacen paz con Israel, y los sirios no vuelven a ayudar a los amonitas.', { h: 5 }),
+    N('Los reyes aliados de Hadad-ezer hacen paz con Israel, y los sirios no vuelven a ayudar a los amonitas.', { h: 5 }),
   ],
   33: [
     N('Es el tiempo en que los reyes salen a la guerra, pero David se queda en Jerusalén. Ve a Betsabé, le dicen que es la mujer de Urías, y aun así manda traerla y se acuesta con ella. Ella le avisa después de que está embarazada.', { h: 0, mundo: 'sala', luz: 'noche', en: [0, -6], pon: [...TRONO] }),
@@ -144,7 +144,7 @@ export const G2 = {
     ELIGE('¿Quién está detrás de este caso?', ['Joab', 'Natán', 'Ahitofel'], { h: 1, pista: 'Está en la sala' }),
     IR('Acompaña el regreso de Absalón', [0, -28], { mundo: 'ciudad', luz: 'dia', en: [0, 11], como: 'joab', con: ['absalon', 1], texto: 'El rey permite que vuelva a su casa, pero no ve su rostro.', h: 2 }),
     N('Pasan dos años. Joab no responde a sus llamadas, y Absalón manda quemar su campo de cebada para que acuda.', { h: 3, mundo: 'campo', luz: 'ocaso', en: [0, 8], como: 'joab', pon: [['fuego1', -3, -4], ['fuego2', 2, -6], ['fuego3', 5, -3]] }),
-    IR('Recibe a Absalón', 'absalon', { mundo: 'sala', en: [0, -6], como: 'david', pon: [...TRONO, ['absalon', 0, 2, 3]], accion: 'Besarlo', texto: 'Absalón se inclina rostro a tierra delante del rey, y David lo besa.', h: 4 }),
+    IR('Recibe a Absalón', 'absalon', { mundo: 'sala', en: [0, -6], como: 'david', pon: [...TRONO, ['absalon', 0, 2, 3]], accion: 'Besarlo', texto: 'Absalón se postra ante el rey, y David lo besa.', h: 4 }),
   ],
   37: [
     MIRA('Observa la puerta de la ciudad', [{ ang: -0.6, que: 'absalon', texto: 'Absalón detiene a los que buscan justicia' }, { ang: 0.7, que: 'vecino2', texto: 'Los abraza y los besa' }], { mundo: 'ciudad', luz: 'dia', en: [0, 0], h: 0 }),
@@ -186,7 +186,7 @@ export const G2 = {
   ],
   41: [
     IR('Siéntate a la puerta', [0, -26], { mundo: 'ciudad', luz: 'dia', en: [0, 8], pon: [['joab', 4, 4, -1], ['vecino1', -3, -28], ['vecino2', 3, -28]], accion: 'Sentarse', texto: 'Joab le reprocha que su duelo avergüence a quienes lo salvaron. David se sienta a la puerta y el pueblo acude.', h: 0 }),
-    IR('Llega al Jordán', [0, -4], { mundo: 'rio', luz: 'dia', en: [0, 13], con: ['vecino', 5], pon: [['simei', -5, -6, 1], ['mefiboset', 6, -22, -1], ['anciano', -5, -24, 1], ['siba', 7, -6, -1]], texto: 'Judá sale a Gilgal para recibir al rey y ayudarlo a cruzar.', h: 1 }),
+    IR('Llega al Jordán', [0, -4], { mundo: 'rio', luz: 'dia', en: [0, 13], con: ['vecino', 5], pon: [['simei', -5, -6, 1], ['mefiboset', 6, -22, -1], ['anciano', -5, -24, 1], ['siba', 7, -6, -1]], texto: 'Los de Judá llegan hasta Gilgal para ayudar al rey a cruzar.', h: 1 }),
     IR('Oye a Simei', 'simei', { accion: 'Responder', texto: 'Simei se postra y admite su pecado. Abisai quiere que muera, pero David jura a Simei que no morirá.', h: 2 }),
     IR('Cruza y escucha a Mefi-boset', 'mefiboset', { accion: 'Escuchar', texto: 'No se ha lavado ni arreglado desde que el rey salió. Dice que Siba lo engañó y lo calumnió. David dispone que los dos se dividan las tierras.', h: 3 }),
     IR('Despídete de Barzilai', 'anciano', { accion: 'Besarlo', texto: 'Tiene ochenta años y prefiere volver a su ciudad. Pide que Quimam vaya en su lugar. David lo besa y lo bendice.', h: 4 }),
@@ -196,7 +196,7 @@ export const G2 = {
     N('Seba, hijo de Bicri, toca la trompeta y aparta a Israel de David. El rey encarga a Amasa reunir a Judá en tres días, pero Amasa se retrasa.', { h: 0, mundo: 'ciudad', luz: 'dia', en: [0, 6] }),
     N('En Gabaón, Joab se acerca a Amasa como para saludarlo y lo mata. El ejército sigue a Joab.', { h: 1, mundo: 'monte', luz: 'ocaso', en: [0, 8], como: 'joab', rotulo: 'En Gabaón. David no está aquí' }),
     COMPAS('Dirige los golpes contra la muralla', 5, { mundo: 'muralla', luz: 'dia', en: [0, 4], como: 'joab', con: ['soldado', 5], accion: 'Golpear', pulso: 0.8, h: 2 }),
-    IR('Una voz llama entre los golpes', [-9, -12.5], { con: 0, oido: 'voz', pon: [['mujer', -9, -16]], accion: 'Escuchar', texto: 'Una mujer sabia le pregunta por qué quiere destruir una ciudad que es madre en Israel.', h: 3 }),
+    IR('Una voz llama entre los golpes', [-9, -12.5], { con: 0, oido: 'voz', pon: [['mujer', -9, -16]], accion: 'Escuchar', texto: 'Una mujer sabia le pregunta por qué quiere arrasar una ciudad tan respetada en Israel.', h: 3 }),
     ELIGE('¿Qué responde Joab?', ['Que solo busca a Seba y se irá si lo entregan', 'Que derribará la ciudad de todos modos', 'Que se rinda el gobernador'], { pista: 'Su encargo tiene un solo nombre' }),
     N('La mujer habla al pueblo con sabiduría. Seba muere a manos de los de la ciudad y el sitio pierde su motivo.', { h: 4 }),
     ESPERA('Toca la trompeta cuando la ciudad cumpla', { falsas: ['Voces en la muralla', 'Pasos en la puerta', 'La puerta cruje'], senal: 'Llega la confirmación desde la muralla', accion: 'Tocar', brillo: [0, -15], h: 5 }),
@@ -205,9 +205,9 @@ export const G2 = {
     N('Hay hambre durante tres años seguidos. David consulta a Jehová, que señala la culpa de Saúl por haber matado a gabaonitas.', { h: 0, mundo: 'desierto', luz: 'dia', en: [0, 8], rotulo: 'En tiempos de David. El pasaje no da una fecha exacta' }),
     N('Los gabaonitas no piden plata ni oro. Piden siete descendientes de Saúl.', { h: 1 }),
     UNE('Dos hombres se llaman Mefi-boset', [['Mefi-boset, hijo de Jonatán', 'David lo perdona por su juramento'], ['Mefi-boset, hijo de Rizpa', 'Es uno de los entregados']], { h: 2, pista: 'El juramento era con Jonatán' }),
-    N('Son entregados dos hijos de Rizpa y cinco nietos de Saúl. Mueren juntos en los primeros días de la siega de la cebada.', { h: 3 }),
+    N('Son entregados dos hijos de Rizpa y cinco nietos de Saúl. Los siete mueren a la vez, cuando empieza la cosecha de la cebada.', { h: 3 }),
     VELA('Acompaña a Rizpa. Acude a lo que se acerque', 6, { mundo: 'monte', luz: 'ocaso', en: [0, 0], como: 'rizpa', pon: [['roca', 0, -5]], sitio: [0, -3], h: 4 }),
-    IR('Reúne los restos', 'sepulcro', { mundo: 'campo', luz: 'alba', en: [0, 12], como: 'david', con: ['siervo', 4], pon: [['sepulcro', 0, -22]], accion: 'Sepultar', texto: 'Al saber lo que hizo Rizpa, David recoge los huesos de Saúl y de Jonatán y los de los siete. Los sepultan en Zela, en el sepulcro de Cis.', h: 5 }),
+    IR('Reúne los restos', 'sepulcro', { mundo: 'campo', luz: 'alba', en: [0, 12], como: 'david', con: ['siervo', 4], pon: [['sepulcro', 0, -22]], accion: 'Sepultar', texto: 'Al saber lo que hizo Rizpa, David recoge los huesos de Saúl y de Jonatán y los de los siete. Los sepultan en Zela, con Cis, el padre de Saúl.', h: 5 }),
     N('Después de esto, Dios atiende la súplica por la tierra.', { h: 6 }),
   ],
   44: [
@@ -218,7 +218,7 @@ export const G2 = {
     N('Los hombres de David le juran que no volverá a salir con ellos a la batalla, para que no se apague la lámpara de Israel.', { h: 3, quita: ['goliat'], mira: 'david' }),
     IR('En Gob: acude al frente', 'goliat1', { mundo: 'valle', luz: 'ocaso', en: [0, 6], como: 'soldado1', quienEs: 'Sibecai husatita', pon: [['goliat1', 0, -14]], accion: 'Enfrentar', texto: 'Sibecai husatita mata a Saf, descendiente de los gigantes.' }),
     IR('Otra batalla en Gob', 'goliat2', { mundo: 'valle', luz: 'dia', en: [0, 6], como: 'soldado2', quienEs: 'Elhanán de Belén', pon: [['goliat2', 5, -14]], accion: 'Enfrentar', texto: 'Elhanán, de Belén, mata a Goliat geteo. El asta de la lanza de este hombre es como un rodillo de telar. El capítulo atribuye esta hazaña a Elhanán.' }),
-    IR('En Gat', 'goliat3', { mundo: 'valle', luz: 'alba', en: [0, 6], como: 'soldado3', quienEs: 'Jonatán, hijo de Simea', pon: [['goliat3', -5, -14]], accion: 'Enfrentar', texto: 'Un hombre de gran estatura, con seis dedos en cada mano y en cada pie, desafía a Israel. Lo mata Jonatán, hijo de Simea, hermano de David.', h: 4 }),
+    IR('En Gat', 'goliat3', { mundo: 'valle', luz: 'alba', en: [0, 6], como: 'soldado3', quienEs: 'Jonatán, hijo de Simea', pon: [['goliat3', -5, -14]], accion: 'Enfrentar', texto: 'Un hombre de gran estatura, con seis dedos en cada mano y en cada pie, desafía a Israel. Lo mata Jonatán, sobrino de David.', h: 4 }),
   ],
   45: [
     N('Este capítulo es un cántico. David lo dirige a Jehová, que lo ha librado de todos sus enemigos y de Saúl.', { h: 0, mundo: 'monte', luz: 'ocaso', en: [0, 0], rotulo: 'Cántico. Las imágenes son poesía' }),
@@ -241,7 +241,7 @@ export const G2 = {
     ELIGE('David ordena contar al pueblo. ¿Cómo reacciona Joab?', ['Lo objeta, pero obedece la orden del rey', 'Se niega y abandona el ejército', 'Lo celebra ante el pueblo'], { mundo: 'sala', en: [0, -6], pon: [...TRONO, ['joab', 0, 0, 3]], pista: 'Pregunta por qué el rey se complace en esto' }),
     MAPA('Sigue el recorrido del censo', ['Aroer', 'Galaad', 'Dan', 'Beerseba', 'Jerusalén'], { extra: ['Hebrón'], h: 0 }),
     N('Después de contar al pueblo, a David le pesa en su corazón. Reconoce ante Jehová que ha pecado.', { h: 1 }),
-    IR('Recibe al profeta Gad', 'profeta', { pon: [['profeta', -3, -1, 0.6]], quita: ['joab'], accion: 'Responder', texto: 'Gad le presenta tres opciones: hambre, huida o peste. David prefiere caer en mano de Jehová, porque sus misericordias son muchas.', h: 2 }),
+    IR('Recibe al profeta Gad', 'profeta', { pon: [['profeta', -3, -1, 0.6]], quita: ['joab'], accion: 'Responder', texto: 'Gad le presenta tres opciones: hambre, huida o peste. David prefiere quedar en manos de Jehová, porque confía en su misericordia.', h: 2 }),
     N('Viene la peste sobre Israel. Al llegar a Jerusalén, Jehová detiene al ángel junto a la era de Arauna. David pide que el castigo caiga sobre él y no sobre el pueblo.', { h: 3 }),
     IR('Sube a la era de Arauna', 'anciano', { mundo: 'monte', luz: 'dia', en: [0, 13], pon: [['anciano', 0, -24], ['buey1', 3, -26], ['buey2', -3, -26]], accion: 'Hablar', texto: 'Arauna se inclina y ofrece dar la era, los bueyes y la leña sin cobrar.' }),
     ELIGE('¿Qué responde David?', ['Que la comprará, por cincuenta siclos de plata', 'Que la acepta como regalo', 'Que buscará otro lugar'], { h: 4, pista: 'No quiere ofrecer a Jehová lo que no le cueste nada' }),
@@ -270,6 +270,6 @@ export const G2 = {
     MIRA('Evoca a quienes nombras', [{ ang: -1.1, que: 'joab', texto: 'Joab, que mató a Abner y a Amasa en tiempo de paz', lejos: 7 }, { ang: 0, que: 'anciano', texto: 'Los hijos de Barzilai, que lo ayudaron cuando huía', lejos: 9 }, { ang: 1.1, que: 'simei', texto: 'Simei, que lo maldijo y a quien juró no matar', lejos: 7 }], { en: [0, 0], quita: ['salomon', 'lecho'], mundo: 'sala', luz: 'noche' }),
     UNE('¿Qué encarga sobre cada uno?', [['Joab', 'Que no muera en paz en su vejez'], ['Los hijos de Barzilai', 'Que coman a la mesa del rey'], ['Simei', 'Que no lo tenga por inocente']], { h: 1, mundo: 'sala', luz: 'sala', en: [0, -5], pon: [['lecho', 0, -8], ['salomon', 0, -1, 3]], pista: 'Son instrucciones difíciles. Solo una es de gratitud' }),
     N('David duerme con sus padres y es sepultado en su ciudad. Reinó cuarenta años: siete en Hebrón y treinta y tres en Jerusalén.', { h: 2, mundo: 'monte', luz: 'ocaso', en: [0, 8], como: 'salomon', pon: [['sepulcro', 0, -4]], mira: 'sepulcro', silencio: 3 }),
-    IR('Acércate al trono', [0, -8.4], { mundo: 'sala', luz: 'sala', en: [0, 7], como: 'salomon', pon: [...TRONO, ['profeta', -5, -4, 1], ['sacerdote', 5, -4, -1]], accion: 'Sentarse', texto: 'Salomón se sienta en el trono de David su padre, y su reino queda firme.', h: 3 }),
+    IR('Acércate al trono', [0, -8.4], { mundo: 'sala', luz: 'sala', en: [0, 7], como: 'salomon', pon: [...TRONO, ['profeta', -5, -4, 1], ['sacerdote', 5, -4, -1]], accion: 'Sentarse', texto: 'Salomón ocupa el trono de su padre, y su reino queda firme.', h: 3 }),
   ],
 };

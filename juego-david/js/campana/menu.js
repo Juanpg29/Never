@@ -25,7 +25,7 @@ export function crearMenu({ prog, abrir, $, son, inicio, jugar, desafios, vibra 
     },
     pasaje(n, volver) {
       const m = MISIONES[n - 1];
-      abrir(`<p class="lugar">${m.pasaje}</p><h2>${m.titulo}</h2><h3>Qué relata la Biblia</h3><ol class="hechos">${m.hechos.map((h) => `<li>${h}.</li>`).join('')}</ol><h3>Qué se recreó para jugar</h3><p>${m.recreado}</p><h3>Dónde leerlo</h3><p>${m.pasaje}, ${EDICION}. El resumen usa palabras propias y está pendiente de cotejo con esa edición.</p><p class="enlaces">${enlaces(m)}</p><div class="filas"><button class="fuerte" id="volver">Volver</button></div>`, 'lista'); $('#hoja').scrollTop = 0; cada('#volver', volver);
+      abrir(`<p class="lugar">${m.pasaje}</p><h2>${m.titulo}</h2><h3>Qué relata la Biblia</h3><ol class="hechos">${m.hechos.map((h) => `<li>${h}.</li>`).join('')}</ol><h3>Qué se recreó para jugar</h3><p>${m.recreado}</p><h3>Dónde leerlo</h3><p>${m.pasaje}, ${EDICION}. El resumen usa palabras propias y no reproduce el texto de la edición.</p><p class="enlaces">${enlaces(m)}</p><div class="filas"><button class="fuerte" id="volver">Volver</button></div>`, 'lista'); $('#hoja').scrollTop = 0; cada('#volver', volver);
     },
     entrada(n) {
       const m = MISIONES[n - 1]; const sigue = !prog.hecha(n) && prog.paso > 0; jugar.preparar(n);

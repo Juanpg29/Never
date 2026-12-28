@@ -25,7 +25,7 @@ Otros ajustes: precisión asistida (anula la dificultad añadida), música sin p
 
 ## Fidelidad
 
-La referencia es la RVR1960. El juego no reproduce su texto: narra con palabras propias en tercera persona y enlaza al capítulo. **Las referencias y los resúmenes están pendientes de cotejo con esa edición por una persona.** Hechos, límites y dudas de cada escena: [docs/REGISTRO-BIBLICO.md](docs/REGISTRO-BIBLICO.md). Estado de cada misión: [docs/PROGRESO.md](docs/PROGRESO.md).
+La referencia es la RVR1960. El juego no reproduce su texto: narra con palabras propias en tercera persona y enlaza al capítulo. Los límites de los 50 pasajes, los nombres propios y unos 170 versículos clave se contrastaron con la edición publicada en bible.com; **falta que una persona revise los resúmenes completos.** Hechos, límites y dudas de cada escena: [docs/REGISTRO-BIBLICO.md](docs/REGISTRO-BIBLICO.md). Estado de cada misión: [docs/PROGRESO.md](docs/PROGRESO.md).
 
 ## Cómo está hecho
 
@@ -51,7 +51,7 @@ Sin compilación ni dependencias nuevas; sigue siendo three.js 0.170 con el efec
 | Robot en «Muy difícil» | 50 de 50 |
 | Robot torpe (reacciona tarde), misiones 01–13 y 38–46: fallos en Serena / Difícil / Muy difícil | 11 / 35 / 85 |
 
-El robot juega con el ciclo real en Chromium, pero conoce la solución: demuestra que cada misión se puede terminar, no que sea divertida, clara o de dificultad justa. **Falta una persona** para eso, para oír el sonido, para probar en un teléfono real y para cotejar los pasajes.
+El robot juega con el ciclo real en Chromium, pero conoce la solución: demuestra que cada misión se puede terminar, no que sea divertida, clara o de dificultad justa. **Falta una persona** para eso, para oír el sonido, para probar en un teléfono real y para revisar los resúmenes con la Biblia abierta.
 
 ## Repositorios consultados
 

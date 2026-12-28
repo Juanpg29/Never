@@ -37,7 +37,7 @@ export default [
   ['Natán, David, Betsabé, el niño, Salomón, Joab', 'Impedir la muerte del niño por mérito del jugador', 'El rico, el pobre y la corderita existen dentro de la parábola.'],
   ['Amnón, Tamar, Absalón, Jonadab, David', 'Controlar o ver la agresión; dar por cierto el primer informe', 'El primer informe es un rumor falso; Jonadab lo corrige.'],
   ['Joab, la mujer de Tecoa, David, Absalón', 'Que Absalón vea al rey antes de cumplirse los dos años', 'El caso de los dos hijos es fingido por encargo de Joab.'],
-  ['Absalón, David, Itai, Sadoc, Abiatar, Husai', 'Que el arca siga con David; que David se quede en Jerusalén', 'Los años del versículo 7 varían entre testigos del texto; el juego no da la cifra.'],
+  ['Absalón, David, Itai, Sadoc, Abiatar, Husai', 'Que el arca siga con David; que David se quede en Jerusalén', 'En el versículo 7 la RVR1960 dice cuatro años y otros testigos del texto, cuarenta; el juego no da la cifra.'],
   ['Siba, David, Simei, Abisai, Husai, Ahitofel, Absalón', 'Que Abisai mate a Simei', 'Lo que Siba dice de Mefi-boset es acusación suya; Mefi-boset la contradice en el capítulo 19.'],
   ['Ahitofel, Husai, Absalón, Jonatán, Ahimaas, la mujer de Bahurim, David', 'Que descubran a los mensajeros', 'Lo que la mujer dice a los perseguidores es para despistarlos.'],
   ['David, Joab, Abisai, Itai, Absalón, Ahimaas, el etíope, el atalaya', 'Salvar a Absalón o darle muerte con los controles; celebrar la victoria durante el duelo', 'Ahimaas evita decir a David que Absalón ha muerto.'],

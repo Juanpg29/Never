@@ -43,7 +43,7 @@ export const G1 = {
   5: [
     RECOGE('Escoge cinco piedras lisas', 5, 'piedra', { h: 0, mundo: 'rio', luz: 'dia', en: [0, 3], sitio: [0, -9], ancho: 11, sobra: 3, malos: 5, malo: 'aspera', txtMalo: 'Es áspera. Busca una lisa y redondeada' }),
     IR('Avanza con el cayado y la honda', [0, -4], { lleva: ['cayado'], mundo: 'valle', luz: 'dia', en: [0, 12], pon: [['goliat', 0, -26], ['soldado9', 1.8, -23.5], ['soldado1', -8, 9, 3], ['soldado2', 8, 9, 3]] }),
-    N('Goliat ve a un muchacho y lo desprecia; lo maldice por sus dioses. David responde que el filisteo viene con espada, lanza y jabalina, y él en el nombre de Jehová de los ejércitos.', { h: 1, mueve: [['goliat', 0, -21], ['soldado9', 2.4, -19.6]], mira: 'goliat' }),
+    N('Goliat ve a un muchacho y lo desprecia; lo maldice por sus dioses. David responde que el filisteo viene con espada, lanza y jabalina, y que él, en cambio, viene en nombre de Jehová.', { h: 1, mueve: [['goliat', 0, -21], ['soldado9', 2.4, -19.6]], mira: 'goliat' }),
     HONDA('Corre a la línea y suelta en la marca', { lleva: [], a: 'goliat', corre: true }),
     N('Una sola piedra alcanza la frente de Goliat, que cae sobre su rostro en tierra.', { h: 2, cae: ['goliat'], mueve: [['soldado9', 7, -34]], mira: 'goliat' }),
     IR('Corre hasta el filisteo', [1.6, -18], { accion: 'Tomar la espada', texto: 'David no lleva espada propia. Toma la del filisteo y con ella le da muerte.', h: 3 }),
@@ -51,7 +51,7 @@ export const G1 = {
     N('Saúl pregunta de quién es hijo aquel joven. Abner lo lleva ante el rey y David responde que es hijo de Isaí de Belén.', { h: 5, mundo: 'valle', luz: 'ocaso', en: [0, 8], pon: [['saul', 0, 4], ['abner', 2.4, 5, -0.8]], mira: 'saul' }),
   ],
   6: [
-    IR('Acércate a Jonatán', 'jonatan', { mundo: 'sala', en: [0, 7], pon: [['jonatan', -2, -2], ...EN_SALA], accion: 'Recibir', texto: 'Jonatán ama a David como a sí mismo y hace pacto con él. Le entrega su manto, su ropa, su espada, su arco y su talabarte.', h: 0, cerca: true }),
+    IR('Acércate a Jonatán', 'jonatan', { mundo: 'sala', en: [0, 7], pon: [['jonatan', -2, -2], ...EN_SALA], accion: 'Recibir', texto: 'Jonatán ama a David como a sí mismo y hace pacto con él. Le entrega el manto que lleva, la ropa y las armas: espada, arco y cinto.', h: 0, cerca: true }),
     COMPAS('Entra al paso de los panderos', 5, { mundo: 'ciudad', luz: 'dia', en: [0, 8], avanza: 3, pon: [['mujer1', -4, 0, 1.5], ['mujer2', 4, 0, -1.5], ['mujer3', -4, -6, 1.5], ['mujer4', 4, -6, -1.5], ['saul', 0, -16]] }),
     N('Las mujeres cantan a Saúl sus miles y a David sus diez miles. A Saúl le desagrada, y desde aquel día no mira a David con buenos ojos.', { h: 1, mira: 'saul' }),
     CUERDAS('Toca, y no pierdas de vista al rey', [[0, 2, 1], [3, 1, 2, 0]], { mundo: 'sala', en: [0, 1], pon: [...EN_SALA] }),
@@ -82,7 +82,7 @@ export const G1 = {
   9: [
     IR('Preséntate ante Ahimelec', 'sacerdote', { mundo: 'sala', en: [0, 7], pon: [['sacerdote', 0, -5], ['pan', -4, -8], ['espada', 4.5, -9], ['amalecita', 6, 0, -1.2]], texto: 'Ahimelec se sorprende al verlo llegar solo. David le dice que cumple un encargo secreto del rey.', accion: 'Hablar', h: 0 }),
     MANO('Recibe el pan con la mano abierta', { en: [0.45, 0.35], palma: true, nombre: 'Pan sagrado', no: [[-0.2, 0.3, 0.26]], h: 1, accion: 'Recibir' }),
-    N('Aquel día está allí Doeg edomita, el principal de los pastores de Saúl.', { h: 2, mira: 'amalecita' }),
+    N('Hay un testigo: Doeg, un edomita que dirige a los pastores de Saúl.', { h: 2, mira: 'amalecita' }),
     IR('Busca detrás del efod', 'espada', { accion: 'Mirar' }),
     MANO('Toma la espada por la empuñadura', { en: [0.5, -0.45], dibujo: 'espada', nombre: 'Empuñadura', no: [[0.5, 0.3, 0.36]], h: 3, accion: 'Tomar', txtNo: 'Por la hoja no' }),
     IR('Entra en Gat', [0, -6], { mundo: 'ciudad', luz: 'ocaso', en: [0, 12], pon: [['filisteo1', -4, -4, 1], ['filisteo2', 4, -5, -1], ['aquis', 0, -16]], texto: 'Los siervos de Aquis lo reconocen y repiten el canto de las mujeres. David siente gran temor.' }),
@@ -119,7 +119,7 @@ export const G1 = {
     SIGILO('Acércate: la grava es corta y suena; la roca rodea en silencio', [-0.6, -14.6], { grava: [[0, 0, 3.7], [0, -7, 3.5], [1, -11.6, 2.2]] }),
     MANO('Solo la orilla del manto', { en: [0.32, -0.5], de: [-0.85, -0.8], dibujo: 'manto', nombre: 'Orilla', r: 0.13, no: [[0.62, 0.35, 0.62]], h: 1, cerca: true, accion: 'Cortar', txtNo: 'La mano se retira. Solo la orilla' }),
     N('A David le late el corazón con fuerza. Le pesa haber cortado la orilla del manto del rey.', { h: 2, lleva: ['tela'], silencio: 2.5 }),
-    IR('Vuelve y frena a tus hombres', 'soldado1', { accion: 'Frenarlos', texto: 'David no les permite levantarse contra Saúl. Dice que no extenderá su mano contra él, porque es el ungido de Jehová.', h: 3 }),
+    IR('Vuelve y frena a tus hombres', 'soldado1', { accion: 'Frenarlos', texto: 'David no les permite levantarse contra Saúl. Dice que nunca le hará daño, porque Jehová lo ungió.', h: 3 }),
     ESPERA('Deja que Saúl salga primero', { falsas: ['Saúl se levanta', 'Los pasos cruzan la cueva', 'La luz de la entrada se tapa'], senal: 'Los pasos se alejan afuera', mueve: [['saul', 0, -29.5]], accion: 'Salir', txtNo: 'Saúl aún no ha salido', brillo: [0, -27], h: 4 }),
     IR('Sal a la luz', [0, 2], { mundo: 'desierto', luz: 'dia', en: [0, 13], pon: [['saul', 0, -14, 3.1], ['soldado4', -3, -17], ['soldado5', 3, -17]], accion: 'Llamar' }),
     COMPAS('Inclínate rostro a tierra', 1, { accion: 'Inclinarse', pulso: 1 }),

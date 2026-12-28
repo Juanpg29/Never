@@ -1,6 +1,6 @@
 # Registro bíblico de las 50 misiones
 
-Edición de referencia: RVR1960. **Estado de todas las referencias: pendientes de cotejo con esa edición.** El entorno en que se escribió no permitía abrir los sitios que la publican. Los resúmenes usan palabras propias y ninguno reproduce el texto.
+Edición de referencia: RVR1960. **Estado:** los 42 capítulos se contrastaron con la edición en bible.com. Se comprobaron en las 50 misiones los límites de cada pasaje y los nombres propios, y se leyeron unos 170 versículos con cifras, objetos y puntos delicados. No se leyó cada versículo contra cada frase: falta la revisión de una persona. Los resúmenes usan palabras propias; ninguno comparte siete palabras seguidas con el capítulo.
 
 Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo catálogo que usa el juego.
 
@@ -8,7 +8,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 01. El menor de los hermanos
 
-- **Pasaje:** 1 Samuel 16:1–13, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 16:1–13, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Samuel, Isaí, sus hijos, David.
 - **Hechos obligatorios, en orden:**
   1. Samuel llega a Belén y ve pasar a siete hijos de Isaí, sin que ninguno sea el escogido.
@@ -22,7 +22,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 02. El arpa de Saúl
 
-- **Pasaje:** 1 Samuel 16:14–23, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 16:14–23, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Saúl, sus siervos, Isaí, David.
 - **Hechos obligatorios, en orden:**
   1. Un espíritu malo atormenta a Saúl y sus siervos proponen buscar a alguien que toque.
@@ -37,7 +37,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 03. La voz al otro lado del valle
 
-- **Pasaje:** 1 Samuel 17:1–23, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 17:1–23, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Isaí, los hermanos mayores, Goliat, los dos ejércitos.
 - **Hechos obligatorios, en orden:**
   1. Los dos ejércitos quedan frente a frente y Goliat desafía a Israel durante cuarenta días.
@@ -52,7 +52,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 04. Una armadura prestada
 
-- **Pasaje:** 1 Samuel 17:24–39, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 17:24–39, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Eliab, los soldados, Saúl.
 - **Hechos obligatorios, en orden:**
   1. Los soldados hablan de la recompensa y David pregunta por ella.
@@ -68,7 +68,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 05. Cinco piedras, un lanzamiento
 
-- **Pasaje:** 1 Samuel 17:40–58, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 17:40–58, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Goliat, su escudero, los dos ejércitos, Saúl, Abner.
 - **Hechos obligatorios, en orden:**
   1. David escoge cinco piedras lisas del arroyo.
@@ -85,7 +85,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 06. El manto de Jonatán
 
-- **Pasaje:** 1 Samuel 18:1–30, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 18:1–30, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Jonatán, David, Saúl, Mical, las mujeres de Israel.
 - **Hechos obligatorios, en orden:**
   1. Jonatán hace pacto con David y le entrega su manto, su ropa y sus armas.
@@ -102,7 +102,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 07. Una ventana en la noche
 
-- **Pasaje:** 1 Samuel 19:1–24, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 19:1–24, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Jonatán, Saúl, David, Mical, los mensajeros, Samuel.
 - **Hechos obligatorios, en orden:**
   1. Jonatán habla a favor de David y Saúl jura no matarlo.
@@ -118,7 +118,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 08. Más allá de las flechas
 
-- **Pasaje:** 1 Samuel 20:1–42, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 20:1–42, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Jonatán, Saúl, el muchacho.
 - **Hechos obligatorios, en orden:**
   1. David y Jonatán acuerdan una señal y renuevan su pacto.
@@ -134,7 +134,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 09. El pan y la espada
 
-- **Pasaje:** 1 Samuel 21:1–15, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 21:1–15, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Ahimelec, Doeg, Aquis y sus siervos.
 - **Hechos obligatorios, en orden:**
   1. David llega solo ante Ahimelec, que recela.
@@ -151,7 +151,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 10. La cueva de Adulam
 
-- **Pasaje:** 1 Samuel 22:1–23, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 22:1–23, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, su familia, los cuatrocientos, el rey de Moab, Gad, Saúl, Doeg, Abiatar.
 - **Hechos obligatorios, en orden:**
   1. La familia de David y los afligidos se juntan con él; son como cuatrocientos hombres.
@@ -170,7 +170,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 11. Las puertas de Keila
 
-- **Pasaje:** 1 Samuel 23:1–13, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 23:1–13, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, sus hombres, los de Keila, Abiatar, Saúl.
 - **Hechos obligatorios, en orden:**
   1. David consulta a Jehová dos veces antes de ir a Keila.
@@ -186,12 +186,12 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 12. Al otro lado del monte
 
-- **Pasaje:** 1 Samuel 23:14–29, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 23:14–29, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Jonatán, los de Zif, Saúl, un mensajero.
 - **Hechos obligatorios, en orden:**
   1. Jonatán va a Hores y fortalece a David en Dios.
   2. Los de Zif informan a Saúl dónde se esconde David.
-  3. Saúl va por un lado del monte y David por el otro.
+  3. Saúl y David avanzan por laderas opuestas del mismo monte.
   4. Un mensajero avisa a Saúl de una incursión filistea y Saúl se vuelve.
   5. David sube a los lugares fuertes de En-gadi.
 - **Ambiente recreado:** monte al alba; monte al ocaso. El trazado de la ladera y la distancia entre los grupos.
@@ -202,7 +202,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 13. El borde del manto
 
-- **Pasaje:** 1 Samuel 24:1–22, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 24:1–22, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, sus hombres, Saúl.
 - **Hechos obligatorios, en orden:**
   1. Saúl entra en la cueva donde están David y sus hombres.
@@ -221,7 +221,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 14. Abigail en el camino
 
-- **Pasaje:** 1 Samuel 25:1–44, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 25:1–44, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Nabal, Abigail, los criados, Ahinoam.
 - **Hechos obligatorios, en orden:**
   1. Muere Samuel e Israel lo llora.
@@ -239,12 +239,12 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 15. La lanza y la vasija
 
-- **Pasaje:** 1 Samuel 26:1–25, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 26:1–25, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Abisai, Saúl, Abner.
 - **Hechos obligatorios, en orden:**
   1. David y Abisai entran de noche al campamento de Saúl.
   2. Abisai quiere herir a Saúl y David se lo impide.
-  3. David toma la lanza y la vasija de agua.
+  3. David se lleva la lanza y el agua de Saúl.
   4. Nadie despierta, porque un sueño profundo enviado por Jehová ha caído sobre ellos.
   5. Desde lejos, David interpela a Abner y habla con Saúl.
   6. David ofrece devolver la lanza y se separan.
@@ -256,7 +256,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 16. Bajo la protección de Aquis
 
-- **Pasaje:** 1 Samuel 27:1–12, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 27:1–12, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, sus hombres, Aquis.
 - **Hechos obligatorios, en orden:**
   1. David pasa con seiscientos hombres y sus familias a Aquis, rey de Gat.
@@ -273,7 +273,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 17. La orden de regresar
 
-- **Pasaje:** 1 Samuel 28:1–29:11, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 28:1–29:11, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Aquis, David, Saúl, la mujer de Endor, Samuel, los príncipes filisteos.
 - **Hechos obligatorios, en orden:**
   1. Aquis ordena a David salir con su ejército.
@@ -289,7 +289,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 18. Siclag en cenizas
 
-- **Pasaje:** 1 Samuel 30:1–10, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 30:1–10, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, sus hombres, Abiatar.
 - **Hechos obligatorios, en orden:**
   1. David y sus hombres hallan Siclag quemada y a sus familias llevadas cautivas.
@@ -305,7 +305,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 19. El guía abandonado
 
-- **Pasaje:** 1 Samuel 30:11–20, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 30:11–20, RVR1960. Límites y nombres cotejados.
 - **Participantes:** El joven egipcio, David, los amalecitas, los cautivos.
 - **Hechos obligatorios, en orden:**
   1. Hallan a un egipcio enfermo y le dan pan, agua, higos y pasas.
@@ -320,7 +320,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 20. Una parte igual
 
-- **Pasaje:** 1 Samuel 30:21–31, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 30:21–31, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, los que pelearon, los que guardaron el bagaje, los ancianos de Judá.
 - **Hechos obligatorios, en orden:**
   1. Algunos no quieren dar parte a los que se quedaron en Besor.
@@ -336,7 +336,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 21. Una noche hasta Bet-sán
 
-- **Pasaje:** 1 Samuel 31:1–13, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Samuel 31:1–13, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Saúl, sus hijos, el escudero, los filisteos, los valientes de Jabes.
 - **Hechos obligatorios, en orden:**
   1. Los filisteos vencen a Israel en Gilboa y mueren los hijos de Saúl, entre ellos Jonatán.
@@ -352,7 +352,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 22. La corona y la argolla
 
-- **Pasaje:** 2 Samuel 1:1–27, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 1:1–27, RVR1960. Límites y nombres cotejados.
 - **Participantes:** El amalecita, David, sus hombres.
 - **Hechos obligatorios, en orden:**
   1. Un amalecita llega con la corona y la argolla de Saúl.
@@ -368,7 +368,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 23. Rey de Judá
 
-- **Pasaje:** 2 Samuel 2:1–32, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 2:1–32, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, los de Judá, los de Jabes, Abner, Is-boset, Joab, Abisai, Asael.
 - **Hechos obligatorios, en orden:**
   1. David consulta a Jehová y sube a Hebrón con sus hombres y sus familias.
@@ -377,7 +377,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
   4. Abner hace rey a Is-boset sobre Israel.
   5. En Gabaón se enfrentan los hombres de Joab y de Abner.
   6. Abner mata a Asael, que lo perseguía.
-  7. Joab toca la trompeta y los dos grupos se repliegan.
+  7. Joab toca el cuerno y los dos grupos se repliegan.
 - **Ambiente recreado:** monte al alba; ciudad de día; campo de día; monte al ocaso. El mapa y el recorrido de las familias.
 - **Interacciones:** Sube a Hebrón con las familias (llegar); Recibe a los hombres de Judá (llegar); Envía el mensaje de gratitud (mapa); Mientras tanto, Abner actúa (mapa); Lleva a los hombres de David al estanque de Gabaón (llegar); Sigue al grupo de Abner (llegar); Reconoce el alto de la persecución (esperar la señal).
 - **Resultados que el juego no permite:** Que David dirija la batalla de Gabaón.
@@ -386,7 +386,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 24. La puerta de Hebrón
 
-- **Pasaje:** 2 Samuel 3:1–39, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 3:1–39, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Abner, Is-boset, David, Mical, Joab.
 - **Hechos obligatorios, en orden:**
   1. Abner rompe con Is-boset y ofrece a David el apoyo de Israel.
@@ -403,14 +403,14 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 25. Una recompensa que no llegó
 
-- **Pasaje:** 2 Samuel 4:1–12, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 4:1–12, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Recab, Baana, Is-boset, David.
 - **Hechos obligatorios, en orden:**
   1. Recab y Baana matan a Is-boset mientras duerme.
   2. Caminan toda la noche por el Arabá y llegan a Hebrón esperando aprobación.
   3. David les recuerda al mensajero de Siclag y condena el asesinato.
   4. David ordena ejecutar a los responsables.
-  5. La cabeza de Is-boset es sepultada en el sepulcro de Abner.
+  5. La cabeza de Is-boset recibe sepultura junto a Abner.
 - **Ambiente recreado:** desierto de noche; sala real; ciudad al ocaso. La deducción en la audiencia. No se muestra violencia.
 - **Interacciones:** Sigue su camino por el Arabá (llegar); En Hebrón, escucha a los recién llegados (llegar); ¿Qué caso anterior recuerda David? (elegir); Acude al sepulcro de Abner (llegar).
 - **Resultados que el juego no permite:** Que David premie a los asesinos.
@@ -419,7 +419,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 26. La fortaleza de Sion
 
-- **Pasaje:** 2 Samuel 5:1–16, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 5:1–16, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Las tribus de Israel, David, Hiram.
 - **Hechos obligatorios, en orden:**
   1. Las tribus y los ancianos de Israel van a Hebrón.
@@ -435,7 +435,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 27. Pasos en las copas
 
-- **Pasaje:** 2 Samuel 5:17–25, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 5:17–25, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, los filisteos.
 - **Hechos obligatorios, en orden:**
   1. Los filisteos suben contra David y él consulta a Jehová.
@@ -451,7 +451,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 28. Seis pasos
 
-- **Pasaje:** 2 Samuel 6:1–23, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 6:1–23, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Uza, Obed-edom, los que llevaban el arca, Mical.
 - **Hechos obligatorios, en orden:**
   1. David sale a trasladar el arca en un carro nuevo.
@@ -469,10 +469,10 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 29. Una casa para David
 
-- **Pasaje:** 2 Samuel 7:1–29, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 7:1–29, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Natán.
 - **Hechos obligatorios, en orden:**
-  1. David habita en casa de cedro y el arca está entre cortinas.
+  1. David vive en una casa de cedro mientras el arca sigue bajo una tienda.
   2. Natán le dice primero que haga lo que tiene en su corazón.
   3. Aquella noche Natán recibe palabra de Jehová.
   4. Jehová promete afirmar la casa y el reino de David; su descendiente edificará casa a su nombre.
@@ -485,7 +485,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 30. El mapa del reino
 
-- **Pasaje:** 2 Samuel 8:1–18, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 8:1–18, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, los pueblos vencidos, Toi, Joram, los oficiales.
 - **Hechos obligatorios, en orden:**
   1. David vence a filisteos, moabitas y a Hadad-ezer, rey de Soba.
@@ -503,11 +503,11 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 31. Un lugar en la mesa
 
-- **Pasaje:** 2 Samuel 9:1–13, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 9:1–13, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Siba, Mefi-boset, Maquir.
 - **Hechos obligatorios, en orden:**
   1. David busca a alguien de la casa de Saúl por amor de Jonatán.
-  2. Siba le habla de Mefi-boset, hijo de Jonatán, lisiado de los pies, que está en Lodebar.
+  2. Siba le habla de Mefi-boset, hijo de Jonatán, que no puede andar bien y vive en Lodebar.
   3. David le devuelve las tierras de Saúl.
   4. Siba y su casa labrarán las tierras.
   5. Mefi-boset come siempre a la mesa del rey.
@@ -519,7 +519,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 32. Dos frentes
 
-- **Pasaje:** 2 Samuel 10:1–19, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 10:1–19, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Hanún, los enviados, Joab, Abisai, los sirios, David.
 - **Hechos obligatorios, en orden:**
   1. Hanún humilla a los enviados de David y David les dice que esperen en Jericó.
@@ -536,12 +536,12 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 33. La carta de Urías
 
-- **Pasaje:** 2 Samuel 11:1–27, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 11:1–27, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Betsabé, Urías, Joab, un mensajero.
 - **Hechos obligatorios, en orden:**
   1. David se queda en Jerusalén, toma a Betsabé, mujer de Urías, y ella queda embarazada.
   2. David hace venir a Urías, que no baja a su casa ni la primera ni la segunda noche.
-  3. David envía con el propio Urías una carta para Joab que ordena ponerlo en lo más recio de la batalla.
+  3. David envía con el propio Urías una carta para Joab que ordena ponerlo donde el combate es más duro.
   4. Urías muere por la orden de David.
   5. Betsabé guarda luto y después David la toma por mujer.
   6. Lo que David había hecho desagrada a Jehová.
@@ -553,7 +553,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 34. La única corderita
 
-- **Pasaje:** 2 Samuel 12:1–31, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 12:1–31, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Natán, David, Betsabé, el niño, Salomón, Joab.
 - **Hechos obligatorios, en orden:**
   1. Natán cuenta a David la parábola del rico, el pobre y la corderita.
@@ -570,7 +570,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 35. Las noticias de Baal-hazor
 
-- **Pasaje:** 2 Samuel 13:1–39, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 13:1–39, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Amnón, Tamar, Absalón, Jonadab, David.
 - **Hechos obligatorios, en orden:**
   1. Amnón abusa de su hermana Tamar y después la desprecia.
@@ -587,7 +587,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 36. La mujer de Tecoa
 
-- **Pasaje:** 2 Samuel 14:1–33, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 14:1–33, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Joab, la mujer de Tecoa, David, Absalón.
 - **Hechos obligatorios, en orden:**
   1. Joab envía a una mujer de Tecoa con un caso fingido.
@@ -603,7 +603,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 37. El camino del Cedrón
 
-- **Pasaje:** 2 Samuel 15:1–37, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 15:1–37, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Absalón, David, Itai, Sadoc, Abiatar, Husai.
 - **Hechos obligatorios, en orden:**
   1. Absalón se gana el corazón de los de Israel junto a la puerta.
@@ -617,11 +617,11 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 - **Interacciones:** Observa la puerta de la ciudad (mirar); Reúne a los que salen contigo (reunir por el oído); Habla con Itai el geteo (llegar); Cruza el torrente de Cedrón (llegar); Sube la cuesta de los Olivos (compás); Husai sale a tu encuentro (llegar).
 - **Resultados que el juego no permite:** Que el arca siga con David; que David se quede en Jerusalén.
 - **Avanza cuando:** se completan los 8 pasos en orden; el último cierra el hecho 7.
-- **Voces y dudas:** Los años del versículo 7 varían entre testigos del texto; el juego no da la cifra.
+- **Voces y dudas:** En el versículo 7 la RVR1960 dice cuatro años y otros testigos del texto, cuarenta; el juego no da la cifra.
 
 ### 38. Piedras en el camino
 
-- **Pasaje:** 2 Samuel 16:1–23, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 16:1–23, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Siba, David, Simei, Abisai, Husai, Ahitofel, Absalón.
 - **Hechos obligatorios, en orden:**
   1. Siba trae provisiones y acusa a Mefi-boset.
@@ -638,7 +638,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 39. El pozo de Bahurim
 
-- **Pasaje:** 2 Samuel 17:1–29, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 17:1–29, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Ahitofel, Husai, Absalón, Jonatán, Ahimaas, la mujer de Bahurim, David.
 - **Hechos obligatorios, en orden:**
   1. Ahitofel aconseja perseguir a David esa noche y Husai aconseja esperar.
@@ -655,7 +655,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 40. Entre dos puertas
 
-- **Pasaje:** 2 Samuel 18:1–33, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 18:1–33, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Joab, Abisai, Itai, Absalón, Ahimaas, el etíope, el atalaya.
 - **Hechos obligatorios, en orden:**
   1. David reparte el ejército entre Joab, Abisai e Itai.
@@ -674,7 +674,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 41. El vado del Jordán
 
-- **Pasaje:** 2 Samuel 19:1–43, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 19:1–43, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Joab, David, Simei, Mefi-boset, Siba, Barzilai, Quimam.
 - **Hechos obligatorios, en orden:**
   1. Joab reprende a David y el rey se sienta a la puerta.
@@ -691,7 +691,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 42. Una voz sobre la muralla
 
-- **Pasaje:** 2 Samuel 20:1–26, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 20:1–26, RVR1960. Límites y nombres cotejados.
 - **Participantes:** Seba, Amasa, Joab, Abisai, la mujer sabia.
 - **Hechos obligatorios, en orden:**
   1. Seba se rebela y David encarga a Amasa reunir a Judá, pero Amasa se retrasa.
@@ -708,7 +708,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 43. La vigilia de Rizpa
 
-- **Pasaje:** 2 Samuel 21:1–14, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 21:1–14, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, los gabaonitas, Rizpa, los dos Mefi-boset.
 - **Hechos obligatorios, en orden:**
   1. Hay tres años de hambre y David consulta a Jehová.
@@ -726,7 +726,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 44. Cuando el rey se cansó
 
-- **Pasaje:** 2 Samuel 21:15–22, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 21:15–22, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Isbi-benob, Abisai, Sibecai, Elhanán, Jonatán hijo de Simea.
 - **Hechos obligatorios, en orden:**
   1. David pelea contra los filisteos y se cansa.
@@ -742,7 +742,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 45. El cántico de liberación
 
-- **Pasaje:** 2 Samuel 22:1–51, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 22:1–51, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David.
 - **Hechos obligatorios, en orden:**
   1. David canta a Jehová por haberlo librado de sus enemigos y de Saúl.
@@ -758,7 +758,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 46. Agua de Belén
 
-- **Pasaje:** 2 Samuel 23:1–39, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 23:1–39, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, los tres valientes, los filisteos, los valientes nombrados.
 - **Hechos obligatorios, en orden:**
   1. El capítulo recoge las palabras postreras de David.
@@ -774,7 +774,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 47. La era de Arauna
 
-- **Pasaje:** 2 Samuel 24:1–25, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 2 Samuel 24:1–25, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Joab, Gad, Arauna.
 - **Hechos obligatorios, en orden:**
   1. David ordena un censo, y Joab lo objeta y lo cumple.
@@ -791,7 +791,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 48. Los invitados de Adonías
 
-- **Pasaje:** 1 Reyes 1:1–27, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Reyes 1:1–27, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Abisag, Adonías, Joab, Abiatar, Natán, Betsabé.
 - **Hechos obligatorios, en orden:**
   1. David es anciano y Abisag lo atiende.
@@ -807,7 +807,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 49. La trompeta de Gihón
 
-- **Pasaje:** 1 Reyes 1:28–53, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Reyes 1:28–53, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Betsabé, Sadoc, Natán, Benaía, Salomón, Adonías.
 - **Hechos obligatorios, en orden:**
   1. David confirma su juramento a Betsabé.
@@ -824,7 +824,7 @@ Archivo generado por `docs/genera.mjs`: hechos e interacciones salen del mismo c
 
 ### 50. El último encargo
 
-- **Pasaje:** 1 Reyes 2:1–12, RVR1960. Pendiente de cotejo.
+- **Pasaje:** 1 Reyes 2:1–12, RVR1960. Límites y nombres cotejados.
 - **Participantes:** David, Salomón.
 - **Hechos obligatorios, en orden:**
   1. David encarga a Salomón esforzarse y guardar los mandamientos de Jehová.
