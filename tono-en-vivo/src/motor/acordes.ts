@@ -1,4 +1,3 @@
-import { Chord, ChordType, Note } from 'tonal';
 import { esDiatonica, mod12, NOTAS_DE, type Acorde, type Calidad, type Tonalidad } from '../compartido/musica';
 import { clases, pc } from './notas';
 
@@ -20,15 +19,24 @@ const COSTO: Record<Calidad, number> = {
   M: 0, m: 0, dim: 0.45, aug: 0.8, '5': 0.6, sus2: 0.6, sus4: 0.5, '7': 0.3, maj7: 0.35, m7: 0.3, m7b5: 0.5, dim7: 0.5,
   mMaj7: 0.9, '6': 0.45, m6: 0.5, add9: 0.4, madd9: 0.5, '9': 0.5, maj9: 0.55, m9: 0.5, '69': 0.7, '7sus4': 0.6, '9sus4': 0.7,
   '7b5': 1, '7#5': 0.9, '7b9': 0.8, '7#9': 0.8, '7#11': 0.95, 'maj7#11': 0.95, m11: 0.8, '13': 0.85, maj13: 0.9, m13: 0.9,
+  add11: 0.75, madd11: 0.8, m69: 0.7, mMaj9: 1, '13sus4': 0.85, '7sus4b9': 0.7, '9#5': 1, '7#5b9': 0.95, '7#5#9': 0.95, '7b13': 1, '13b9': 1, '9#11': 1, 'maj9#11': 1,
 };
 /** Calidades que pierden su sentido al invertirse: casi siempre hay una lectura mejor. */
-const FRAGILES = new Set<Calidad>(['sus2', 'sus4', '6', 'm6', 'aug', '69', '7sus4', '9sus4', 'add9', 'madd9', '7#5', '7b5']);
+const FRAGILES = new Set<Calidad>(['sus2', 'sus4', '6', 'm6', 'aug', '69', '7sus4', '9sus4', 'add9', 'madd9', '7#5', '7b5', 'add11', 'madd11', 'm69', '13sus4', '7sus4b9']);
 
 const croma = (intervalos: Iterable<number>): string => {
   const s = new Set([...intervalos].map(mod12));
   return Array.from({ length: 12 }, (_, i) => (s.has(i) ? '1' : '0')).join('');
 };
-/** Croma → calidad propia, con y sin quinta justa. Así «CM», «Cmaj7» o «C7no5» de Tonal acaban en un dato estable. */
+/** Disposiciones de todos los días que omiten notas: un pianista rara vez toca la novena o la quinta de un 13. */
+const ABREVIADOS: [Calidad, number[]][] = [
+  ['m11', [0, 3, 5, 7, 10]], ['m11', [0, 2, 3, 5, 10]], ['m11', [0, 3, 5, 10]],
+  ['13', [0, 4, 7, 9, 10]], ['13', [0, 2, 4, 9, 10]], ['13', [0, 4, 9, 10]],
+  ['maj13', [0, 4, 7, 9, 11]], ['maj13', [0, 2, 4, 9, 11]], ['m13', [0, 3, 7, 9, 10]],
+  ['13sus4', [0, 5, 7, 9, 10]], ['13sus4', [0, 2, 5, 9, 10]], ['13sus4', [0, 5, 9, 10]],
+  ['13b9', [0, 1, 4, 9, 10]], ['9#11', [0, 2, 4, 6, 10]],
+];
+/** Croma → calidad, con y sin las notas que se suelen omitir. */
 const POR_CROMA = new Map<string, { calidad: Calidad; sinQuinta: boolean }>();
 for (const [calidad, notas] of Object.entries(NOTAS_DE) as [Calidad, readonly number[]][]) {
   POR_CROMA.set(croma(notas), { calidad, sinQuinta: false });
@@ -39,20 +47,18 @@ for (const [calidad, notas] of Object.entries(NOTAS_DE) as [Calidad, readonly nu
   const c = croma(notas.filter((n) => n !== 7));
   if (!POR_CROMA.has(c)) POR_CROMA.set(c, { calidad, sinQuinta: true });
 }
+for (const [calidad, notas] of ABREVIADOS) {
+  const c = croma(notas);
+  if (!POR_CROMA.has(c)) POR_CROMA.set(c, { calidad, sinQuinta: true });
+}
 
-function candidatosDeTonal(notas: number[]): { raiz: number; calidad: Calidad; sinQuinta: boolean }[] {
-  const nombres = [...new Set(notas.map((n) => Note.pitchClass(Note.fromMidiSharps(n))))];
-  const real = clases(notas);
-  const salida: { raiz: number; calidad: Calidad; sinQuinta: boolean }[] = [];
-  for (const nombre of Chord.detect(nombres, { assumePerfectFifth: true })) {
-    const [tonica, tipo] = Chord.tokenize(nombre.split('/')[0]!);
-    const raiz = Note.chroma(tonica);
-    if (raiz === undefined || Number.isNaN(raiz) || ChordType.get(tipo).empty) continue;
-    // La calidad se toma de lo que suena de verdad, no de lo que Tonal supone.
-    const propia = POR_CROMA.get(croma([...real].map((x) => x - raiz)));
-    if (propia && !salida.some((s) => s.raiz === raiz)) salida.push({ raiz, ...propia });
-  }
-  return salida;
+/** Prueba cada nota que suena como fundamental. */
+function posibles(notas: number[]): { raiz: number; calidad: Calidad; sinQuinta: boolean }[] {
+  const reales = [...clases(notas)];
+  return reales.flatMap((raiz) => {
+    const propia = POR_CROMA.get(croma(reales.map((x) => x - raiz)));
+    return propia ? [{ raiz, ...propia }] : [];
+  });
 }
 
 function evaluar(notas: number[], clave: Tonalidad | null, previo: Acorde | null): Candidato[] {
@@ -69,7 +75,7 @@ function evaluar(notas: number[], clave: Tonalidad | null, previo: Acorde | null
     lista.push({ raiz, calidad, bajo, costo });
   };
 
-  for (const { raiz, calidad, sinQuinta } of candidatosDeTonal(notas)) {
+  for (const { raiz, calidad, sinQuinta } of posibles(notas)) {
     const invertido = raiz !== bajo;
     anadir(raiz, calidad, (sinQuinta ? 0.15 : 0) + (invertido ? (FRAGILES.has(calidad) ? 0.6 : 0.25) : 0));
   }

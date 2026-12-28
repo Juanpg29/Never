@@ -217,7 +217,7 @@ function PanelTeclado() {
           </label>
         </div>
         <label className="campo">Ventana para agrupar un acorde: {ajustes.ventana} ms
-          <input type="range" min={40} max={80} step={5} value={ajustes.ventana} onChange={(ev) => consola.configurar({ ventana: Number(ev.target.value) })} />
+          <input type="range" min={20} max={80} step={5} value={ajustes.ventana} onChange={(ev) => consola.configurar({ ventana: Number(ev.target.value) })} />
         </label>
         <div className="campo">
           <span>Botón MIDI para «Dar el tono»: {c.controlTono === null ? 'ninguno' : `control ${c.controlTono}`}</span>

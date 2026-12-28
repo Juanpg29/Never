@@ -165,7 +165,9 @@ export class Consola extends Observable<VistaConsola> {
     return p ? claveDispositivo(p) : null;
   }
   private ajustesDe(dispositivo: string | null): AjustesMotor {
-    return { ...AJUSTES_MOTOR, ...(dispositivo ? leer<Partial<AjustesMotor>>(`ajustes.${dispositivo}`, {}) : {}) };
+    const { ventana, ...guardados } = dispositivo ? leer<Partial<AjustesMotor>>(`ajustes.${dispositivo}`, {}) : {};
+    // 60 ms era el valor de fábrica anterior: quien no lo eligió recibe el nuevo, más rápido.
+    return { ...AJUSTES_MOTOR, ...guardados, ...(ventana && ventana !== 60 ? { ventana } : {}) };
   }
   private aplicar(ajustes: AjustesMotor): void {
     this.motor.configurar(ajustes);

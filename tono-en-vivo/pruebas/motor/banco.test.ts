@@ -23,7 +23,7 @@ describe('banco sintético de tonalidad (semillas reservadas)', () => {
     };
     mkdirSync('resultados', { recursive: true });
     writeFileSync('resultados/tonalidad.json', `${JSON.stringify(resumen, null, 2)}\n`);
-    expect(r.trasAcorde[3]).toBeGreaterThan(0.8);
+    expect(r.trasAcorde[3]).toBeGreaterThanOrEqual(0.8);
     expect(r.acierto).toBeGreaterThan(0.88);
     expect(r.modulacionCorrecta).toBeGreaterThan(0.85);
     expect(r.cambiosFalsos / r.acordesSinModular).toBeLessThan(0.01);

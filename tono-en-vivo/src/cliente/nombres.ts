@@ -77,6 +77,8 @@ const SUFIJO: Record<Calidad, string> = {
   M: '', m: 'm', dim: 'dim', aug: 'aug', '5': '5', sus2: 'sus2', sus4: 'sus4', '7': '7', maj7: 'maj7', m7: 'm7', m7b5: 'm7♭5', dim7: 'dim7',
   mMaj7: 'm(maj7)', '6': '6', m6: 'm6', add9: 'add9', madd9: 'm(add9)', '9': '9', maj9: 'maj9', m9: 'm9', '69': '6/9', '7sus4': '7sus4', '9sus4': '9sus4',
   '7b5': '7♭5', '7#5': '7♯5', '7b9': '7♭9', '7#9': '7♯9', '7#11': '7♯11', 'maj7#11': 'maj7♯11', m11: 'm11', '13': '13', maj13: 'maj13', m13: 'm13',
+  add11: 'add11', madd11: 'm(add11)', m69: 'm6/9', mMaj9: 'm(maj9)', '13sus4': '13sus4', '7sus4b9': '7sus4♭9', '9#5': '9♯5', '7#5b9': '7♯5♭9', '7#5#9': '7♯5♯9',
+  '7b13': '7♭13', '13b9': '13♭9', '9#11': '9♯11', 'maj9#11': 'maj9♯11',
 };
 const PALABRAS: Record<Calidad, string> = {
   M: 'mayor', m: 'menor', dim: 'disminuido', aug: 'aumentado', '5': 'quinta (sin tercera)', sus2: 'suspendido segunda', sus4: 'suspendido cuarta', '7': 'séptima',
@@ -85,6 +87,10 @@ const PALABRAS: Record<Calidad, string> = {
   '7sus4': 'séptima suspendida', '9sus4': 'novena suspendida', '7b5': 'séptima con quinta bemol', '7#5': 'séptima con quinta sostenida', '7b9': 'séptima con novena bemol',
   '7#9': 'séptima con novena sostenida', '7#11': 'séptima con oncena sostenida', 'maj7#11': 'mayor séptima con oncena sostenida', m11: 'menor oncena',
   '13': 'trecena', maj13: 'mayor trecena', m13: 'menor trecena',
+  add11: 'con cuarta añadida', madd11: 'menor con cuarta añadida', m69: 'menor sexta y novena', mMaj9: 'menor novena con séptima mayor', '13sus4': 'trecena suspendida',
+  '7sus4b9': 'séptima suspendida con novena bemol', '9#5': 'novena con quinta sostenida', '7#5b9': 'séptima con quinta sostenida y novena bemol',
+  '7#5#9': 'séptima con quinta y novena sostenidas', '7b13': 'séptima con trecena bemol', '13b9': 'trecena con novena bemol', '9#11': 'novena con oncena sostenida',
+  'maj9#11': 'mayor novena con oncena sostenida',
 };
 
 const NUMEROS = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7'];
@@ -176,6 +182,7 @@ export const transportarTonalidad = <T extends Tonalidad>(k: T, n: number): T =>
 const SENCILLA: Partial<Record<Calidad, Calidad>> = {
   maj7: 'M', '6': 'M', add9: 'M', maj9: 'M', '69': 'M', maj13: 'M', 'maj7#11': 'M', m7: 'm', m6: 'm', madd9: 'm', m9: 'm', m11: 'm', m13: 'm', mMaj7: 'm',
   '9': '7', '13': '7', '7b9': '7', '7#9': '7', '7#11': '7', '7b5': '7', '7#5': '7', '7sus4': 'sus4', '9sus4': 'sus4', m7b5: 'dim', dim7: 'dim',
+  add11: 'M', madd11: 'm', m69: 'm', mMaj9: 'm', '13sus4': 'sus4', '7sus4b9': 'sus4', '9#5': '7', '7#5b9': '7', '7#5#9': '7', '7b13': '7', '13b9': '7', '9#11': '7', 'maj9#11': 'M',
 };
 /** Para principiantes: la tríada o séptima básica. El bajo se sigue mostrando aparte. */
 export const simplificar = <T extends Acorde>(a: T): T => ({ ...a, calidad: SENCILLA[a.calidad] ?? a.calidad, bajo: a.raiz });

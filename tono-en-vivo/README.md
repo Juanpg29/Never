@@ -136,10 +136,10 @@ Resultados completos en [`resultados/`](resultados).
 
 | Etapa | Mediana | p95 |
 |---|---|---|
-| Detección (incluye la ventana de 60 ms) | 62 ms | 62 ms |
-| Comunicación | 6 ms | 14 ms |
-| Renderizado | 18 ms | 36 ms |
-| **Desde la última nota hasta la pantalla** | **86 ms** | **104 ms** |
+| Detección (incluye la ventana de 30 ms) | 31 ms | 31 ms |
+| Comunicación | 6 ms | 13 ms |
+| Renderizado | 15 ms | 27 ms |
+| **Desde la última nota hasta la pantalla** | **52 ms** | **65 ms** |
 
 Contra el sitio publicado en Cloudflare, 100 acordes por 10 receptores: mediana 133 ms, p95 153 ms (la comunicación sube a 58 ms).
 
@@ -149,11 +149,13 @@ La meta era p95 ≤ 250 ms. **No** están incluidos el wifi del lugar, el USB ni
 
 | Después del acorde | 1 | 3 | 4 | 6 | 8 | 16 |
 |---|---|---|---|---|---|---|
-| Tono correcto en pantalla | 69 % | 77 % | 80 % | 84 % | 88 % | 93 % |
+| Tono correcto en pantalla | 69 % | 76 % | 80 % | 85 % | 89 % | 92 % |
 
-Al cambiar de tonalidad acierta en 90 %, con una mediana de 7 acordes. Una vez correcta, cambió en falso en 100 de 10.541 acordes (0,9 %). Con música real puede ser menor.
+Al cambiar de tonalidad acierta en 89 %, con una mediana de 7 acordes. Una vez correcta, cambió en falso en 103 de 10.483 acordes (1 %). Con música real puede ser menor.
 
-El motor consulta una base de datos (`src/motor/atlas.ts`) con 33 tipos de acorde sobre las 12 notas, comparados con las 24 tonalidades: 9.504 relaciones.
+El motor consulta una base de datos (`src/motor/atlas.ts`) con 46 tipos de acorde sobre las 12 notas, comparados con las 24 tonalidades: 13.248 relaciones. Reconoce las disposiciones que omiten notas, y entiende dominantes secundarias, acordes prestados (iv menor, ♭VII, ♭VI, ♭III) y blues. `pruebas/motor/teoria.test.ts` es su examen.
+
+Una vuelta como Lam–Fa–Do–Sol, sin cadencia, pertenece por igual a Do mayor y a La menor: la app muestra una y ofrece la otra. Si prefiere la otra, use **Corregir**.
 
 **Medir con equipos físicos.** Los relojes de dos aparatos no coinciden, así que restar sus horas no sirve. Grabe en un mismo video a 240 cuadros por segundo la mano sobre el teclado y el celular. Cuente los cuadros entre que baja la última tecla y cambia la pantalla: cada cuadro son 4,2 ms. Repita al menos 30 veces.
 
@@ -175,7 +177,6 @@ Versiones exactas en `package-lock.json`.
 | Usada | Para qué |
 |---|---|
 | Web MIDI API | Leer el teclado, sin SysEx y sin abrir salidas |
-| Tonal | Candidatos de acorde; la elección final es del motor propio |
 | PartyServer, PartySocket, Durable Objects, Wrangler | Salas, reconexión y publicación |
 | Zod | Validar cada mensaje en el servidor |
 | React, Vite, TypeScript, node-qrcode, Archivo | Interfaz |

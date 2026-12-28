@@ -14,6 +14,13 @@ export interface Relacion {
   tonica: boolean;
 }
 
+/**
+ * Acordes prestados que no sacan de la tonalidad mayor: ♭VII, ♭VI, ♭III y iv menor (Fa menor en Do).
+ * Valen menos que uno propio, pero mucho más que un acorde cualquiera.
+ */
+const PRESTADOS: Partial<Record<number, 'mayor' | 'menor'>> = { 10: 'mayor', 8: 'mayor', 3: 'mayor', 5: 'menor' };
+const PRESTAMO = 0.5;
+
 const SIN_REPOSO = new Set<Calidad>(['dim', 'dim7', 'm7b5', 'aug']);
 
 function relacion(raiz: number, calidad: Calidad, k: Clave): Relacion {
@@ -22,8 +29,9 @@ function relacion(raiz: number, calidad: Calidad, k: Clave): Relacion {
   const dentro = notas.filter((n) => esDiatonica(raiz + n, k) || (k.modo === 'menor' && mod12(raiz + n) === mod12(k.tonica + 11))).length;
   const mayor = notas.includes(4);
   const reposo = k.modo === 'mayor' ? mayor && !notas.includes(10) : !mayor && notas.includes(3);
+  const prestado = k.modo === 'mayor' && PRESTADOS[mod12(raiz - k.tonica)] === (mayor ? 'mayor' : notas.includes(3) && !SIN_REPOSO.has(calidad) ? 'menor' : null);
   return {
-    encaje: dentro === notas.length ? 1 : Math.max(0, dentro / notas.length - 0.5),
+    encaje: dentro === notas.length ? 1 : Math.max(prestado ? PRESTAMO : 0, dentro / notas.length - 0.5),
     tonica: raiz === k.tonica && reposo && !SIN_REPOSO.has(calidad),
   };
 }

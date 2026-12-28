@@ -1,4 +1,4 @@
-import { esDiatonica, mismaTonalidad, mod12, type Acorde, type Modo, type Tonalidad } from '../compartido/musica';
+import { esDiatonica, mismaTonalidad, mod12, type Acorde, type Calidad, type Modo, type Tonalidad } from '../compartido/musica';
 import { alturasDe } from './acordes';
 import { CLAVES, relaciones } from './atlas';
 
@@ -28,7 +28,13 @@ export const UMBRALES = {
   margenEstable: 0.22,
   /** Ventaja que necesita otra tonalidad para reemplazar a una que aún es «probable». */
   margenCorreccion: 0.4,
-  acordesEstable: 4,
+  /** La misma ventaja, cuando acaba de sonar la cadencia V7 → I de la nueva. */
+  margenConCadencia: 0.3,
+  acordesEstable: 7,
+  /** Encaje de una dominante secundaria que resuelve en un acorde propio: Mi7 → La menor en Do. */
+  secundaria: 0.8,
+  /** Hacia el V vale menos: Re7 → Sol en Do suena igual que V7 → I en Sol. */
+  secundariaAlV: 0.5,
   /**
    * Suma acumulada (CUSUM) de la ventaja de cada retadora sobre la vigente: cada acorde
    * aporta su ventaja menos `deriva`, con tope, y la suma nunca baja de cero.
@@ -65,6 +71,8 @@ function correlacion(hist: readonly number[], perfil: readonly number[], tonica:
 }
 
 const esTonica = (a: Acorde, k: { tonica: number; modo: Modo }) => relaciones(a)[k.tonica + (k.modo === 'menor' ? 12 : 0)]!.tonica;
+
+const DOMINANTES = new Set<Calidad>(['7', '9', '13', '7b9', '7#9', '7#5', '7b5', '7#11', '9#5', '7#5b9', '7#5#9', '7b13', '13b9', '9#11']);
 
 /** 1 = dominante con séptima → tónica; 0,8 = V → I o vii° → I; 0,35 = IV → I. */
 function fuerzaCadencia(a: Acorde, b: Acorde, k: { tonica: number; modo: Modo }): number {
@@ -129,7 +137,12 @@ export class EstimadorTonalidad {
 
   /** Un acorde confirmado nuevo. `t` en segundos. */
   acorde(a: Acorde, t: number): void {
-    const ultimo = this.acordes[this.acordes.length - 1];
+    let ultimo = this.acordes[this.acordes.length - 1];
+    // El acorde se completó al rodarlo (Re menor → Re menor 7): es uno solo, no dos.
+    if (ultimo && ultimo.raiz === a.raiz && t - ultimo.t < 0.25) {
+      this.acordes.pop();
+      ultimo = this.acordes[this.acordes.length - 1];
+    }
     if (ultimo) ultimo.dur = Math.min(4, t - ultimo.t);
     if (ultimo && ultimo.raiz === a.raiz && ultimo.calidad === a.calidad) return; // Solo cambió el bajo.
     this.acordes.push({ ...a, t, dur: 1 });
@@ -146,7 +159,11 @@ export class EstimadorTonalidad {
     const n = this.acordes.length;
     const pesos = this.acordes.map((a, i) => UMBRALES.memoria ** (n - 1 - i) * (0.6 + 0.4 * Math.min(1, a.dur / 2)));
     const total = pesos.reduce((x, y) => x + y, 0) || 1;
+    const dominante = (a: Acorde) => DOMINANTES.has(a.calidad);
     return CLAVES.map((k, ik) => {
+      const grado = (a: Acorde) => mod12(a.raiz - k.tonica);
+      // Blues: I7 y IV7 son estables, y se delatan porque el IV7 vuelve al I7.
+      const blues = k.modo === 'mayor' && this.acordes.some((a, i) => i > 0 && dominante(a) && grado(a) === 0 && dominante(this.acordes[i - 1]!) && grado(this.acordes[i - 1]!) === 5);
       const ks =
         UMBRALES.pesoCorta * correlacion(this.corta, PERFIL[k.modo], k.tonica) +
         (1 - UMBRALES.pesoCorta) * correlacion(this.larga, PERFIL[k.modo], k.tonica);
@@ -156,11 +173,16 @@ export class EstimadorTonalidad {
       this.acordes.forEach((a, i) => {
         const w = pesos[i]! / total;
         const r = relaciones(a)[ik]!;
-        diatonico += w * r.encaje;
-        if (r.tonica) tonica += w;
+        const sigue = this.acordes[i + 1];
+        const secundaria = (dominante(a) || a.calidad === 'M') && sigue && mod12(sigue.raiz - a.raiz) === 5 && relaciones(sigue)[ik]!.encaje === 1;
+        const deBlues = blues && dominante(a) && (grado(a) === 0 || grado(a) === 5);
+        diatonico += w * (deBlues ? 1 : secundaria ? Math.max(grado(sigue) === 7 ? UMBRALES.secundariaAlV : UMBRALES.secundaria, r.encaje) : r.encaje);
+        if (r.tonica || (deBlues && grado(a) === 0)) tonica += w;
         if (i === 0) return;
         cadencia *= UMBRALES.memoriaCadencia;
-        const f = fuerzaCadencia(this.acordes[i - 1]!, a, k);
+        // I–♭VII–IV–I (Sol Fa Do Sol): la canción vuelve a casa sin pasar por el V.
+        const vuelta = k.modo === 'mayor' && i >= 3 && r.tonica && esTonica(this.acordes[0]!, k) && [0, 10, 5].every((g, j) => grado(this.acordes[i - 3 + j]!) === g);
+        const f = vuelta ? 0.9 : fuerzaCadencia(this.acordes[i - 1]!, a, k);
         if (f) cadencia = Math.max(cadencia, f + cadencia * 0.4);
       });
       const primero = this.acordes[0];
@@ -193,7 +215,9 @@ export class EstimadorTonalidad {
     const firme = n >= UMBRALES.acordesEstable && margen >= UMBRALES.margenEstable;
     if (!this.actual || this.estado !== 'estable') {
       const previa = this.actual && this.candidatas.find((c) => mismaTonalidad(c, this.actual));
-      const cede = !previa || mejor.puntaje - previa.puntaje >= UMBRALES.margenCorreccion;
+      const [penultimo, ultimo] = this.acordes.slice(-2);
+      const resuelve = !!ultimo && fuerzaCadencia(penultimo!, ultimo, mejor) === 1;
+      const cede = !previa || mejor.puntaje - previa.puntaje >= (resuelve ? UMBRALES.margenConCadencia : UMBRALES.margenCorreccion);
       if (cede) this.actual = { tonica: mejor.tonica, modo: mejor.modo };
       this.estado = firme && mismaTonalidad(this.actual, mejor) ? 'estable' : 'probable';
       return;

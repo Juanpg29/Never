@@ -9,20 +9,22 @@ import type { Reloj } from './reloj';
 import { EstimadorTonalidad, type CandidataClave } from './tonalidad';
 
 export interface AjustesMotor extends AjustesEntrada {
-  /** Ventana que junta los ataques de un mismo acorde, 40–80 ms. */
+  /** Ventana que junta los ataques de un mismo acorde, 20–80 ms. */
   ventana: number;
 }
-export const AJUSTES_MOTOR: AjustesMotor = { ...AJUSTES_ENTRADA, ventana: 60 };
+export const AJUSTES_MOTOR: AjustesMotor = { ...AJUSTES_ENTRADA, ventana: 30 };
 
 /** Esperas en ms, contadas desde el cierre de la ventana. */
 export const ESPERA = {
   /** Ligado: los dedos del acorde anterior aún no sueltan. */
   ligado: 120,
   /** Una sola voz cambió hacia un acorde menos obvio, o solo se movió el bajo. */
-  unaVoz: 180,
+  unaVoz: 90,
   /** Nota añadida sobre un acorde intacto: puede ser de paso. */
-  anadida: 400,
-  quinta: 300,
+  anadida: 280,
+  /** Una nota que llega así de pronto es del mismo acorde, tocado rodado. */
+  rodado: 120,
+  quinta: 180,
   incierto: 250,
   /** Nota sola después de haber acordes: puede ser melodía. */
   notaSola: 400,
@@ -110,7 +112,7 @@ export class Motor {
   configurar(cambios: Partial<AjustesMotor>): void {
     const { ventana, ...entrada } = cambios;
     this.ajustes = { ...this.ajustes, ...cambios };
-    if (ventana !== undefined) this.ajustes.ventana = Math.min(80, Math.max(40, ventana));
+    if (ventana !== undefined) this.ajustes.ventana = Math.min(80, Math.max(20, ventana));
     if (Object.keys(entrada).length) {
       this.registro.configurar(this.ajustes);
       this.olvidarEnCurso();
@@ -281,7 +283,11 @@ export class Motor {
     }
     const falta = ESPERA.ligado - (t - g.ultimo - this.ajustes.ventana);
     if (falta <= 0) return false;
-    this.esperar(g, falta);
+    // El bajo nuevo ya está abajo, o queda más de un dedo viejo: es un cambio de acorde ligado y se muestra ya.
+    const grave = Math.min(...g.notas);
+    const ajenas = viejas.filter((n) => !alturasDe(solo.mejor).has(pc(n)));
+    if (ajenas.every((n) => n > grave) || ajenas.length > 1) this.confirmar(solo, notas, false, t);
+    else this.esperar(g, falta);
     return true;
   }
 
@@ -314,6 +320,7 @@ export class Motor {
     const intacto = NOTAS_DE[v.calidad].every((i) => siguen.has((v.raiz + i) % 12));
     const cambioBajo = nuevo.bajo !== v.bajo && atacadas.has(nuevo.bajo);
     if (intacto) {
+      if (g.inicio - v.desde < ESPERA.rodado) return 0;
       if (cambioBajo && g.notas.size <= 2) return ESPERA.unaVoz;
       // Muy por encima del acorde es melodía, no una extensión.
       if (Math.min(...g.notas) > v.techo + 12) return Infinity;
@@ -363,14 +370,14 @@ export class Motor {
         const intacto = !!v && viva && NOTAS_DE[v.calidad].every((i) => clases(alturas).has((v.raiz + i) % 12));
         const obvio = ['M', 'm', 'dim', '7', 'm7', 'maj7'].includes(l.mejor.calidad);
         if (!intacto) {
-          if (!obvio && espera < ESPERA.incierto) this.esperar(g, ESPERA.incierto - espera);
+          if (!obvio && espera < ESPERA.unaVoz) this.esperar(g, ESPERA.unaVoz - espera);
           else this.confirmar(l, alturas, true, t);
           return;
         }
         // Sobre un acorde en bloque sostenido por el pedal, una nota aguda es melodía.
         const agudas = Math.min(...g.notas) > v!.techo;
         if (v!.arpegiado || !agudas) {
-          const demora = v!.arpegiado ? ESPERA.anadida : ESPERA.anadida * 1.5;
+          const demora = g.inicio - v!.desde < ESPERA.rodado ? 0 : v!.arpegiado ? ESPERA.anadida : ESPERA.anadida * 1.5;
           if (espera < demora) this.esperar(g, demora - espera);
           else this.confirmar(l, alturas, true, t);
           return;
@@ -446,9 +453,11 @@ export class Motor {
       this.vigilarSilencio();
       return;
     }
-    this.vigente = { ...nuevo, desde: t, piso: Math.min(...notas), techo: Math.max(...notas), arpegiado };
+    // Do → Do7 en el mismo gesto rodado no deja rastro en el historial.
+    const completa = !!this.vigente && previo?.vigente && previo.raiz === raiz && t - this.vigente.desde < 250;
     const historial =
-      previo && !repetido ? [{ raiz: previo.raiz, calidad: previo.calidad, bajo: previo.bajo }, ...this.estado.historial].slice(0, 3) : this.estado.historial;
+      previo && !repetido && !completa ? [{ raiz: previo.raiz, calidad: previo.calidad, bajo: previo.bajo }, ...this.estado.historial].slice(0, 3) : this.estado.historial;
+    this.vigente = { ...nuevo, desde: t, piso: Math.min(...notas), techo: Math.max(...notas), arpegiado };
     if (!repetido) this.clave.acorde(nuevo, t / 1000);
     this.publicar({ acorde: { ...nuevo, vigente: true, confianza: l.confianza as Confianza }, incierto: false, nota: null, historial, ...this.cambioDeClave() });
     this.vigilarSilencio();

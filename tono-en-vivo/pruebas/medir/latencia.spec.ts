@@ -69,7 +69,7 @@ test('latencia con diez receptores', async ({ browser }) => {
   }
   const informe = {
     condiciones: {
-      receptores: RECEPTORES, acordes: ACORDES, ventana_ms: 60, navegador: `Chromium ${browser.version()} sin ventana`,
+      receptores: RECEPTORES, acordes: ACORDES, ventana_ms: 30, navegador: `Chromium ${browser.version()} sin ventana`,
       servidor: 'wrangler dev (workerd) en la misma computadora: sin internet ni wifi de por medio',
       equipo: `${cpus().length} núcleos virtuales`, teclado: 'MIDI simulado; el tiempo del USB y del refresco físico de la pantalla no está incluido',
     },
