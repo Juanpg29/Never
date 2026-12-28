@@ -24,9 +24,9 @@ const REGLAS: Record<Modo, { g: Record<string, Grado>; va: Record<string, string
     va: { i: ['iv', 'VI', 'V7', 'VII', 'iv'], iv: ['V', 'V7', 'i', 'V7'], V: ['i', 'i', 'VI'], V7: ['i', 'i', 'i', 'VI'], VI: ['iv', 'V7', 'VII', 'ii'], VII: ['i', 'VI', 'III'], III: ['iv', 'VI', 'ii'], ii: ['V7'] },
   },
 };
-export function progresion(r: () => number, tonica: number, modo: Modo, n: number): { raiz: number; calidad: Calidad; bajo: number }[] {
+export function progresion(r: () => number, tonica: number, modo: Modo, n: number, desde = modo === 'mayor' ? 'I' : 'i'): { raiz: number; calidad: Calidad; bajo: number }[] {
   const { g, va } = REGLAS[modo];
-  let x = modo === 'mayor' ? 'I' : 'i';
+  let x = desde;
   return Array.from({ length: n }, () => {
     const [d, calidad] = g[x]!;
     const sig = va[x]!;
@@ -38,6 +38,10 @@ export function progresion(r: () => number, tonica: number, modo: Modo, n: numbe
 
 export interface Resultado {
   acierto: number;
+  /** Aciertos de lo que ve la banda justo después del acorde 1, 2, 3… */
+  trasAcorde: number[];
+  /** Veces que la pantalla cambió de tono antes de acertar o confirmar, en total. */
+  correcciones: number;
   acordesHastaTonalidad: number[];
   segundosHastaTonalidad: number[];
   cambiosFalsos: number;
@@ -49,7 +53,7 @@ export interface Resultado {
 
 /** 16 acordes en una tonalidad y 16 en otra, con tempo y toque variables. */
 export function medir(semillas: number[]): Resultado {
-  const R: Resultado = { acierto: 0, acordesHastaTonalidad: [], segundosHastaTonalidad: [], cambiosFalsos: 0, acordesSinModular: 0, modulacionCorrecta: 0, acordesHastaModular: [], segundosHastaModular: [] };
+  const R: Resultado = { acierto: 0, trasAcorde: new Array<number>(16).fill(0), correcciones: 0, acordesHastaTonalidad: [], segundosHastaTonalidad: [], cambiosFalsos: 0, acordesSinModular: 0, modulacionCorrecta: 0, acordesHastaModular: [], segundosHastaModular: [] };
   for (const s of semillas) {
     const r = azar(s);
     const modo: Modo = r() < 0.65 ? 'mayor' : 'menor';
@@ -58,13 +62,16 @@ export function medir(semillas: number[]): Resultado {
     const ms = 900 + r() * 1600;
     const k = new Teclado();
     const es = (t: number) => k.e.tonalidad?.tonica === t && k.e.tonalidad.modo === modo;
-    const tocar = (lista: ReturnType<typeof progresion>, t: number, medidas: number[], segundos: number[]) => {
+    const tocar = (lista: ReturnType<typeof progresion>, t: number, medidas: number[], segundos: number[], primera = false) => {
       const t0 = k.reloj.ahora();
       let listo = false;
       lista.forEach((a, i) => {
         const antes = JSON.stringify([k.e.tonalidad?.tonica, k.e.tonalidad?.modo]);
         k.bloque(voces(cifra(a)), ms * (r() < 0.2 ? 0.5 : 1));
-        if (listo && antes !== JSON.stringify([k.e.tonalidad?.tonica, k.e.tonalidad?.modo])) R.cambiosFalsos++;
+        const ahora = JSON.stringify([k.e.tonalidad?.tonica, k.e.tonalidad?.modo]);
+        if (primera && es(t)) R.trasAcorde[i]!++;
+        if (primera && i > 0 && antes !== ahora) R.correcciones++;
+        if (listo && antes !== ahora) R.cambiosFalsos++;
         if (listo) R.acordesSinModular++;
         if (!listo && es(t)) {
           listo = true;
@@ -73,12 +80,17 @@ export function medir(semillas: number[]): Resultado {
         }
       });
     };
-    tocar(progresion(r, t1, modo, 16), t1, R.acordesHastaTonalidad, R.segundosHastaTonalidad);
+    // No toda canción empieza en la tónica: tres de cada diez entran por otro grado.
+    const x = r();
+    const desde = modo === 'mayor' ? (x < 0.7 ? 'I' : x < 0.82 ? 'vi' : x < 0.92 ? 'IV' : 'V') : x < 0.7 ? 'i' : x < 0.85 ? 'VI' : 'iv';
+    tocar(progresion(r, t1, modo, 16, desde), t1, R.acordesHastaTonalidad, R.segundosHastaTonalidad, true);
     if (es(t1)) R.acierto++;
     tocar(progresion(r, t2, modo, 16), t2, R.acordesHastaModular, R.segundosHastaModular);
     if (es(t2)) R.modulacionCorrecta++;
   }
   R.acierto /= semillas.length;
+  R.correcciones /= semillas.length;
+  R.trasAcorde = R.trasAcorde.map((x) => x / semillas.length);
   R.modulacionCorrecta /= semillas.length;
   return R;
 }

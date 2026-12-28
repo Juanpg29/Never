@@ -80,7 +80,7 @@ Según la [página de precios de Durable Objects](https://developers.cloudflare.
 4. Pulse **Crear sala**. Una dos celulares con el QR; el segundo puede entrar con el código.
 5. Pulse **Dar el tono** (tecla T) y toque un Re. En los celulares debe leerse «Re».
 6. Pulse **Volver a automático** y toque Do con el Mi abajo. Debe leerse **C/E, Do con bajo en Mi**.
-7. Toque C F G7 C hasta ver «Do mayor». Pase a Re mayor con A7 y D: la tonalidad cambia tras varios acordes.
+7. Toque C F G7 C hasta ver «Do mayor». Pase a Re mayor con A7, D y G: la tonalidad cambia tras varios acordes.
 8. Ponga un celular en modo avión diez segundos y quítelo: debe volver solo al acorde actual.
 
 ## Durante la canción
@@ -95,7 +95,7 @@ Según la [página de precios de Durable Objects](https://developers.cloudflare.
 | Pausar | P | La banda ve «En pausa» y no recibe lo que toque. |
 | Limpiar notas | | Si una nota queda pegada. |
 
-La tonalidad nunca es instantánea: hacen falta varios acordes, y algunas progresiones sirven para dos tonalidades. Si la banda necesita el tono desde el primer compás, use **Dar el tono**.
+El tono aparece con el **primer acorde**, marcado «Probable». Si la canción no empezó en su tónica, se corrige solo en los acordes siguientes y pasa a «Estable». Para no depender de eso, use **Dar el tono**.
 
 ## Pruebas y mediciones
 
@@ -120,7 +120,15 @@ Resultados completos en [`resultados/`](resultados).
 
 La meta era p95 ≤ 250 ms. Aquí **no** están incluidos internet, el wifi del lugar, el USB ni el refresco físico de la pantalla.
 
-**Tonalidad**, 500 piezas sintéticas que no se usaron para ajustar el motor: primera tonalidad correcta en 95 %; correcta tras modular en 90 %; 17 cambios falsos en 8.750 acordes (0,2 %). Tarda una mediana de 4 acordes (5,9 s) en nombrarla y 8 acordes (11,7 s) en reconocer un cambio. Con música real puede ser menor.
+**Tonalidad**, 500 piezas sintéticas que no se usaron para ajustar el motor. Tres de cada diez empiezan fuera de la tónica, y eso limita el acierto del primer acorde:
+
+| Después del acorde | 1 | 3 | 4 | 6 | 8 | 16 |
+|---|---|---|---|---|---|---|
+| Tono correcto en pantalla | 69 % | 77 % | 80 % | 84 % | 88 % | 93 % |
+
+Al cambiar de tonalidad acierta en 90 %, con una mediana de 7 acordes. Una vez correcta, cambió en falso en 100 de 10.541 acordes (0,9 %). Con música real puede ser menor.
+
+El motor consulta una base de datos (`src/motor/atlas.ts`) con 33 tipos de acorde sobre las 12 notas, comparados con las 24 tonalidades: 9.504 relaciones.
 
 **Medir con equipos físicos.** Los relojes de dos aparatos no coinciden, así que restar sus horas no sirve. Grabe en un mismo video a 240 cuadros por segundo la mano sobre el teclado y el celular. Cuente los cuadros entre que baja la última tecla y cambia la pantalla: cada cuadro son 4,2 ms. Repita al menos 30 veces.
 

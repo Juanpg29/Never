@@ -16,9 +16,26 @@ const MAYORES = ['C F G C F G C', 'C Am F G C Am F G C', 'C G Am F C G F C', 'C 
 const MENORES = ['Am Dm E7 Am Dm E7 Am', 'Am F Dm E Am F E7 Am', 'Am G F E7 Am Dm E7 Am', 'Am Am/G Dm E7 Am E7 Am', 'Am Dm Am E Am Dm E7 Am'];
 
 describe('tonalidad automática', () => {
-  it('nunca atribuye tonalidad a una nota o a un solo acorde', () => {
+  it('una nota sola no da tonalidad', () => {
     expect(new Teclado().bloque([62], 3000).clave).toBe('—');
-    expect(new Teclado().bloque([48, 52, 55], 5000).clave).toBe('—');
+  });
+
+  it('el primer acorde ya da el tono, como «probable», en las 24 tonalidades y sin esperar', () => {
+    for (let t = 0; t < 12; t++)
+      for (const [modo, tercera] of [['mayor', 4], ['menor', 3]] as const) {
+        const k = new Teclado();
+        k.baja(48 + t, 60 + t, 60 + t + tercera, 67 + t).espera(80);
+        expect(k.clave).toBe(`${PC[t]} ${modo}`);
+        expect(k.e.tonalidad?.estado).toBe('probable');
+      }
+    // Una dominante con séptima apunta a su tónica, no a sí misma.
+    expect(tocar(new Teclado(), 'G7').clave).toBe('C mayor');
+  });
+
+  it('corregir un tono probable no se anuncia como modulación', () => {
+    const k = tocar(new Teclado(), 'F G7 C F G7 C');
+    expect(k.clave).toBe('C mayor');
+    expect(avisos(k)).toEqual([]);
   });
 
   for (const [modo, base, lista] of [['mayor', 0, MAYORES], ['menor', 9, MENORES]] as [Modo, number, string[]][]) {
@@ -136,7 +153,8 @@ describe('dirección del líder', () => {
     k.motor.darTono(true);
     for (const n of [60, 62, 64, 65]) k.bloque([n], 200);
     k.baja(60, 65, 67).espera(200);
-    expect(k.e).toMatchObject({ dandoTono: true, tonalidad: null });
+    expect(k.e.dandoTono).toBe(true);
+    expect(k.e.tonalidad?.estado).not.toBe('fijada');
   });
 
   it('sin activar «Dar el tono», una nota nunca es una orden', () => {

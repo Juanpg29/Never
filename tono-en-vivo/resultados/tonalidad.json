@@ -1,27 +1,36 @@
 {
   "muestra": "500 piezas sintéticas de 32 acordes con una modulación",
-  "aciertoPrimeraTonalidad": 0.95,
+  "aciertoPrimeraTonalidad": 0.926,
+  "aciertoTrasAcorde": {
+    "1": 0.69,
+    "2": 0.69,
+    "3": 0.77,
+    "4": 0.8,
+    "6": 0.84,
+    "8": 0.88
+  },
+  "correccionesPorCancion": 0.512,
   "aciertoTrasModular": 0.9,
-  "cambiosFalsos": 17,
-  "acordesObservados": 8750,
+  "cambiosFalsos": 100,
+  "acordesObservados": 10541,
   "hastaTonalidad": {
     "acordes": {
-      "mediana": 4,
-      "p95": 11
+      "mediana": 1,
+      "p95": 10
     },
     "segundos": {
-      "mediana": 5.940073902904987,
-      "p95": 17.843686759471893
+      "mediana": 1.9146843440830708,
+      "p95": 15.662666978687048
     }
   },
   "hastaModular": {
     "acordes": {
-      "mediana": 8,
-      "p95": 14
+      "mediana": 7,
+      "p95": 13
     },
     "segundos": {
-      "mediana": 11.695218509063125,
-      "p95": 24.04510072879493
+      "mediana": 10.056988926976919,
+      "p95": 22.766549916751682
     }
   }
 }

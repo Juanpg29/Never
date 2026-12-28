@@ -1,5 +1,6 @@
 import { esDiatonica, mismaTonalidad, mod12, type Acorde, type Modo, type Tonalidad } from '../compartido/musica';
 import { alturasDe } from './acordes';
+import { CLAVES, relaciones } from './atlas';
 
 /** Perfiles de Krumhansl-Schmuckler (Krumhansl y Kessler, 1982). */
 const PERFIL: Record<Modo, readonly number[]> = {
@@ -7,7 +8,7 @@ const PERFIL: Record<Modo, readonly number[]> = {
   menor: [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17],
 };
 
-/** Umbrales calibrados con las progresiones sintéticas de pruebas/motor/tonalidad.test.ts. */
+/** Umbrales calibrados con las progresiones sintéticas de pruebas/motor/banco.ts. */
 export const UMBRALES = {
   /** Vida media de cada histograma, en segundos de música (el silencio no cuenta). */
   vidaCorta: 7,
@@ -20,10 +21,13 @@ export const UMBRALES = {
   pesoDiatonico: 0.8,
   pesoTonica: 0.45,
   pesoCadencia: 0.4,
+  /** Las canciones suelen empezar en la tónica: ventaja del primer acorde mientras hay pocos. */
+  pesoInicio: 0.08,
   /** Diferencia mínima con la segunda candidata. */
   margenProbable: 0.15,
   margenEstable: 0.22,
-  acordesProbable: 3,
+  /** Ventaja que necesita otra tonalidad para reemplazar a una que aún es «probable». */
+  margenCorreccion: 0.4,
   acordesEstable: 4,
   /**
    * Suma acumulada (CUSUM) de la ventaja de cada retadora sobre la vigente: cada acorde
@@ -31,8 +35,7 @@ export const UMBRALES = {
    */
   deriva: 0.05,
   aporteMaximo: 0.4,
-  sumaCambio: 1,
-  sumaCorreccion: 0.5,
+  sumaCambio: 0.5,
 } as const;
 
 export type EstadoClave = 'escuchando' | 'probable' | 'estable';
@@ -44,11 +47,6 @@ interface AcordeOido extends Acorde {
   t: number;
   dur: number;
 }
-
-const TODAS: { tonica: number; modo: Modo }[] = Array.from({ length: 24 }, (_, i) => ({
-  tonica: i % 12,
-  modo: i < 12 ? 'mayor' : 'menor',
-}));
 
 function correlacion(hist: readonly number[], perfil: readonly number[], tonica: number): number {
   const mh = hist.reduce((a, b) => a + b, 0) / 12;
@@ -66,10 +64,7 @@ function correlacion(hist: readonly number[], perfil: readonly number[], tonica:
   return xx === 0 ? 0 : xy / Math.sqrt(xx * yy);
 }
 
-const esMayor = (a: Acorde) => alturasDe(a).has(mod12(a.raiz + 4));
-const esMenor = (a: Acorde) => !esMayor(a) && alturasDe(a).has(mod12(a.raiz + 3));
-const esTonica = (a: Acorde, k: { tonica: number; modo: Modo }) =>
-  a.raiz === k.tonica && (k.modo === 'mayor' ? esMayor(a) && !alturasDe(a).has(mod12(a.raiz + 10)) : esMenor(a) && a.calidad !== 'dim' && a.calidad !== 'm7b5');
+const esTonica = (a: Acorde, k: { tonica: number; modo: Modo }) => relaciones(a)[k.tonica + (k.modo === 'menor' ? 12 : 0)]!.tonica;
 
 /** 1 = dominante con séptima → tónica; 0,8 = V → I o vii° → I; 0,35 = IV → I. */
 function fuerzaCadencia(a: Acorde, b: Acorde, k: { tonica: number; modo: Modo }): number {
@@ -85,8 +80,8 @@ function fuerzaCadencia(a: Acorde, b: Acorde, k: { tonica: number; modo: Modo })
 }
 
 /**
- * Estimador continuo y separado del de acordes. Solo mira el pasado y prefiere
- * callar («escuchando») antes que adivinar.
+ * Estimador continuo y separado del de acordes. Solo mira el pasado. Desde el primer acorde
+ * propone una tonalidad «probable» y la corrige al instante mientras no sea «estable».
  */
 export class EstimadorTonalidad {
   private corta = new Array<number>(12).fill(0);
@@ -151,7 +146,7 @@ export class EstimadorTonalidad {
     const n = this.acordes.length;
     const pesos = this.acordes.map((a, i) => UMBRALES.memoria ** (n - 1 - i) * (0.6 + 0.4 * Math.min(1, a.dur / 2)));
     const total = pesos.reduce((x, y) => x + y, 0) || 1;
-    return TODAS.map((k) => {
+    return CLAVES.map((k, ik) => {
       const ks =
         UMBRALES.pesoCorta * correlacion(this.corta, PERFIL[k.modo], k.tonica) +
         (1 - UMBRALES.pesoCorta) * correlacion(this.larga, PERFIL[k.modo], k.tonica);
@@ -160,18 +155,16 @@ export class EstimadorTonalidad {
       let cadencia = 0;
       this.acordes.forEach((a, i) => {
         const w = pesos[i]! / total;
-        const alturas = [...alturasDe(a)];
-        // En menor, la sensible es propia: el V mayor no es ajeno.
-        const dentro = alturas.filter((x) => esDiatonica(x, k) || (k.modo === 'menor' && x === mod12(k.tonica + 11))).length;
-        diatonico += w * (dentro === alturas.length ? 1 : Math.max(0, dentro / alturas.length - 0.5));
-        if (esTonica(a, k)) tonica += w;
+        const r = relaciones(a)[ik]!;
+        diatonico += w * r.encaje;
+        if (r.tonica) tonica += w;
         if (i === 0) return;
         cadencia *= UMBRALES.memoriaCadencia;
         const f = fuerzaCadencia(this.acordes[i - 1]!, a, k);
         if (f) cadencia = Math.max(cadencia, f + cadencia * 0.4);
       });
       const primero = this.acordes[0];
-      const inicio = primero && n <= 8 && esTonica(primero, k) ? 0.08 : 0;
+      const inicio = primero && n <= 8 && esTonica(primero, k) ? UMBRALES.pesoInicio : 0;
       const puntaje =
         ks +
         UMBRALES.pesoDiatonico * diatonico +
@@ -197,16 +190,15 @@ export class EstimadorTonalidad {
     const n = this.acordes.length;
     const margen = mejor.puntaje - segunda.puntaje;
 
-    if (!this.actual) {
-      const distintos = new Set(this.acordes.map((a) => a.raiz)).size;
-      if (n >= UMBRALES.acordesProbable && distintos >= 3 && margen >= UMBRALES.margenProbable) {
-        this.actual = { tonica: mejor.tonica, modo: mejor.modo };
-        this.estado = margen >= UMBRALES.margenEstable && n >= UMBRALES.acordesEstable ? 'estable' : 'probable';
-      }
+    const firme = n >= UMBRALES.acordesEstable && margen >= UMBRALES.margenEstable;
+    if (!this.actual || this.estado !== 'estable') {
+      const previa = this.actual && this.candidatas.find((c) => mismaTonalidad(c, this.actual));
+      const cede = !previa || mejor.puntaje - previa.puntaje >= UMBRALES.margenCorreccion;
+      if (cede) this.actual = { tonica: mejor.tonica, modo: mejor.modo };
+      this.estado = firme && mismaTonalidad(this.actual, mejor) ? 'estable' : 'probable';
       return;
     }
 
-    const estable = this.estado === 'estable';
     const vigente = this.candidatas.find((c) => mismaTonalidad(c, this.actual))!;
     // Vecinas como Sol y Re se turnan el primer lugar al modular: cada una lleva su propia cuenta.
     for (const c of this.candidatas) {
@@ -214,17 +206,10 @@ export class EstimadorTonalidad {
       const paso = Math.min(UMBRALES.aporteMaximo, c.puntaje - vigente.puntaje - UMBRALES.deriva);
       this.ventajas.set(id, Math.max(0, (this.ventajas.get(id) ?? 0) + paso));
     }
-    if (mismaTonalidad(this.actual, mejor)) {
-      if (!estable && n >= UMBRALES.acordesEstable && margen >= UMBRALES.margenEstable) this.estado = 'estable';
-      return;
-    }
+    if (mismaTonalidad(this.actual, mejor)) return;
     const suma = this.ventajas.get(`${mejor.tonica}${mejor.modo}`) ?? 0;
-    const cambia = estable
-      ? suma >= UMBRALES.sumaCambio && margen >= UMBRALES.margenProbable && this.evidenciaNueva(mejor, this.actual)
-      : suma >= UMBRALES.sumaCorreccion;
-    if (cambia) {
+    if (suma >= UMBRALES.sumaCambio && margen >= UMBRALES.margenProbable && this.evidenciaNueva(mejor, this.actual)) {
       this.actual = { tonica: mejor.tonica, modo: mejor.modo };
-      this.estado = estable || margen >= UMBRALES.margenEstable ? 'estable' : 'probable';
       this.ventajas.clear();
     }
   }
