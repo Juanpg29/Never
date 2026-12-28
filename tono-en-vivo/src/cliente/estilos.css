@@ -61,7 +61,8 @@ input, select { min-height: 48px; width: 100%; padding: 0.5rem 0.75rem; border: 
 .cifra b { font-size: 0.72em; font-weight: 700; color: var(--azul); }
 
 /* Lectura */
-.lectura { position: relative; display: grid; min-height: 0; min-width: 0; height: 100%; grid-template-rows: minmax(0, 0.3fr) minmax(0, 1fr) minmax(0, 0.26fr) auto; gap: 0.5rem; text-align: center; }
+.lectura { position: relative; display: grid; min-height: 0; min-width: 0; height: 100%; grid-template-rows: minmax(6.4rem, 0.3fr) minmax(0, 1fr) minmax(4.6rem, 0.26fr) auto; gap: 0.5rem; text-align: center; }
+.lectura:has(> .cancion) { padding-top: calc(clamp(1rem, 4.2vmin, 1.4rem) * 1.8); }
 .lectura section { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
 .lectura h2 { color: var(--quieto); font-weight: 500; }
 .clave { color: var(--ambar); }
@@ -107,7 +108,7 @@ input, select { min-height: 48px; width: 100%; padding: 0.5rem 0.75rem; border: 
 .contador { font-weight: 600; margin-left: auto; }
 .franja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 1rem; border: 1px solid var(--ambar); border-radius: 8px; grid-row: 2; }
 .mesa { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.6rem; min-height: 0; grid-row: 3; }
-.monitor { display: grid; grid-template-rows: minmax(280px, 1fr) auto auto; gap: 0.6rem; min-height: 0; }
+.monitor { display: grid; grid-template-rows: minmax(260px, 1fr) auto auto auto; gap: 0.6rem; min-height: 0; }
 .alternativas { min-height: 1.5em; text-align: center; color: var(--quieto); }
 .alternativas span + span { margin-left: 1.5em; }
 .piano { display: grid; gap: 0.3rem; }
@@ -142,7 +143,7 @@ details > details { padding-left: 0.8rem; }
 kbd { font: inherit; font-weight: 500; opacity: 0.65; margin-left: 0.6em; }
 @media (max-width: 900px) {
   .mesa { grid-template-columns: minmax(0, 1fr); }
-  .monitor { grid-template-rows: 46dvh auto auto; }
+  .monitor { grid-template-rows: 46dvh auto auto auto; }
   aside { max-height: none; }
   kbd { display: none; }
   .mandos { position: static; }
@@ -166,8 +167,66 @@ dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 .tonicas button { min-height: 60px; font-size: 1.25rem; padding: 0.3rem; }
 
 /* Inicio y mensajes */
-.inicio, .mensaje { min-height: 100dvh; max-width: 26rem; margin: 0 auto; padding: 2rem 1.2rem; display: grid; align-content: center; gap: 1.2rem; }
-.inicio h1, .mensaje h1 { font-size: 2.6rem; line-height: 1.05; font-weight: 800; font-stretch: 85%; }
-.inicio form { display: grid; gap: 0.6rem; margin-top: 1rem; }
-.inicio #codigo { font-size: 2.2rem; font-weight: 700; letter-spacing: 0.12em; text-align: center; text-transform: uppercase; min-height: 72px; }
+.mensaje { min-height: 100dvh; max-width: 26rem; margin: 0 auto; padding: 2rem 1.2rem; display: grid; align-content: center; gap: 1.2rem; }
+.mensaje h1 { font-size: 2.6rem; line-height: 1.05; font-weight: 800; font-stretch: 85%; }
+.portada { max-width: 1240px; margin: 0 auto; padding: 0.8rem clamp(1rem, 4vw, 3rem) 3rem; }
+.portada > .barra strong { font-size: 1.1rem; }
+.portada > .barra img { border-radius: 8px; border: 1px solid var(--borde); }
+.portada main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: center; padding-top: clamp(1.5rem, 6vh, 4.5rem); }
+.entrada { display: grid; gap: 1.1rem; }
+.entrada h1 { font-size: clamp(2.7rem, 5.6vw, 4.6rem); line-height: 0.98; font-weight: 800; font-stretch: 82%; letter-spacing: -0.015em; text-wrap: balance; }
+.entrada > p:not(.nota) { font-size: 1.15rem; color: var(--quieto); max-width: 34ch; }
+.entrada form { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+.entrada label { font-weight: 600; }
+.entrar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+.entrar button { min-height: 64px; }
+#codigo { font-size: 1.9rem; font-weight: 700; letter-spacing: 0.12em; text-align: center; text-transform: uppercase; min-height: 64px; }
+.demo { display: grid; gap: 0.8rem; }
+.demo-lectura { height: clamp(300px, 46vh, 430px); }
+.demo .pedal { display: none; }
+.demo .piano svg { height: 84px; }
+.demo figcaption { color: var(--quieto); font-size: 0.9rem; text-align: center; }
+.razones { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6rem 2rem; border-top: 1px solid var(--borde); padding-top: 1.8rem; }
+.razones dt { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.3rem; }
+.razones dd { margin: 0; color: var(--quieto); }
+@media (max-width: 900px) {
+  .portada main { grid-template-columns: minmax(0, 1fr); padding-top: 1.4rem; }
+  .razones { grid-template-columns: minmax(0, 1fr); }
+  .demo-lectura { height: 350px; }
+}
+@media (min-width: 560px) and (max-width: 900px) { .razones { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 420px) { .entrar { grid-template-columns: minmax(0, 1fr); } }
+
+/* Señales, canción y repertorio */
+.senal { position: absolute; inset: 0 0 auto; z-index: 3; display: grid; place-items: center; min-height: 34%; background: var(--texto); color: #000; border-radius: 8px; font-size: clamp(2.6rem, 15vmin, 7rem); font-weight: 800; font-stretch: 80%; line-height: 1; }
+.cancion { position: absolute; inset: 0 0 auto; display: flex; justify-content: center; align-items: baseline; gap: 0.7em; min-width: 0; font-size: clamp(1rem, 4.2vmin, 1.4rem); }
+.cancion span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quieto); }
+.cancion strong { background: var(--texto); color: #000; border-radius: 4px; padding: 0 0.5em; white-space: nowrap; }
+.senales { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.senales button { flex: 1 1 auto; min-height: 46px; padding: 0.4rem 0.6rem; }
+.senales button[aria-pressed='true'] { background: var(--texto); color: #000; border-color: var(--texto); }
+.senales kbd { margin-left: 0.4em; }
+.canciones { list-style: none; padding: 0; margin: 0.4rem 0 0.8rem; display: grid; gap: 0.35rem; }
+.canciones li { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.canciones li > button:first-child { display: flex; justify-content: space-between; gap: 0.8rem; text-align: left; }
+.canciones span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canciones small { color: var(--ambar); white-space: nowrap; }
+.hoja { background: #fff; color: #000; border-radius: 8px; padding: 1.2rem; display: grid; gap: 0.8rem; }
+.hoja h3 { font-size: 1.5rem; line-height: 1.1; font-weight: 800; }
+.hoja .tono { margin-top: -0.6rem; font-weight: 600; }
+.hoja h4 { font-size: 0.95rem; border-bottom: 1px solid #000; margin-bottom: 0.3rem; }
+.hoja .nota { color: #444; }
+.hoja .cifra b { color: inherit; font-size: 1em; }
+.linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1.3rem; font-size: 1.35rem; font-weight: 700; }
+.linea em { font-style: normal; font-weight: 500; font-size: 1rem; }
+.fila .campo.ancho { width: 100%; }
+@media print {
+  @page { margin: 18mm; }
+  body, dialog { background: #fff; }
+  .lider > :not(.mesa), .monitor, aside > :not(:has(dialog[open])), dialog[open] .dialogo > :not(.hoja), aside details > :not(dialog) { display: none !important; }
+  .lider, .mesa, aside { display: block; padding: 0; max-height: none; overflow: visible; }
+  dialog[open] { inset: 0 auto auto 0; margin: 0; border: 0; width: 100%; max-width: none; max-height: none; overflow: visible; }
+  dialog::backdrop { display: none; }
+  .hoja { padding: 0; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

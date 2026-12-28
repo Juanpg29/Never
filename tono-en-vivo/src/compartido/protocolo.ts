@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EstadoMusical } from './estado';
+import { PARTES, SENALES, type EstadoMusical } from './estado';
 import { CALIDADES } from './musica';
 
 export const VERSION = 1;
@@ -32,6 +32,10 @@ export const EsquemaEstado = z.strictObject({
   dandoTono: z.boolean(),
   pausado: z.boolean(),
   aviso: z.strictObject({ n: z.int().min(0), tipo: z.enum(['modulacion', 'lider']), desde: tonalidad.nullable(), hacia: tonalidad }).nullable(),
+  // Con valor por defecto: una página del líder abierta antes de publicar esta versión sigue sirviendo.
+  titulo: z.string().max(80).nullable().default(null),
+  parte: z.enum(PARTES).nullable().default(null),
+  senal: z.strictObject({ n: z.int().min(0), id: z.enum(SENALES) }).nullable().default(null),
   historial: z.array(acorde).max(3),
 }) satisfies z.ZodType<EstadoMusical>;
 

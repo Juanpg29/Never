@@ -85,6 +85,12 @@ Según la [página de precios de Durable Objects](https://developers.cloudflare.
 7. Toque C F G7 C hasta ver «Do mayor». Pase a Re mayor con A7, D y G: la tonalidad cambia tras varios acordes.
 8. Ponga un celular en modo avión diez segundos y quítelo: debe volver solo al acorde actual.
 
+## Repertorio y hoja de acordes
+
+En **Canciones** guarde el nombre y el tono. Al elegir una, la banda ve ambos antes de la primera nota, y los cambios de tono se siguen detectando. Mientras toca, la hoja se escribe sola: las partes salen de las señales y las vueltas repetidas se pliegan (×2). Puede guardarla, copiarla o imprimirla. No registra compases ni letra.
+
+Las canciones se guardan en el navegador del pianista: no pasan a otra computadora y se pierden si borra los datos del sitio.
+
 ## Durante la canción
 
 | Control | Tecla | Para qué |
@@ -95,6 +101,7 @@ Según la [página de precios de Durable Objects](https://developers.cloudflare.
 | Volver a automático | | Quitar lo fijado. |
 | Nueva canción | Shift+N | Empezar de cero. |
 | Pausar | P | La banda ve «En pausa» y no recibe lo que toque. |
+| Señales a la banda | 1 a 9 | Intro, verso, coro, puente, final, otra vez, suave, fuerte, solo piano. |
 | Limpiar notas | | Si una nota queda pegada. |
 
 El tono aparece con el **primer acorde**, marcado «Probable». Si la canción no empezó en su tónica, se corrige solo en los acordes siguientes y pasa a «Estable». Para no depender de eso, use **Dar el tono**.
@@ -135,6 +142,17 @@ Al cambiar de tonalidad acierta en 90 %, con una mediana de 7 acordes. Una vez c
 El motor consulta una base de datos (`src/motor/atlas.ts`) con 33 tipos de acorde sobre las 12 notas, comparados con las 24 tonalidades: 9.504 relaciones.
 
 **Medir con equipos físicos.** Los relojes de dos aparatos no coinciden, así que restar sus horas no sirve. Grabe en un mismo video a 240 cuadros por segundo la mano sobre el teclado y el celular. Cuente los cuadros entre que baja la última tecla y cambia la pantalla: cada cuadro son 4,2 ms. Repita al menos 30 veces.
+
+## En qué se diferencia
+
+Comparación de diciembre de 2026, hecha con las descripciones públicas de cada app, sin instalarlas.
+
+| Tipo de app | Ejemplos | Qué hace | Qué no indica |
+|---|---|---|---|
+| Identifica acordes MIDI | WhatChord, ChordBeam, ChordViewer | Nombra lo que se toca en ese equipo | Enviarlo a los celulares de la banda |
+| Comparte el teclado | Chordwatch (LivePlay) | Otro usuario de Chordwatch ve las teclas | Vista por músico en el celular, sin instalar |
+| Sincroniza hojas escritas | OnSong, StageSync, Chordmo, ChartBuilder | La banda ve la misma canción y tono | Detectar lo que el pianista improvisa |
+| **Tono en Vivo** | | Detecta lo que se toca y lo muestra a cada músico en su notación | No tiene letras, pistas ni metrónomo |
 
 ## Herramientas
 

@@ -1,5 +1,5 @@
 import type { EstadoMusical } from '../compartido/estado';
-import { estadoVacio } from '../compartido/estado';
+import { estadoVacio, PARTES, type Parte, type Senal } from '../compartido/estado';
 import { mismaTonalidad, mismoAcorde, NOTAS_DE, type Acorde, type Tonalidad } from '../compartido/musica';
 import { alturasDe, leerAcorde, type Confianza, type Lectura } from './acordes';
 import type { EventoMidi } from './midi';
@@ -74,6 +74,7 @@ export class Motor {
   private lecturas: Lectura['candidatos'] = [];
   private candidatoTono: { nota: number; t: number } | null = null;
   private avisos = 0;
+  private senales = 0;
 
   private cancelar: Partial<Record<'grupo' | 'espera' | 'anterior' | 'tono' | 'nota', () => void>> = {};
 
@@ -179,7 +180,8 @@ export class Motor {
     this.publicar({ tonalidad: this.claveAutomatica(), dandoTono: false });
   }
 
-  nuevaCancion(): void {
+  /** Con una canción del repertorio, el tono es correcto antes de tocar y aún puede modular. */
+  nuevaCancion(cancion?: { titulo: string; tonalidad: Tonalidad | null }): void {
     this.olvidarEnCurso();
     this.vigente = null;
     this.ataques = [];
@@ -187,8 +189,15 @@ export class Motor {
     this.lecturas = [];
     this.clave.reiniciar();
     this.fijada = false;
-    this.estado = { ...estadoVacio(this.estado.fuente, this.estado.teclado) };
+    if (cancion?.tonalidad?.modo) this.clave.sembrar(cancion.tonalidad);
+    this.estado = { ...estadoVacio(this.estado.fuente, this.estado.teclado), titulo: cancion?.titulo ?? null, tonalidad: this.claveAutomatica() };
     this.alCambiar(this.estado);
+  }
+
+  /** Seña a la banda. Una parte (coro, puente…) queda a la vista hasta la siguiente. */
+  senalar(id: Senal): void {
+    const parte = (PARTES as readonly Senal[]).includes(id) ? (id as Parte) : this.estado.parte;
+    this.publicar({ senal: { n: ++this.senales, id }, parte });
   }
 
   pausar(pausado: boolean): void {
@@ -200,6 +209,7 @@ export class Motor {
   /** Recupera el contexto tras recargar la página del líder. */
   restaurar(e: EstadoMusical): void {
     this.estado = {
+      ...estadoVacio(),
       ...e,
       fuente: this.estado.fuente,
       teclado: this.estado.teclado,
@@ -208,6 +218,7 @@ export class Motor {
       acorde: e.acorde ? { ...e.acorde, vigente: false } : null,
     };
     this.avisos = e.aviso?.n ?? 0;
+    this.senales = e.senal?.n ?? 0;
     this.fijada = e.tonalidad?.estado === 'fijada';
     if (e.tonalidad) this.clave.sembrar(e.tonalidad, e.tonalidad.estado === 'probable' ? 'probable' : 'estable');
     this.alCambiar(this.estado);

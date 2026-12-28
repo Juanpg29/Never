@@ -80,3 +80,13 @@ describe('grados y avisos', () => {
     expect(textoModulacion({ tonica: 0, modo: null }, mayor(2))).toBeNull();
   });
 });
+
+it('números: iguales en cualquier tono, y cifrado si aún no hay tono', () => {
+  const n = (raiz: number, calidad: 'M' | 'm', bajo: number, tonica: number) => {
+    const t = textoAcorde({ raiz, calidad, bajo }, { tonica, modo: 'mayor' }, 'numeros', 'auto');
+    return t.raiz + t.sufijo + (t.bajo ? `/${t.bajo}` : '');
+  };
+  expect([n(0, 'M', 4, 0), n(9, 'm', 9, 0), n(10, 'M', 10, 0)]).toEqual(['1/3', '6m', '♭7']);
+  expect(n(2, 'M', 6, 2)).toBe('1/3');
+  expect(textoAcorde({ raiz: 0, calidad: 'M', bajo: 0 }, null, 'numeros', 'auto').raiz).toBe('C');
+});

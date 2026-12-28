@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LARGO_CODIGO, limpiarCodigo } from '../compartido/protocolo';
+import { Demo } from './Demo';
 import { pedir } from './red';
 
 const ERRORES: Record<string, string> = {
@@ -25,17 +26,36 @@ export function Inicio() {
   };
 
   return (
-    <main className="inicio">
-      <h1>Tono en Vivo</h1>
-      <p>El pianista toca. La banda ve el tono, el acorde y el bajo.</p>
-      <form onSubmit={(e) => void entrar(e)}>
-        <label htmlFor="codigo">Código de la sala</label>
-        <input id="codigo" value={codigo} onChange={(e) => poner(limpiarCodigo(e.target.value))} autoComplete="off" autoCapitalize="characters" spellCheck={false}
-          inputMode="text" maxLength={12} aria-describedby={error ? 'error-codigo' : undefined} />
-        {error && <p id="error-codigo" className="error" role="alert">{error}</p>}
-        <button type="submit" className="principal" disabled={ocupado}>{ocupado ? 'Entrando' : 'Entrar a la sala'}</button>
-      </form>
-      <a className="boton" href="/lider">Soy el pianista: dirigir</a>
-    </main>
+    <div className="portada">
+      <header className="barra">
+        <img src="/icono.svg" alt="" width="36" height="36" />
+        <strong>Tono en Vivo</strong>
+        <span className="hueco" />
+        <a className="boton" href="/lider">Soy el pianista</a>
+      </header>
+      <main>
+        <section className="entrada">
+          <h1>Toque libre.<br />La banda lo sigue.</h1>
+          <p>Conecte su teclado y cada músico lee en su celular el tono, el acorde y el bajo que suenan en ese momento.</p>
+          <form onSubmit={(e) => void entrar(e)}>
+            <label htmlFor="codigo">Código de la sala</label>
+            <div className="entrar">
+              <input id="codigo" value={codigo} onChange={(e) => poner(limpiarCodigo(e.target.value))} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                inputMode="text" maxLength={12} aria-describedby={error ? 'error-codigo' : undefined} />
+              <button type="submit" className="principal" disabled={ocupado}>{ocupado ? 'Entrando' : 'Entrar a la sala'}</button>
+            </div>
+            {error && <p id="error-codigo" className="error" role="alert">{error}</p>}
+          </form>
+          <p className="nota">Los músicos no instalan nada ni crean cuenta. También pueden escanear el QR del pianista.</p>
+        </section>
+        <Demo />
+        <dl className="razones">
+          <div><dt>Sin partitura previa</dt><dd>Lee lo que usted toca, aunque lo esté improvisando. También los cambios de tono.</dd></div>
+          <div><dt>Cada uno en su idioma</dt><dd>Do Re Mi, C D E o números. Transpuesto para Si♭, Mi♭ o guitarra con cejilla.</dd></div>
+          <div><dt>Señales sin levantar la mano</dt><dd>Coro, puente, otra vez, suave: un toque y toda la banda lo ve.</dd></div>
+          <div><dt>La hoja se escribe sola</dt><dd>Al terminar, los acordes quedan listos para guardar, copiar o imprimir.</dd></div>
+        </dl>
+      </main>
+    </div>
   );
 }

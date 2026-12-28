@@ -6,6 +6,7 @@ import { AJUSTES_MOTOR, Motor, type AjustesMotor, type MonitorLider } from '../m
 import { guardar, leer, marca, Observable } from './almacen';
 import { claveDispositivo, EntradaMidi } from './entradaMidi';
 import { ConexionLider, pedir } from './red';
+import { Escriba, type Paso } from '../motor/hoja';
 import { RelojNavegador } from './reloj';
 
 export interface UltimaSenal {
@@ -16,7 +17,18 @@ export interface UltimaSenal {
   pedalVisto: boolean;
   veces: number;
 }
+export interface Cancion {
+  id: string;
+  titulo: string;
+  tonalidad: Tonalidad | null;
+  pasos: Paso[];
+}
 export interface VistaConsola {
+  canciones: Cancion[];
+  /** Canción del repertorio que está sonando. */
+  cancion: string | null;
+  /** Hoja de lo que se está tocando. */
+  pasos: Paso[];
   estado: EstadoMusical;
   monitor: MonitorLider;
   ajustes: AjustesMotor;
@@ -41,6 +53,7 @@ export class Consola extends Observable<VistaConsola> {
   readonly motor: Motor;
   readonly midi: EntradaMidi;
   sala: ConexionLider | null = null;
+  private escriba = new Escriba();
   private usado = false;
   private cuadro = 0;
   private pasosPrueba: (() => void)[] = [];
@@ -50,7 +63,11 @@ export class Consola extends Observable<VistaConsola> {
     super({} as VistaConsola);
     const ajustes = this.ajustesDe(null);
     this.motor = new Motor(this.reloj, ajustes, (e) => this.alCambiarEstado(e));
+    // Recargar la página a mitad de canción no pierde la hoja.
+    const enCurso = leer<{ cancion: string | null; pasos: Paso[] }>('enCurso', { cancion: null, pasos: [] });
+    this.escriba.reiniciar(enCurso.pasos);
     this.valor = {
+      canciones: leer<Cancion[]>('canciones', []), cancion: enCurso.cancion, pasos: enCurso.pasos,
       estado: this.motor.actual, monitor: this.motor.monitor(), ajustes, senal: SIN_SENAL, prueba: false,
       controlTono: leer<number | null>('controlTono', null), aprendiendo: false, errorSala: null, creando: false,
     };
@@ -121,6 +138,7 @@ export class Consola extends Observable<VistaConsola> {
       marca('acorde', estado.acorde);
     }
     this.sala?.publicar();
+    if (this.escriba.anotar(estado, this.reloj.ahora())) this.guardarHoja(this.valor.cancion);
     this.poner({ estado, monitor: this.motor.monitor() });
   }
 
@@ -148,9 +166,36 @@ export class Consola extends Observable<VistaConsola> {
   // ─── Dirección ──────────────────────────────────────────────────────────
 
   nuevaCancion(): void {
+    this.comenzar(null);
+  }
+  empezar(c: Cancion): void {
+    this.comenzar(c);
+  }
+  private comenzar(c: Cancion | null): void {
     this.usado = true;
-    this.motor.nuevaCancion();
+    this.escriba.reiniciar();
+    this.guardarHoja(c?.id ?? null);
+    this.motor.nuevaCancion(c ?? undefined);
     this.sala?.nuevaCancion();
+  }
+  private guardarHoja(cancion: string | null): void {
+    const pasos = [...this.escriba.pasos];
+    guardar('enCurso', { cancion, pasos });
+    this.poner({ cancion, pasos });
+  }
+  /** Con el mismo `id`, reemplaza la que había. */
+  guardarCancion(c: Omit<Cancion, 'id'> & { id?: string }): void {
+    const nueva: Cancion = { id: c.id || crypto.randomUUID(), titulo: c.titulo.trim().slice(0, 80), tonalidad: c.tonalidad, pasos: c.pasos };
+    const { canciones } = this.valor;
+    const esta = canciones.some((x) => x.id === nueva.id);
+    this.ponerCanciones(esta ? canciones.map((x) => (x.id === nueva.id ? nueva : x)) : [...canciones, nueva]);
+  }
+  borrarCancion(id: string): void {
+    this.ponerCanciones(this.valor.canciones.filter((c) => c.id !== id));
+  }
+  private ponerCanciones(canciones: Cancion[]): void {
+    guardar('canciones', canciones);
+    this.poner({ canciones });
   }
   fijar(k?: Tonalidad): void {
     this.usado = true;

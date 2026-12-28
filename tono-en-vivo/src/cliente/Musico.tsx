@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { estadoVacio, type EstadoMusical } from '../compartido/estado';
+import { estadoVacio } from '../compartido/estado';
 import { CREDENCIAL, SALA_ID } from '../compartido/protocolo';
 import { marca } from './almacen';
 import { GUSTOS, Lectura, textoConcierto, type Gustos, type VistaElegida } from './Lectura';
@@ -42,20 +42,20 @@ function Mensaje({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-/** Muestra un aviso unos segundos, y solo si llegó en vivo: quien entra tarde no ve noticias viejas. */
-export function useAviso(e: EstadoMusical | null, enVivo: boolean): EstadoMusical['aviso'] {
-  const [visible, poner] = useState<EstadoMusical['aviso']>(null);
+/** Muestra una novedad unos segundos, y solo si llegó en vivo: quien entra tarde no ve noticias viejas. */
+export function useReciente<T extends { n: number }>(novedad: T | null | undefined, enVivo: boolean, ms: number): T | null {
+  const [visible, poner] = useState<T | null>(null);
   const visto = useRef<number | null>(null);
-  const n = e?.aviso?.n ?? null;
+  const n = novedad?.n ?? null;
   useEffect(() => {
     const nuevo = n !== null && n !== visto.current && enVivo;
     visto.current = n;
     if (n === null) poner(null);
     if (!nuevo) return;
-    poner(e!.aviso);
-    const h = setTimeout(() => poner(null), 6000);
+    poner(novedad!);
+    const h = setTimeout(() => poner(null), ms);
     return () => clearTimeout(h);
-    // Solo interesa cuándo aparece un aviso con número nuevo.
+    // Solo interesa cuándo aparece una novedad con número nuevo.
   }, [n]);
   return visible;
 }
@@ -84,7 +84,8 @@ function Pantalla({ conexion }: { conexion: ConexionMusico }) {
   const [g, ponerGustos] = useGuardado<Gustos>('gustos', GUSTOS);
   const gustos = { ...GUSTOS, ...g };
   const [ajustes, abrirAjustes] = useState(false);
-  const aviso = useAviso(v.estado, v.enVivo);
+  const aviso = useReciente(v.estado?.aviso, v.enVivo, 6000);
+  const senal = useReciente(v.estado?.senal, v.enVivo, 4000);
   const [pantalla] = usePantallaEncendida();
   const completa = usePantallaCompleta();
   const e = v.estado ?? estadoVacio();
@@ -120,7 +121,7 @@ function Pantalla({ conexion }: { conexion: ConexionMusico }) {
         <button type="button" className="suave" onClick={() => abrirAjustes(true)}>Mi vista</button>
       </header>
 
-      <Lectura e={e} g={gustos} atenuada={!red.viva} aviso={aviso} />
+      <Lectura e={e} g={gustos} atenuada={!red.viva} aviso={aviso} senal={senal} />
 
       {ajuste && (
         <footer className="local" data-prueba="ajuste">
@@ -139,8 +140,8 @@ function Pantalla({ conexion }: { conexion: ConexionMusico }) {
           <Opciones nombre="Cejilla en el traste" valor={gustos.ajuste.traste} alElegir={(traste) => cambiar({ ajuste: { tipo: 'cejilla', traste } })}
             opciones={Array.from({ length: 9 }, (_, i) => [i + 1, String(i + 1)] as [number, string])} />
         )}
-        <Opciones nombre="Nombres" valor={gustos.notacion} alElegir={(notacion) => cambiar({ notacion })}
-          opciones={[['ambas', 'Ambos'], ['latina', 'Do Re Mi'], ['cifrado', 'C D E']]} />
+        <Opciones nombre="Cómo leo los acordes" valor={gustos.notacion} alElegir={(notacion) => cambiar({ notacion })}
+          opciones={[['ambas', 'Do y C'], ['latina', 'Do Re Mi'], ['cifrado', 'C D E'], ['numeros', 'Números 1 4 5']]} />
         <Opciones nombre="Alteraciones" valor={gustos.alteraciones} alElegir={(alteraciones) => cambiar({ alteraciones })}
           opciones={[['auto', 'Según la tonalidad'], ['bemoles', 'Bemoles ♭'], ['sostenidos', 'Sostenidos ♯']]} />
         <Interruptor texto="Acorde simplificado" valor={gustos.sencillo} alCambiar={(sencillo) => cambiar({ sencillo })} />

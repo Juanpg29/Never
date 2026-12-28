@@ -1,4 +1,4 @@
-import type { EstadoMusical } from '../compartido/estado';
+import type { EstadoMusical, Senal } from '../compartido/estado';
 import type { Acorde, Tonalidad } from '../compartido/musica';
 import { mod12 } from '../compartido/musica';
 import {
@@ -19,6 +19,9 @@ export interface Gustos {
 }
 export const GUSTOS: Gustos = { vista: 'completa', notacion: 'ambas', alteraciones: 'auto', ajuste: { tipo: 'concierto' }, grados: false, sencillo: false, historial: false };
 
+export const NOMBRE_SENAL: Record<Senal, string> = {
+  intro: 'Intro', verso: 'Verso', coro: 'Coro', puente: 'Puente', final: 'Final', otra: 'Otra vez', suave: 'Suave', fuerte: 'Fuerte', solo: 'Solo piano',
+};
 const ESTADO_CLAVE = { probable: 'Probable', estable: 'Estable', fijada: 'Fijado por el líder' } as const;
 
 /** Traduce el estado de la sala (siempre en tono de concierto) a lo que lee este músico. Una sola vez, aquí. */
@@ -47,7 +50,7 @@ const medidaDe = (a: Acorde, k: Tonalidad | null, g: Gustos) => {
 };
 
 /** La lectura del músico. El monitor del líder usa exactamente la misma. */
-export function Lectura({ e, g, atenuada, aviso }: { e: EstadoMusical; g: Gustos; atenuada: boolean; aviso: EstadoMusical['aviso'] }) {
+export function Lectura({ e, g, atenuada, aviso, senal = null }: { e: EstadoMusical; g: Gustos; atenuada: boolean; aviso: EstadoMusical['aviso']; senal?: EstadoMusical['senal'] }) {
   const { n, k, visto, acorde, historial, nota } = leerPara(e, g);
   const vigente = !!e.acorde?.vigente && !atenuada;
   // La nota sola manda mientras no haya un acorde sonando.
@@ -84,7 +87,7 @@ export function Lectura({ e, g, atenuada, aviso }: { e: EstadoMusical; g: Gustos
         <div />
       )}
       <p className="frase">
-        {!mandaNota && visto && g.notacion === 'ambas' && <Mus>{textoAcorde(visto, k, 'ambas', g.alteraciones).frase}</Mus>}
+        {!mandaNota && visto && (g.notacion === 'ambas' || g.notacion === 'numeros') && <Mus>{textoAcorde(visto, k, 'ambas', g.alteraciones).frase}</Mus>}
         {!mandaNota && gr && <span className="grado">Grado <Mus>{gr}</Mus></span>}
         {!mandaNota && g.sencillo && acorde && visto && acorde.calidad !== visto.calidad && <span className="grado">Simplificado</span>}
       </p>
@@ -93,7 +96,9 @@ export function Lectura({ e, g, atenuada, aviso }: { e: EstadoMusical; g: Gustos
 
   return (
     <div className={`lectura vista-${g.vista} ${atenuada ? 'atenuada' : ''}`}>
-      {aviso && <Aviso aviso={aviso} n={n} g={g} />}
+      {(e.titulo || e.parte) && <p className="cancion" data-prueba="cancion">{e.parte && <strong>{NOMBRE_SENAL[e.parte]}</strong>}{e.titulo && <span>{e.titulo}</span>}</p>}
+      {senal && <div className="senal" role="status" data-prueba="senal-banda">{NOMBRE_SENAL[senal.id]}</div>}
+      {aviso && !senal && <Aviso aviso={aviso} n={n} g={g} />}
       {g.vista === 'completa' && <>{Clave}{Centro}{Bajo}</>}
       {g.vista === 'tono' && <>{Clave}{Centro}</>}
       {g.vista === 'acordes' && <>{Clave}{Centro}</>}
@@ -109,12 +114,13 @@ export function Lectura({ e, g, atenuada, aviso }: { e: EstadoMusical; g: Gustos
 
 function textoBajo(a: Acorde | null, bajo: number, k: Tonalidad | null, g: Gustos): string {
   // El nombre del bajo sale del mismo acorde: en D/F♯ el bajista lee Fa♯, no Sol♭.
+  if (g.notacion === 'numeros' && k) return textoNota(bajo, k, 'numeros', g.alteraciones);
   const t = a && a.bajo !== a.raiz ? textoAcorde(a, k, g.notacion === 'latina' ? 'latina' : 'cifrado', g.alteraciones).bajo : null;
-  if (t && g.notacion !== 'ambas') return t;
+  if (t && (g.notacion === 'latina' || g.notacion === 'cifrado')) return t;
   if (t) return `${textoAcorde(a!, k, 'latina', g.alteraciones).bajo} · ${t}`;
   if (a) {
     const r = (x: Notacion) => textoAcorde({ ...a, bajo: a.raiz }, k, x, g.alteraciones).raiz;
-    return g.notacion === 'ambas' ? `${r('latina')} · ${r('cifrado')}` : r(g.notacion);
+    return g.notacion === 'latina' || g.notacion === 'cifrado' ? r(g.notacion) : `${r('latina')} · ${r('cifrado')}`;
   }
   return textoNota(bajo, k, g.notacion, g.alteraciones);
 }
@@ -122,7 +128,7 @@ function textoBajo(a: Acorde | null, bajo: number, k: Tonalidad | null, g: Gusto
 function Aviso({ aviso, n, g }: { aviso: NonNullable<EstadoMusical['aviso']>; n: number; g: Gustos }) {
   const hacia = transportarTonalidad(aviso.hacia, n);
   const desde = aviso.desde && transportarTonalidad(aviso.desde, n);
-  const nombre = (k: Tonalidad) => textoTonalidad(k, g.notacion === 'ambas' ? 'latina' : g.notacion, g.alteraciones);
+  const nombre = (k: Tonalidad) => textoTonalidad(k, g.notacion === 'cifrado' ? 'cifrado' : 'latina', g.alteraciones);
   const sentido = desde && textoModulacion(desde, hacia);
   return (
     <div className="aviso" role="status">

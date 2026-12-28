@@ -4,7 +4,7 @@ import { intervaloCorto, mod12, type Acorde, type Calidad, type Modo, type Tonal
  * Nombres musicales. Cada nota es una posición en el círculo de quintas
  * (Fa −1, Do 0, Sol 1 … Fa♯ 6, Si♭ −2): así C/E transportado da D/F♯ y nunca D/G♭.
  */
-export type Notacion = 'ambas' | 'latina' | 'cifrado';
+export type Notacion = 'numeros' | 'ambas' | 'latina' | 'cifrado';
 export type Alteraciones = 'auto' | 'bemoles' | 'sostenidos';
 export type Quinta = number;
 
@@ -77,6 +77,10 @@ const PALABRAS: Record<Calidad, string> = {
   '13': 'trecena', maj13: 'mayor trecena', m13: 'menor trecena',
 };
 
+const NUMEROS = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7'];
+/** Sistema de números: 1, 4, 5, 6m… Igual en cualquier tono. */
+const numero = (clase: number, k: Tonalidad) => NUMEROS[mod12(clase - k.tonica)]!;
+
 export interface TextoAcorde {
   raiz: string;
   sufijo: string;
@@ -89,25 +93,27 @@ export function textoAcorde(a: Acorde, k: Tonalidad | null, notacion: Notacion, 
   const qb = quintaBajo(a, qr, k, alteraciones);
   const nombrar = notacion === 'latina' ? latina : cifrado;
   const invertido = a.bajo !== a.raiz;
+  // Los números cuentan desde la tónica; sin tonalidad no significan nada y se lee el cifrado.
+  const enNumeros = notacion === 'numeros' && k !== null;
   // «Do con bajo en Mi», «Re menor séptima», «Do mayor».
   const base = a.calidad === 'M' && invertido ? latina(qr) : `${latina(qr)} ${PALABRAS[a.calidad]}`;
   return {
-    raiz: nombrar(qr),
+    raiz: enNumeros ? numero(a.raiz, k) : nombrar(qr),
     sufijo: SUFIJO[a.calidad],
-    bajo: invertido ? nombrar(qb) : null,
+    bajo: invertido ? (enNumeros ? numero(a.bajo, k) : nombrar(qb)) : null,
     frase: invertido ? `${base} con bajo en ${latina(qb)}` : base,
   };
 }
 
 export function textoNota(clase: number, k: Tonalidad | null, n: Notacion, alteraciones: Alteraciones): string {
   const q = quintaNota(clase, k, alteraciones);
-  return n === 'latina' ? latina(q) : n === 'cifrado' ? cifrado(q) : `${latina(q)} · ${cifrado(q)}`;
+  return n === 'latina' ? latina(q) : n === 'cifrado' ? cifrado(q) : n === 'numeros' && k ? `${numero(clase, k)} · ${cifrado(q)}` : `${latina(q)} · ${cifrado(q)}`;
 }
 
 export function textoTonalidad(k: Tonalidad, n: Notacion, alteraciones: Alteraciones): string {
   const q = quintaTonica(k, alteraciones);
   const nombre = n === 'cifrado' ? cifrado(q) : latina(q);
-  const corto = n === 'ambas' ? ` · ${cifrado(q)}${k.modo === 'menor' ? 'm' : ''}` : '';
+  const corto = n === 'ambas' || n === 'numeros' ? ` · ${cifrado(q)}${k.modo === 'menor' ? 'm' : ''}` : '';
   return `${nombre}${k.modo ? ` ${k.modo}` : ''}${corto}`;
 }
 

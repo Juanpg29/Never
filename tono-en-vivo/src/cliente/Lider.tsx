@@ -1,14 +1,16 @@
 import QRCode from 'qrcode';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { SENALES } from '../compartido/estado';
 import type { Modo, Tonalidad } from '../compartido/musica';
 import { guardar, leer } from './almacen';
 import { Consola } from './consola';
 import type { ProblemaMidi } from './entradaMidi';
-import { GUSTOS, Lectura, type Gustos } from './Lectura';
+import { PanelCanciones } from './Canciones';
+import { GUSTOS, Lectura, NOMBRE_SENAL, type Gustos } from './Lectura';
 import { textoAcorde, textoNota, textoTonalidad } from './nombres';
 import { Dialogo, Mus, Opciones, usePantallaEncendida, useVista } from './piezas';
 import { Piano } from './Piano';
-import { textoConexion, useAviso } from './Musico';
+import { textoConexion, useReciente } from './Musico';
 import { ConexionLider, type VistaLider } from './red';
 
 const consola = new Consola();
@@ -28,7 +30,8 @@ export function Lider() {
   const [notacion, ponerNotacion] = useState<Gustos['notacion']>(() => leer('notacionLider', 'ambas'));
   usePantallaEncendida();
   const e = c.estado;
-  const aviso = useAviso(e, true);
+  const aviso = useReciente(e.aviso, true, 6000);
+  const senal = useReciente(e.senal, true, 1500);
   const g: Gustos = { ...GUSTOS, notacion };
   const viva = !!red && red.conexion !== 'terminada';
 
@@ -38,6 +41,7 @@ export function Lider() {
       if (ev.key.toLowerCase() === 't') consola.motor.darTono(!consola.motor.actual.dandoTono);
       else if (ev.key.toLowerCase() === 'f') consola.fijar();
       else if (ev.key.toLowerCase() === 'p') consola.motor.pausar(!consola.motor.actual.pausado);
+      else if (SENALES[Number(ev.key) - 1]) consola.motor.senalar(SENALES[Number(ev.key) - 1]!);
       else if (ev.key === 'N' && ev.shiftKey) consola.nuevaCancion();
       else return;
       ev.preventDefault();
@@ -76,19 +80,23 @@ export function Lider() {
 
       <div className="mesa">
         <section className="monitor">
-          <Lectura e={e} g={g} atenuada={e.pausado} aviso={aviso} />
+          <Lectura e={e} g={g} atenuada={e.pausado} aviso={aviso} senal={senal} />
           <Alternativas />
           <Piano sonando={c.monitor.sonando} pedal={c.monitor.pedal} tocable={c.prueba} alTocar={(n, abajo) => consola.tecla(n, abajo)} />
+          <div className="senales" role="group" aria-label="Señales a la banda">
+            {SENALES.map((s, i) => <button key={s} type="button" aria-pressed={e.parte === s} onClick={() => consola.motor.senalar(s)}>{NOMBRE_SENAL[s]}<kbd>{i + 1}</kbd></button>)}
+          </div>
         </section>
 
         <aside>
           <PanelSala alExpulsar={() => pedirConfirmacion('expulsar')} />
+          <PanelCanciones consola={consola} notacion={notacion} />
           <PanelTeclado />
           <PanelPrueba />
           <details>
             <summary>Mi pantalla</summary>
             <Opciones nombre="Nombres" valor={notacion} alElegir={(v) => { ponerNotacion(v); guardar('notacionLider', v); }}
-              opciones={[['ambas', 'Ambos'], ['latina', 'Do Re Mi'], ['cifrado', 'C D E']]} />
+              opciones={[['ambas', 'Do y C'], ['latina', 'Do Re Mi'], ['cifrado', 'C D E'], ['numeros', 'Números']]} />
           </details>
         </aside>
       </div>
