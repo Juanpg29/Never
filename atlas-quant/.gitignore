@@ -1,0 +1,11 @@
+.venv/
+/data/
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.tsbuildinfo
+frontend/public/pyodide/
+/ATLAS-QUANT.zip

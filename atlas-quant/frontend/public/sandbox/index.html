@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8" />
+<script>
+  // Origen opaco: sin cookies ni acceso a la API. Python corre en un worker que se puede matar en cualquier momento.
+  const src = `
+    let py;
+    self.onmessage = async (e) => {
+      const { base, code, files } = e.data;
+      try {
+        if (!py) {
+          const { loadPyodide } = await import(base + "/pyodide/pyodide.mjs");
+          py = await loadPyodide({ indexURL: base + "/pyodide/", packageBaseUrl: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/" });
+        }
+        const out = (s) => postMessage({ type: "out", text: s });
+        py.setStdout({ batched: out }); py.setStderr({ batched: out });
+        for (const [n, t] of Object.entries(files)) py.FS.writeFile("/home/pyodide/" + n, t);
+        await py.loadPackagesFromImports(code, { messageCallback: () => {} });
+        const r = await py.runPythonAsync(code);
+        postMessage({ type: "done", text: r === undefined ? "" : String(r) });
+      } catch (err) { postMessage({ type: "error", text: String(err.message || err) }); }
+    };`;
+  let w;
+  const start = () => { w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); w.onmessage = (e) => parent.postMessage(e.data, "*"); w.onerror = (e) => parent.postMessage({ type: "error", text: e.message || "No se pudo iniciar Python." }, "*"); };
+  addEventListener("message", (e) => {
+    if (e.source !== parent) return;
+    if (e.data.type === "stop") { w && w.terminate(); w = null; return; }
+    if (!w) start();
+    w.postMessage(e.data);
+  });
+  parent.postMessage({ type: "ready" }, "*");
+</script>

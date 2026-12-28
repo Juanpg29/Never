@@ -1,0 +1,25 @@
+# Publica ATLAS QUANT en Render con el plan gratuito. Los datos viven en una base PostgreSQL externa (Neon, gratis).
+services:
+  - type: web
+    name: atlas-quant
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./atlas-quant/Dockerfile
+    dockerContext: ./atlas-quant
+    healthCheckPath: /api/session
+    buildFilter:
+      paths: [atlas-quant/**]
+    envVars:
+      - key: ATLAS_DATABASE_URL  # la dirección que copia de Neon
+        sync: false
+      - key: ATLAS_SETUP_CODE  # lo elige usted al publicar: 8 caracteres o más
+        sync: false
+      - key: ATLAS_MASTER_KEY  # cifra las claves guardadas; no la cambie después
+        generateValue: true
+      - key: ATLAS_HTTPS
+        value: "1"
+      - key: ATLAS_WORKERS
+        value: "1"
+      - key: ATLAS_IP_HEADER
+        value: x-forwarded-for
