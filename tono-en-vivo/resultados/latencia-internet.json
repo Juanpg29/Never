@@ -1,0 +1,36 @@
+{
+  "condiciones": {
+    "receptores": 10,
+    "acordes": 100,
+    "ventana_ms": 60,
+    "navegador": "Chromium 159.0.8154.112 sin ventana",
+    "servidor": "sitio publicado en Cloudflare; líder y receptores en un centro de datos, no en wifi ni datos móviles",
+    "equipo": "4 núcleos virtuales",
+    "teclado": "MIDI simulado; el tiempo del USB y del refresco físico de la pantalla no está incluido"
+  },
+  "deteccion": {
+    "muestra": 100,
+    "mediana_ms": 61.2,
+    "p95_ms": 61.7,
+    "maximo_ms": 64.6
+  },
+  "comunicacion": {
+    "muestra": 1000,
+    "mediana_ms": 58.2,
+    "p95_ms": 68.7,
+    "maximo_ms": 96.6
+  },
+  "renderizado": {
+    "muestra": 1000,
+    "mediana_ms": 12.1,
+    "p95_ms": 29.1,
+    "maximo_ms": 60.1
+  },
+  "total_desde_ultima_nota": {
+    "muestra": 1000,
+    "mediana_ms": 132.9,
+    "p95_ms": 153.1,
+    "maximo_ms": 188.3
+  },
+  "sin_registrar": 0
+}

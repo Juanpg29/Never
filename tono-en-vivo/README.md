@@ -1,5 +1,7 @@
 # Tono en Vivo
 
+**Sitio:** <https://tono-en-vivo.fg462rdswk.workers.dev>
+
 El pianista toca su teclado conectado por USB. Los demás músicos ven en su celular la tonalidad, el acorde y el bajo, sin tocar nada.
 
 ```
@@ -118,7 +120,9 @@ Resultados completos en [`resultados/`](resultados).
 | Renderizado | 18 ms | 36 ms |
 | **Desde la última nota hasta la pantalla** | **86 ms** | **104 ms** |
 
-La meta era p95 ≤ 250 ms. Aquí **no** están incluidos internet, el wifi del lugar, el USB ni el refresco físico de la pantalla.
+Contra el sitio publicado en Cloudflare, 100 acordes por 10 receptores: mediana 133 ms, p95 153 ms (la comunicación sube a 58 ms).
+
+La meta era p95 ≤ 250 ms. **No** están incluidos el wifi del lugar, el USB ni el refresco físico de la pantalla.
 
 **Tonalidad**, 500 piezas sintéticas que no se usaron para ajustar el motor. Tres de cada diez empiezan fuera de la tónica, y eso limita el acierto del primer acorde:
 
@@ -161,5 +165,4 @@ Versiones exactas en `package-lock.json`.
 - Un teclado USB físico en Windows y en Mac, con su pedal.
 - iPhone (Safari) y Android reales: lectura del QR, pantalla encendida, bloqueo y desbloqueo.
 - Latencia con el wifi y los datos móviles del lugar.
-- El sitio publicado en internet.
 - Precisión de la tonalidad con repertorio real.
