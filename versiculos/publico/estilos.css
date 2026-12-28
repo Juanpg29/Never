@@ -19,7 +19,7 @@ button:hover, .boton:hover { border-color: var(--accion) }
 form div { display: flex; gap: 8px; margin-top: 4px }
 input { flex: 1; min-width: 0 }
 textarea { display: block; width: 100%; margin: 4px 0 12px; resize: vertical }
-select { display: block; margin: 4px 0 12px }
+select { display: block; width: 100%; margin: 4px 0 12px }
 #vista { background: #000; color: #fff; border-radius: 8px; padding: 24px; min-height: 180px; display: grid; align-content: center; gap: 12px }
 #texto { font: 22px/1.4 Georgia, serif }
 #vista.vacia #texto { color: #a8a8a8; font: inherit; text-align: center }

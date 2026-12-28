@@ -19,7 +19,9 @@ const sala = await salaDe(clave);
 
 function avisar(texto) { $('aviso').textContent = texto || ''; $('aviso').hidden = !texto; }
 
-const proyector = crearProyector(id => leerVerso(versos, id), estado => { ultimo = estado; vivo.enviar({ clave, estado }); pintar(estado); });
+let biblia = null; // RV1909 completa
+const enWeb = () => $('singuardar').value === 'web';
+const proyector = crearProyector(id => leerVerso(versos, id), () => enWeb() ? false : biblia, estado => { ultimo = estado; vivo.enviar({ clave, estado }); pintar(estado); });
 let ultimo = null; // lo último mostrado, venga de aquí o de otro control
 const vivo = conectar(sala, 'control', {
   alRecibir({ estado, pantallas }) {
@@ -34,7 +36,7 @@ function decir(texto, voz = false) {
   const r = proyector.decir(texto, { voz });
   // Hablando, una frase sin cita es lo normal: no se avisa.
   if (r.aviso) avisar(r.aviso); else if (!r.hecho && !voz) avisar('No entendí la cita. Ejemplo: Juan 3:16');
-  else if (r.estado?.externo && !(ventana && !ventana.closed)) avisar(`${r.estado.referencia} no está guardado. Pulse «Abrir pantalla» para verlo en Bible.com.`);
+  else if (r.estado?.externo && !(ventana && !ventana.closed)) avisar(`${r.estado.referencia} no está guardado. Pulse «Abrir pantalla» para verlo en RV1960.`);
   return r;
 }
 
@@ -45,7 +47,7 @@ $('abrir').onclick = () => {
 };
 
 let fuera = false;
-// Cambia la ventana del proyector entre la pantalla propia y Bible.com.
+// Cambia la ventana del proyector entre la pantalla propia y Bible Gateway.
 function llevar(e) {
   if (!ventana || ventana.closed) return;
   if (e.externo) { ventana.location.href = e.externo; fuera = true; }
@@ -55,8 +57,8 @@ function llevar(e) {
 function pintar(e) {
   llevar(e);
   $('vista').classList.toggle('vacia', !e.visible);
-  $('texto').textContent = e.externo ? 'Abierto en Bible.com (no está guardado)' : e.visible ? e.versos.map(v => (e.versos.length > 1 ? v.n + ' ' : '') + v.texto).join(' ') : 'Nada en pantalla';
-  $('referencia').textContent = e.visible ? e.referencia + (e.paginas > 1 ? ` (parte ${e.pagina} de ${e.paginas})` : '') : '';
+  $('texto').textContent = e.externo ? 'Abierto en Bible Gateway' : e.visible ? e.versos.map(v => (e.versos.length > 1 ? v.n + ' ' : '') + v.texto).join(' ') : 'Nada en pantalla';
+  $('referencia').textContent = e.visible ? `${e.referencia} · ${e.version}` + (e.paginas > 1 ? ` (parte ${e.pagina} de ${e.paginas})` : '') : '';
   if (!e.visible || recientes[0] === e.referencia) return;
   recientes = [e.referencia, ...recientes.filter(x => x !== e.referencia)].slice(0, 8);
   $('recientes').hidden = false;
@@ -73,7 +75,7 @@ $('escribir').onsubmit = e => {
 };
 for (const b of document.querySelectorAll('[data-orden]')) b.onclick = () => decir(b.dataset.orden);
 addEventListener('keydown', e => {
-  if (e.target.closest('input, textarea')) return;
+  if (e.target.closest('input, textarea, select')) return;
   const orden = { ArrowRight: 'siguiente', PageDown: 'siguiente', ArrowLeft: 'anterior', PageUp: 'anterior', Escape: 'limpiar' }[e.key];
   if (orden) { e.preventDefault(); decir(orden); }
 });
@@ -154,6 +156,18 @@ for (const b of document.querySelectorAll('[data-copiar]')) b.onclick = async ()
   $(b.dataset.copiar).select();
   try { await navigator.clipboard.writeText($(b.dataset.copiar).value); b.textContent = 'Copiado'; } catch { /* queda seleccionado para copiarlo a mano */ }
 };
+
+$('singuardar').value = localStorage.getItem('singuardar') === 'web' ? 'web' : 'app';
+$('singuardar').onchange = () => localStorage.setItem('singuardar', $('singuardar').value);
+async function cargarBiblia() {
+  try {
+    const r = await fetch('/rv1909.json');
+    if (!r.ok) throw new Error(r.status);
+    biblia = await r.json();
+    if (ultimo) proyector.adoptar(ultimo);
+  } catch { setTimeout(cargarBiblia, 3000); }
+}
+cargarBiblia();
 
 async function cargarVersos() {
   const r = await pedir();

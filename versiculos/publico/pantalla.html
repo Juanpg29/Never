@@ -44,7 +44,7 @@
     }));
     // Sin texto propio, al menos la cita en grande para buscarla en la Biblia.
     if (e.externo) $('texto').textContent = e.referencia;
-    $('referencia').textContent = e.externo ? '' : e.referencia;
+    $('referencia').textContent = e.externo ? '' : `${e.referencia} · ${e.version}`;
     $('credito').textContent = e.credito || '';
     ajustar();
   }

@@ -1,4 +1,5 @@
-// Texto RV1960 propio: los versículos que guarda la iglesia. Nunca se sustituye por otra versión.
+// Dos textos: los versículos RV1960 que guarda la iglesia y la RV1909 completa, de dominio público.
+// La pantalla dice siempre cuál es, y un pasaje nunca mezcla las dos.
 
 export const CREDITO = 'Reina-Valera 1960® © Sociedades Bíblicas en América Latina, 1960. Renovado © Sociedades Bíblicas Unidas, 1988.';
 
@@ -10,7 +11,10 @@ const PRUEBA = {
   'PHP.4.13': 'Todo lo puedo en Cristo que me fortalece.',
 };
 
-/** Texto guardado del versículo, o undefined: entonces se abre en Bible.com. */
+export const RV1960 = { version: 'RV1960', credito: CREDITO };
+export const RV1909 = { version: 'RV1909', credito: 'Reina-Valera 1909. Dominio público.' };
+
+/** Texto RV1960 guardado del versículo, o undefined. */
 export const leerVerso = (guardados, id) => guardados[id] || PRUEBA[id];
 
 /** Separa un pasaje pegado en versículos. Los rangos necesitan los números: "4 El amor... 5 no hace..." */

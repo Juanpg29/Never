@@ -1,6 +1,6 @@
 # Versículos en pantalla
 
-Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la iglesia y en OBS, en Reina-Valera 1960. Se usa en https://versiculos.fg462rdswk.workers.dev con Google Chrome, sin instalar nada.
+Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la iglesia y en OBS. Se usa en https://versiculos.fg462rdswk.workers.dev con Google Chrome, sin instalar nada.
 
 - **Control** (`/`): micrófono, citas escritas y versículos guardados. La primera visita crea una clave privada, que queda en ese navegador. El enlace de control la lleva a otro equipo; quien lo tenga puede cambiar las pantallas. Si se pierde, los versículos guardados no se recuperan.
 - **Pantalla** (`/pantalla#sala`): a tamaño completo, para proyector o televisor.
@@ -10,7 +10,10 @@ También entiende «versículo dieciocho», «siguiente versículo», «versícu
 
 ## De dónde sale el texto
 
-RV1960 tiene derechos de autor, por eso la Biblia completa no viene incluida. Los versículos que guarda la iglesia (hasta 500, lo que la editorial permite citar sin permiso escrito) salen en letra grande. Los demás se abren en Bible.com, solo en la ventana abierta con **Abrir pantalla**; en OBS y otros televisores se ve la cita.
+- **Reina-Valera 1909, completa.** Es de dominio público (texto de [eBible.org](https://ebible.org/find/show.php?id=spaRV1909)) y va dentro de la aplicación, con la numeración de versículos alineada a la de 1960 y sin corchetes ni notas finales de las cartas, así que cualquier versículo sale en letra grande, también en OBS.
+- **Reina-Valera 1960.** Tiene derechos de autor, por eso no viene completa. Los versículos que guarda la iglesia (hasta 500, lo que la editorial permite citar sin permiso escrito) tienen prioridad.
+
+La pantalla dice siempre qué versión es. Quien prefiera RV1960 para lo no guardado puede elegir que el proyector abra la página de Bible Gateway.
 
 ## Cómo está hecha
 

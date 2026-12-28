@@ -27,7 +27,7 @@
     if (!e) return;
     $('marco').classList.toggle('visible', e.visible);
     if (!e.visible) return;
-    $('referencia').textContent = e.referencia;
+    $('referencia').textContent = `${e.referencia} · ${e.version}`;
     $('texto').replaceChildren(...e.versos.flatMap(v => {
       if (e.versos.length === 1) return [v.texto];
       const n = document.createElement('sup'); n.textContent = v.n;

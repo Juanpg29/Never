@@ -16,7 +16,8 @@ export default {
     const url = new URL(req.url);
     if (Object.hasOwn(ARCHIVOS, url.pathname)) {
       const [tipo, texto] = ARCHIVOS[url.pathname];
-      return new Response(texto, { headers: { ...CABECERAS, 'content-type': tipo } });
+      const guardar = url.pathname.endsWith('.json') ? { 'cache-control': 'public, max-age=604800' } : {};
+      return new Response(texto, { headers: { ...CABECERAS, 'content-type': tipo, ...guardar } });
     }
     const [, sala, ruta] = /^\/api\/([^/]+)\/(vivo|versos)$/.exec(url.pathname) || [];
     if (!ES_SALA.test(sala || '')) return json({ aviso: 'No existe.' }, 404);
