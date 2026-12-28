@@ -141,7 +141,7 @@ Resultados completos en [`resultados/`](resultados).
 | Renderizado | 15 ms | 27 ms |
 | **Desde la última nota hasta la pantalla** | **52 ms** | **65 ms** |
 
-Contra el sitio publicado en Cloudflare, 100 acordes por 10 receptores: mediana 133 ms, p95 153 ms (la comunicación sube a 58 ms).
+Contra el sitio publicado en Cloudflare, con 2 receptores y 56 muestras: mediana 96 ms, p95 102 ms. La medición con 10 receptores (`latencia-internet.json`: 133 y 153 ms) es anterior, con la ventana de 60 ms.
 
 La meta era p95 ≤ 250 ms. **No** están incluidos el wifi del lugar, el USB ni el refresco físico de la pantalla.
 
