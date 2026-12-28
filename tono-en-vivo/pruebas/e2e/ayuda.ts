@@ -1,7 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test';
 
 /** Sustituye la Web MIDI API por un teclado de mentira. Lo demás de la página es el código real. */
-const tecladoFalso = () => {
+export const tecladoFalso = () => {
   class Entrada extends EventTarget {
     type = 'input'; state = 'connected'; connection = 'closed'; version = '1';
     onmidimessage: ((e: unknown) => void) | null = null; onstatechange = null;
@@ -14,14 +14,19 @@ const tecladoFalso = () => {
   const w = window as unknown as Record<string, unknown>;
   w['__pedidos'] = [];
   w['__midi'] = {
-    enviar: (b: number[]) => inputs.get('k1')?.onmidimessage?.({ data: Uint8Array.from(b), timeStamp: performance.now() }),
+    enviar: (b: number[], id = 'k1') => inputs.get(id)?.onmidimessage?.({ data: Uint8Array.from(b), timeStamp: performance.now() }),
     desconectar: () => { inputs.delete('k1'); acceso.onstatechange?.(); },
+    agregar: (id: string, nombre: string, ocupado = false) => {
+      const e = new Entrada(id, nombre, 'Playwright');
+      if (ocupado) e.open = () => ((w['__ocupado'] ?? true) ? Promise.reject(new DOMException('ocupado', 'InvalidAccessError')) : Promise.resolve(e));
+      inputs.set(id, e); acceso.onstatechange?.();
+    },
     conectar: () => { inputs.set('k1', new Entrada('k1', 'Teclado de prueba', 'Playwright')); acceso.onstatechange?.(); },
   };
   Object.defineProperty(navigator, 'requestMIDIAccess', { value: (o: unknown) => { (w['__pedidos'] as unknown[]).push(o); return Promise.resolve(acceso); } });
 };
 
-export type Midi = { enviar(b: number[]): void; desconectar(): void; conectar(): void };
+export type Midi = { enviar(b: number[], id?: string): void; agregar(id: string, nombre: string, ocupado?: boolean): void; desconectar(): void; conectar(): void };
 export const conMidi = (p: Page, fn: 'desconectar' | 'conectar') => p.evaluate((f) => (window as unknown as { __midi: Midi }).__midi[f](), fn);
 export const midi = (p: Page, ...mensajes: number[][]) =>
   p.evaluate((ms) => ms.forEach((m) => (window as unknown as { __midi: Midi }).__midi.enviar(m)), mensajes);

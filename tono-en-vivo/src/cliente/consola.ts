@@ -19,6 +19,8 @@ export interface UltimaSenal {
   pedal: boolean;
   pedalVisto: boolean;
   veces: number;
+  /** Llegó algo por el cable, aunque no fueran notas (reloj, «estoy vivo»). */
+  vivo: boolean;
 }
 export interface Cancion {
   id: string;
@@ -56,7 +58,7 @@ interface SalaGuardada {
   lider: string;
   vence: number;
 }
-const SIN_SENAL: UltimaSenal = { nota: null, canal: null, pedal: false, pedalVisto: false, veces: 0 };
+const SIN_SENAL: UltimaSenal = { nota: null, canal: null, pedal: false, pedalVisto: false, veces: 0, vivo: false };
 
 /** Todo lo que ocurre en la computadora del pianista, sin React de por medio. */
 export class Consola extends Observable<VistaConsola> {
@@ -105,13 +107,19 @@ export class Consola extends Observable<VistaConsola> {
 
   private recibir(datos: ArrayLike<number>, puerto: string): void {
     const ev = leerMidi(datos, puerto);
-    if (!ev) return;
+    if (!ev) {
+      if (!this.valor.senal.vivo) {
+        this.valor.senal = { ...this.valor.senal, vivo: true };
+        this.refrescar();
+      }
+      return;
+    }
     if (ev.tipo === 'nota_on') marca('midi', ev.nota);
     if (ev.tipo === 'control' && this.alControl(ev.control, ev.valor)) return;
     this.motor.midi(ev);
     this.grabadora?.anotar(this.motor.monitor().sonando, this.reloj.ahora());
     const s = this.valor.senal;
-    if (ev.tipo === 'nota_on') this.valor.senal = { ...s, nota: ev.nota, canal: ev.canal, veces: s.veces + 1 };
+    if (ev.tipo === 'nota_on') this.valor.senal = { ...s, nota: ev.nota, canal: ev.canal, veces: s.veces + 1, vivo: true };
     else if (ev.tipo === 'control' && ev.control === CC_PEDAL) this.valor.senal = { ...s, canal: ev.canal, pedal: ev.valor >= 64, pedalVisto: true };
     this.refrescar();
   }

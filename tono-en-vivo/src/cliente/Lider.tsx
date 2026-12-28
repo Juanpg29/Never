@@ -52,6 +52,7 @@ export function Lider() {
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   }, []);
+  useEffect(() => void consola.midi.recuperar(), []);
   // Cerrar la pestaña en plena canción casi siempre es un accidente.
   useEffect(() => {
     if (!viva) return;
@@ -157,7 +158,7 @@ const AYUDA: Record<ProblemaMidi, string> = {
   sin_soporte: 'Este navegador no lee teclados MIDI. Abra esta página en Chrome o Edge, en Windows o Mac.',
   inseguro: 'El navegador solo permite MIDI en páginas HTTPS o en localhost. Abra la dirección segura del sitio.',
   permiso: 'El permiso MIDI está bloqueado. Pulse el icono a la izquierda de la dirección, permita «Dispositivos MIDI» y recargue.',
-  ocupado: 'Otro programa tiene el teclado ocupado. Ciérrelo (o quítele esa entrada MIDI) y elija el teclado otra vez.',
+  ocupado: 'Otro programa tiene el teclado ocupado. Ciérrelo (o quítele esa entrada MIDI) y pulse «Reintentar».',
   otro: 'El navegador no pudo abrir MIDI. Desconecte y conecte el cable, y pulse «Conectar teclado» de nuevo.',
 };
 const nombreMidi = (n: number) => `${textoNota(((n % 12) + 12) % 12, null, 'latina', 'auto')} ${Math.floor(n / 12) - 1}`;
@@ -173,6 +174,7 @@ function PanelTeclado() {
       <summary>Teclado y prueba de conexión</summary>
       {m.fase !== 'listo' && <button type="button" className="principal ancho" disabled={m.fase === 'pidiendo'} onClick={() => void consola.midi.conectar()}>{m.fase === 'pidiendo' ? 'Acepte el permiso MIDI' : 'Conectar teclado'}</button>}
       {m.problema && <p className="error" role="alert">{AYUDA[m.problema]}</p>}
+      {m.problema === 'ocupado' && m.elegido && <button type="button" className="ancho" onClick={() => void consola.midi.elegir(m.elegido!.id)}>Reintentar</button>}
       {m.fase === 'listo' && m.puertos.length === 0 && <p className="error" role="alert">El navegador no ve ningún teclado. Revise la lista de abajo.</p>}
       {m.puertos.length > 0 && (
         <label className="campo">Teclado
@@ -182,10 +184,11 @@ function PanelTeclado() {
           </select>
         </label>
       )}
+      <Diagnostico />
       <dl className="prueba" data-prueba="senal">
         <div><dt>Última nota</dt><dd>{senal.nota === null ? 'Toque una tecla' : <Mus>{nombreMidi(senal.nota + transposicion)}</Mus>}</dd></div>
         <div><dt>Canal</dt><dd>{senal.canal ?? '—'}</dd></div>
-        <div><dt>Pedal</dt><dd>{senal.pedal ? 'Pisado' : senal.pedalVisto ? 'Suelto' : 'Písalo una vez'}</dd></div>
+        <div><dt>Pedal</dt><dd>{senal.pedal ? 'Pisado' : senal.pedalVisto ? 'Suelto' : 'Píselo una vez'}</dd></div>
         <div><dt>Red</dt><dd>{!red ? 'Sin sala' : red.conexion === 'viva' ? 'En línea' : 'Sin conexión'}</dd></div>
       </dl>
 
@@ -242,6 +245,37 @@ function PanelTeclado() {
         </ol>
       </details>
     </details>
+  );
+}
+/** Una sola frase: en qué punto va la conexión y qué hacer ahora. */
+function Diagnostico() {
+  const { senal, ajustes } = useVista(consola);
+  const m = useVista(consola.midi);
+  const { canales, desde, hasta } = ajustes;
+  const filtrada = senal.nota !== null && ((!!canales && !canales.includes(senal.canal!)) || senal.nota < desde || senal.nota > hasta);
+  const [callado, ponerCallado] = useState(false);
+  const espera = m.conectado && senal.veces === 0;
+  useEffect(() => {
+    ponerCallado(false);
+    if (!espera) return;
+    const t = setTimeout(() => ponerCallado(true), 12_000);
+    return () => clearTimeout(t);
+  }, [espera]);
+  if (m.fase !== 'listo' || m.problema || !m.puertos.length) return null;
+  const [bien, texto] = !m.conectado
+    ? [false, m.puertos.length > 1 ? `Veo ${m.puertos.length} entradas MIDI. Toque una tecla y elijo la del piano.` : 'Abriendo el teclado…']
+    : filtrada
+      ? [false, `Llegan notas por el canal ${senal.canal}, pero sus filtros las descartan. Pulse «Escuchar todo».`]
+      : senal.veces
+        ? [true, 'Conexión correcta: llegan las notas del piano.']
+        : callado
+          ? [false, senal.vivo ? 'El cable funciona, pero no llegan notas. Active el envío de notas MIDI en el menú del teclado.' : 'El teclado aparece, pero no envía nada. Revise que esté encendido y que tenga activado MIDI por USB, no solo audio.']
+          : [false, 'Teclado abierto. Toque una tecla para comprobarlo.'];
+  return (
+    <div className={`diagnostico ${bien ? 'bien' : ''}`} data-prueba="diagnostico">
+      <p role="status">{texto}</p>
+      {filtrada && <button type="button" className="ancho" onClick={() => consola.configurar({ canales: null, desde: 0, hasta: 127 })}>Escuchar todo</button>}
+    </div>
   );
 }
 const TECLAS = Array.from({ length: 128 }, (_, n) => <option key={n} value={n}>{nombreMidi(n)}</option>);

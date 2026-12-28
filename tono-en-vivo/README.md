@@ -31,15 +31,16 @@ Abra <http://localhost:8787/lider> en **Chrome o Edge**. Sin teclado a mano, use
 1. Encienda el teclado y conéctelo a la computadora con un **cable USB de datos**. Casi todos usan el puerto cuadrado (USB-B) rotulado **USB TO HOST** o **USB COMPUTER**. El puerto TO DEVICE es para memorias y no sirve.
 2. **Windows:** en Administrador de dispositivos debe aparecer el teclado. Si no aparece, instale el controlador USB-MIDI del fabricante (Yamaha, Roland, Casio, Korg).
    **Mac:** abra Configuración de Audio y MIDI → Ventana → Mostrar estudio MIDI. El teclado debe verse sin atenuar. Normalmente no hace falta controlador.
-3. Abra `/lider` en Chrome o Edge, pulse **Conectar teclado** y acepte el permiso MIDI.
-4. Toque una tecla y pise el pedal. El panel debe mostrar la nota, el canal y el pedal.
+3. Abra `/lider` en Chrome o Edge, pulse **Conectar teclado** y acepte el permiso MIDI. Las próximas veces se conecta sola.
+4. Toque una tecla y pise el pedal. El panel debe decir «Conexión correcta» y mostrar la nota, el canal y el pedal. Si el teclado aparece como varias entradas MIDI, la app elige sola la que envía las notas.
 5. Toque un Do. Si lo que se oye no es Do (teclado transpuesto o en otra afinación), ajuste **Transposición del teclado** hasta que coincida. Se recuerda para ese teclado.
 
 | Qué pasa | Qué hacer |
 |---|---|
 | No aparece en la lista | Pruebe otro cable, revise que sea USB TO HOST, instale el controlador y vuelva a cargar la página. |
 | Aparece, pero no llegan notas | Active MIDI por USB en el menú del teclado y elija «Todos» los canales. Algunos teclados envían solo audio por USB: eso suena, pero no informa las teclas. |
-| «Otro programa tiene el teclado ocupado» | Cierre el DAW u otra pestaña que lo use. |
+| «Otro programa tiene el teclado ocupado» | Cierre el DAW u otra pestaña que lo use y pulse **Reintentar**. |
+| Llegan notas, pero no salen acordes | Los filtros de canal o de rango las descartan: pulse **Escuchar todo**. |
 | El permiso está bloqueado | Pulse el icono a la izquierda de la dirección, permita «Dispositivos MIDI» y recargue. |
 | Solo tiene MIDI OUT redondo | Use una interfaz MIDI a USB: MIDI OUT del teclado → MIDI IN de la interfaz. |
 | Usa iPhone o iPad para dirigir | No funciona: iOS no ofrece MIDI en el navegador. Como pantalla de músico sí funciona. |
