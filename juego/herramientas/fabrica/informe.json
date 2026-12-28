@@ -1,0 +1,112 @@
+{
+ "s2": {
+  "modelo": "s2",
+  "altaResolucion": 735852,
+  "nivel0": 6605,
+  "vertices": 6502,
+  "errorNivel0": 0.16,
+  "usoAtlas": 0.71,
+  "texturas": {
+   "s2_n_alta": 1783854,
+   "s2_m_alta": 745163,
+   "s2_n_media": 616466,
+   "s2_m_media": 229475
+  },
+  "niveles": [
+   6605,
+   3049,
+   1709
+  ],
+  "glb": 111324,
+  "glbPlano": 204340,
+  "segundos": 146
+ },
+ "e4": {
+  "modelo": "e4",
+  "altaResolucion": 1286908,
+  "nivel0": 13147,
+  "vertices": 12618,
+  "errorNivel0": 0.16,
+  "usoAtlas": 0.69,
+  "texturas": {
+   "e4_n_alta": 2046190,
+   "e4_m_alta": 814521,
+   "e4_n_media": 708059,
+   "e4_m_media": 251316
+  },
+  "niveles": [
+   13147,
+   7052,
+   3453
+  ],
+  "glb": 213548,
+  "glbPlano": 400416,
+  "segundos": 255
+ },
+ "pl7": {
+  "modelo": "pl7",
+  "altaResolucion": 1217104,
+  "nivel0": 20355,
+  "vertices": 17986,
+  "errorNivel0": 0.16,
+  "usoAtlas": 0.69,
+  "texturas": {
+   "pl7_n_alta": 2173009,
+   "pl7_m_alta": 870142,
+   "pl7_n_media": 745222,
+   "pl7_m_media": 262837
+  },
+  "niveles": [
+   20355,
+   9282,
+   4786
+  ],
+  "glb": 288448,
+  "glbPlano": 572380,
+  "segundos": 185
+ },
+ "r6": {
+  "modelo": "r6",
+  "altaResolucion": 729684,
+  "nivel0": 8624,
+  "vertices": 8216,
+  "errorNivel0": 0.16,
+  "usoAtlas": 0.7,
+  "texturas": {
+   "r6_n_alta": 2192943,
+   "r6_m_alta": 883030,
+   "r6_n_media": 751435,
+   "r6_m_media": 266054
+  },
+  "niveles": [
+   8624,
+   4254,
+   2006
+  ],
+  "glb": 143836,
+  "glbPlano": 262596,
+  "segundos": 150
+ },
+ "equipo": {
+  "modelo": "equipo",
+  "altaResolucion": 985276,
+  "nivel0": 11319,
+  "vertices": 10847,
+  "errorNivel0": 0.16,
+  "usoAtlas": 0.67,
+  "texturas": {
+   "equipo_n_alta": 2139447,
+   "equipo_m_alta": 816070,
+   "equipo_n_media": 742185,
+   "equipo_m_media": 250958
+  },
+  "niveles": [
+   11319,
+   6235,
+   3624
+  ],
+  "glb": 199328,
+  "glbPlano": 357440,
+  "segundos": 97
+ }
+}

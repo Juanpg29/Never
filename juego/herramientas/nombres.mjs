@@ -1,0 +1,7 @@
+// Revisión preliminar en Steam, Google Play y dominio .com. Uso: node herramientas/nombres.mjs "Nombre uno" Nombre2
+const N=process.argv.slice(2);
+import {execFile} from 'node:child_process'; const curl=(...a)=>new Promise(r=>execFile('curl',['-s','-m','15',...a],{maxBuffer:3e7},(e,o)=>r(o||'')));
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''); const lim=ms=>new Promise(r=>setTimeout(r,ms));
+const uno=async n=>{const k=norm(n);let s='ERR';try{const j=JSON.parse(await curl(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(n)}&cc=us&l=english`));s=j.items.filter(i=>norm(i.name).includes(k)).slice(0,3).map(i=>i.name).join('; ')||'-'}catch{}
+const d=(await curl('-o','/dev/null','-w','%{http_code}',`https://rdap.verisign.com/com/v1/domain/${k}.com`)); const h=await curl('-L',`https://play.google.com/store/search?q=${encodeURIComponent('"'+n+'"')}&c=apps&hl=en&gl=US`); const t=[...new Set([...h.matchAll(/\["([^"\\]{2,60})"\]/g),...h.matchAll(/<span class="[^"]*">([^<]{2,60})<\/span>/g),...h.matchAll(/title="([^"]{2,60})"/g)].map(m=>m[1]))].filter(x=>norm(x).includes(k)&&norm(x)!==''&&x!==`"${n}"`&&x!==n+' - Android Apps on Google Play'); return `${n} | steam: ${s} | .com: ${d==='404'?'sin registro':d==='200'?'registrado':'ERR '+d} | play: ${h.length<20000?'ERR '+h.length:t.slice(0,3).join('; ')||'-'}`};
+for(let i=0;i<N.length;i+=4){(await Promise.all(N.slice(i,i+4).map(uno))).forEach(x=>console.log(x));await lim(700)}

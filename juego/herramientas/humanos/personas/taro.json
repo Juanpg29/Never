@@ -1,0 +1,241 @@
+{
+ "id": "taro",
+ "nombre": "Taro Okabe",
+ "descripcion": "Hombre táctico de 38 años, corpulento, piel morena oscura, pelo rapado, barba incipiente y cicatriz en la ceja",
+ "genero": 1,
+ "edad": 38,
+ "semilla": 11,
+ "estatura": 1.86,
+ "musculo": 0.62,
+ "peso": 0.6,
+ "mezcla": [
+  0.3,
+  1,
+  0.4
+ ],
+ "cara": {
+  "medidas": {
+   "narizAncho": 1.7,
+   "labioSup": 1.1,
+   "labioInf": 1.0,
+   "mandibula": 1.0,
+   "ancho": 0.8,
+   "arco": 0.4
+  },
+  "variacion": 0.8,
+  "grasa": 0.15
+ },
+ "piel": {
+  "mel": 1.55,
+  "hem": 0.6,
+  "lunares": 2,
+  "ojeras": 0.4,
+  "grasa": 0.9,
+  "labio": 0.2,
+  "cicatriz": [
+   [
+    24,
+    [
+     -0.5,
+     1.2,
+     0
+    ]
+   ],
+   [
+    45,
+    [
+     0.6,
+     0.3,
+     0
+    ]
+   ]
+  ]
+ },
+ "pelo": {
+  "estilo": "rapado",
+  "tono": "negro",
+  "raiz": 0.7,
+  "barba": 0.8,
+  "barba_largo": 0,
+  "ceja": 1.1
+ },
+ "ojos": {
+  "iris": [
+   0.045,
+   0.02,
+   0.01
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "ripstop",
+   "color": [
+    0.115,
+    0.1,
+    0.066
+   ],
+   "holgura": 0.02,
+   "sobra": 0.075,
+   "bajo": 0.12,
+   "puno": 1,
+   "cintura": 0.085,
+   "detalles": [
+    {
+     "t": "bolsillo",
+     "c": [
+      0.15,
+      [
+       "cadera",
+       -0.24
+      ]
+     ],
+     "m": [
+      0.055,
+      0.075
+     ],
+     "tapa": 0.04,
+     "cara": 1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.15,
+      [
+       "cadera",
+       -0.24
+      ]
+     ],
+     "m": [
+      0.055,
+      0.075
+     ],
+     "tapa": 0.04,
+     "cara": 1
+    },
+    {
+     "t": "linea",
+     "y": [
+      "rodilla",
+      0.09
+     ]
+    },
+    {
+     "t": "linea",
+     "y": [
+      "rodilla",
+      -0.08
+     ]
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.08,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.058,
+      0.065
+     ],
+     "tapa": 0.035,
+     "cara": -1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.08,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.058,
+      0.065
+     ],
+     "tapa": 0.035,
+     "cara": -1
+    }
+   ]
+  },
+  {
+   "pieza": "arriba",
+   "tela": "ripstop",
+   "color": [
+    0.12,
+    0.108,
+    0.074
+   ],
+   "holgura": 0.021,
+   "sobra": 0.06,
+   "largo": 0.03,
+   "solapa": 0,
+   "alto_cuello": 0.035,
+   "cuello": -0.04,
+   "escote": 0.42,
+   "manga": 0.97,
+   "detalles": [
+    {
+     "t": "cierre",
+     "y0": [
+      "pecho",
+      0.0
+     ],
+     "y1": [
+      "cuello",
+      0.0
+     ]
+    }
+   ],
+   "alisado": 20
+  }
+ ],
+ "guantes": {
+  "color": [
+   0.035,
+   0.034,
+   0.03
+  ]
+ },
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.105,
+    0.075,
+    0.045
+   ],
+   "cana": 0.16
+  },
+  {
+   "pieza": "chaleco",
+   "color": [
+    0.075,
+    0.08,
+    0.05
+   ],
+   "mochila": 1,
+   "ancho": 0.14
+  },
+  {
+   "pieza": "casco",
+   "color": [
+    0.085,
+    0.09,
+    0.058
+   ]
+  }
+ ],
+ "estilo": {
+  "marcha": "pesada",
+  "balanceo": 0.85,
+  "cadencia": 0.94,
+  "postura": 0.0,
+  "voz": {
+   "tono": 0.78
+  }
+ }
+}

@@ -1,0 +1,9 @@
+// Añade a rostro.bin el orden óptimo de caché y un nivel lejano (meshoptimizer, MIT). Uso: node rostro_lod.mjs <rostro.bin>
+import { readFileSync, writeFileSync } from 'node:fs'; import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer';
+await S.ready; await E.ready; const f = process.argv[2], d = readFileSync(f), l = d.readUInt32LE(0), cab = JSON.parse(d.subarray(4, 4 + l)), blob = d.subarray(4 + l), t = (k, T) => { const [o, n] = cab.tab[k]; return new T(blob.buffer.slice(blob.byteOffset + o, blob.byteOffset + o + n)); };
+const p = Float32Array.from(t('pos0', Int16Array), (v) => v * cab.esc), uv = Float32Array.from(t('uv', Uint16Array), (v) => v / 65535), idx = Uint32Array.from(t('idx', Uint16Array)), partes = Object.keys(cab.tab).filter((k) => !k.startsWith('idx')).map((k) => [k, Buffer.from(blob.subarray(cab.tab[k][0], cab.tab[k][0] + cab.tab[k][1]))]);
+const [lejos, error] = S.simplifyWithAttributes(idx, p, 3, uv, 2, [0.6, 0.6], null, 1500 * 3, 0.05, ['LockBorder']); console.log('cerca', idx.length / 3, 'lejos', lejos.length / 3, 'error', error);
+const [remapa] = E.reorderMesh(idx, true, false); for (let i = 0; i < lejos.length; i++) lejos[i] = remapa[lejos[i]];
+for (const q of partes) { const w = q[1].length / cab.n, r = Buffer.alloc(q[1].length); for (let v = 0; v < cab.n; v++) q[1].copy(r, remapa[v] * w, v * w, v * w + w); q[1] = r; }
+for (const [k, i] of [['idx', idx], ['idxLejos', lejos]]) partes.push([k, Buffer.from(Uint16Array.from(i).buffer)]);
+let o = 0; cab.tab = {}; const B = partes.map(([k, b]) => { cab.tab[k] = [o, b.length]; const r = Buffer.concat([b, Buffer.alloc(-b.length & 3)]); o += r.length; return r; }); cab.t = idx.length / 3; let h = JSON.stringify(cab); h += ' '.repeat(-h.length & 3); const c = Buffer.alloc(4); c.writeUInt32LE(h.length); writeFileSync(f, Buffer.concat([c, Buffer.from(h), ...B]));

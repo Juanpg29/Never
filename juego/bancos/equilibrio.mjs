@@ -1,0 +1,5 @@
+// Muchas partidas del jugador automático, sin dibujar. Uso: [RAIZ=<otra web>] node bancos/equilibrio.mjs <dificultad> <segundos>
+import { abrir } from '../pruebas/nav.mjs'; import { readFileSync } from 'node:fs';
+const dif = process.argv[2] || 'normal', seg = +(process.argv[3] || 60), { p, cerrar } = await abrir(); await p.addScriptTag({ content: readFileSync(new URL('../pruebas/bot.js', import.meta.url), 'utf8') });
+const t0 = Date.now(), R = []; while (Date.now() - t0 < seg * 1000) R.push(await p.evaluate((d) => { const j = __juego.j; __juego.jugar('operacion'); j.empezar('operacion', 'rescate', d); __juego.parar(true); window.B = null; j.dibujar(); const r = bot.correr(400); return { g: !!r.resumen?.ganada, t: r.t, fin: !!r.resumen }; }, dif));
+console.log(process.env.RAIZ ? 'antes  ' : 'despues', dif, `gana ${R.filter((x) => x.g).length} de ${R.length}, sin final ${R.filter((x) => !x.fin).length}, media ${(R.reduce((a, x) => a + x.t, 0) / R.length).toFixed(0)} s`); await cerrar(); process.exit(0);

@@ -1,0 +1,158 @@
+{
+ "id": "marta",
+ "nombre": "Marta",
+ "descripcion": "mujer de 45 años, pescadora, fuerte, pelo gris recogido",
+ "genero": 0,
+ "edad": 45,
+ "semilla": 5255,
+ "estatura": 1.61,
+ "musculo": 0.68,
+ "peso": 0.45,
+ "mezcla": [
+  1,
+  0.2,
+  0.2
+ ],
+ "cara": {
+  "medidas": {
+   "ojosAlto": 0.58,
+   "menton": -0.91,
+   "ancho": 0.84,
+   "labioSup": 0.87
+  },
+  "variacion": 0.8
+ },
+ "piel": {
+  "mel": 0.77,
+  "hem": 0.74,
+  "pecas": 0.2,
+  "lunares": 5,
+  "manchas": 0,
+  "ojeras": 0.5,
+  "grasa": 0.55,
+  "labio": 0.6,
+  "arrugas": 0.29
+ },
+ "pelo": {
+  "estilo": "mono",
+  "tono": "castanoOscuro",
+  "canas": 0.7,
+  "raiz": 1,
+  "largo": 0.95,
+  "barba": 0,
+  "barba_largo": 0,
+  "ceja": 0.85
+ },
+ "ojos": {
+  "iris": [
+   0.09,
+   0.045,
+   0.02
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "algodon",
+   "color": [
+    0.045,
+    0.062,
+    0.1
+   ],
+   "holgura": 0.02,
+   "sobra": 0.065,
+   "bajo": -0.012,
+   "cintura": 0.088,
+   "detalles": [
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.082,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.06,
+      0.066
+     ],
+     "tapa": 0,
+     "cara": -1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.082,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.06,
+      0.066
+     ],
+     "tapa": 0,
+     "cara": -1
+    },
+    {
+     "t": "linea",
+     "y": [
+      "cadera",
+      0.062
+     ]
+    }
+   ]
+  },
+  {
+   "pieza": "arriba",
+   "tela": "punto",
+   "color": [
+    0.055,
+    0.085,
+    0.075
+   ],
+   "holgura": 0.02,
+   "sobra": 0.07,
+   "largo": 0.05,
+   "alto_cuello": 0.03,
+   "cuello": -0.02,
+   "escote": 0.35,
+   "manga": 0.98,
+   "detalles": [
+    {
+     "t": "canale",
+     "y0": [
+      "cadera",
+      -0.09
+     ],
+     "y1": [
+      "cadera",
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.07,
+    0.036,
+    0.02
+   ],
+   "cana": 0.045
+  }
+ ],
+ "estilo": {
+  "marcha": "firme",
+  "balanceo": 1.1,
+  "cadencia": 1.02,
+  "postura": 0,
+  "voz": {
+   "tono": 1.12
+  }
+ }
+}

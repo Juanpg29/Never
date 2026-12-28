@@ -1,0 +1,223 @@
+{
+ "id": "iria",
+ "nombre": "Iria Castell",
+ "descripcion": "Mujer táctica de 32 años, atlética, piel media, moño bajo castaño oscuro y mirada firme",
+ "genero": 0,
+ "edad": 32,
+ "semilla": 8,
+ "estatura": 1.72,
+ "musculo": 0.68,
+ "peso": 0.44,
+ "mezcla": [
+  1,
+  0.2,
+  0.5
+ ],
+ "cara": {
+  "medidas": {
+   "mandibula": 0.6,
+   "ceja": -0.5,
+   "narizLargo": 0.4,
+   "boca": 0.5,
+   "ojosAncho": 0.5
+  },
+  "variacion": 0.8
+ },
+ "piel": {
+  "mel": 0.42,
+  "hem": 0.66,
+  "lunares": 4,
+  "ojeras": 0.55,
+  "grasa": 0.65,
+  "labio": 0.45
+ },
+ "pelo": {
+  "estilo": "mono",
+  "tono": "castanoOscuro",
+  "raiz": 1.0,
+  "ceja": 0.95,
+  "mono": [
+   0,
+   1.2,
+   -8.2
+  ]
+ },
+ "ojos": {
+  "iris": [
+   0.16,
+   0.1,
+   0.045
+  ]
+ },
+ "ropa": [
+  {
+   "pieza": "abajo",
+   "tela": "ripstop",
+   "color": [
+    0.1,
+    0.092,
+    0.064
+   ],
+   "holgura": 0.02,
+   "sobra": 0.075,
+   "bajo": 0.12,
+   "puno": 1,
+   "cintura": 0.085,
+   "detalles": [
+    {
+     "t": "bolsillo",
+     "c": [
+      0.15,
+      [
+       "cadera",
+       -0.24
+      ]
+     ],
+     "m": [
+      0.055,
+      0.075
+     ],
+     "tapa": 0.04,
+     "cara": 1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.15,
+      [
+       "cadera",
+       -0.24
+      ]
+     ],
+     "m": [
+      0.055,
+      0.075
+     ],
+     "tapa": 0.04,
+     "cara": 1
+    },
+    {
+     "t": "linea",
+     "y": [
+      "rodilla",
+      0.09
+     ]
+    },
+    {
+     "t": "linea",
+     "y": [
+      "rodilla",
+      -0.08
+     ]
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      0.08,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.058,
+      0.065
+     ],
+     "tapa": 0.035,
+     "cara": -1
+    },
+    {
+     "t": "bolsillo",
+     "c": [
+      -0.08,
+      [
+       "cadera",
+       -0.12
+      ]
+     ],
+     "m": [
+      0.058,
+      0.065
+     ],
+     "tapa": 0.035,
+     "cara": -1
+    }
+   ]
+  },
+  {
+   "pieza": "arriba",
+   "tela": "ripstop",
+   "color": [
+    0.108,
+    0.1,
+    0.07
+   ],
+   "holgura": 0.018,
+   "sobra": 0.06,
+   "largo": 0.03,
+   "solapa": 0,
+   "alto_cuello": 0.035,
+   "cuello": -0.04,
+   "escote": 0.42,
+   "manga": 0.97,
+   "detalles": [
+    {
+     "t": "cierre",
+     "y0": [
+      "pecho",
+      0.0
+     ],
+     "y1": [
+      "cuello",
+      0.0
+     ]
+    }
+   ],
+   "alisado": 20
+  }
+ ],
+ "guantes": {
+  "color": [
+   0.04,
+   0.038,
+   0.032
+  ]
+ },
+ "equipo": [
+  {
+   "pieza": "bota",
+   "color": [
+    0.1,
+    0.072,
+    0.044
+   ],
+   "cana": 0.15
+  },
+  {
+   "pieza": "chaleco",
+   "color": [
+    0.07,
+    0.075,
+    0.048
+   ],
+   "ancho": 0.132
+  },
+  {
+   "pieza": "casco",
+   "color": [
+    0.08,
+    0.085,
+    0.056
+   ]
+  }
+ ],
+ "estilo": {
+  "marcha": "precisa",
+  "balanceo": 0.9,
+  "cadencia": 1.04,
+  "postura": 0,
+  "voz": {
+   "tono": 1.12
+  }
+ }
+}
