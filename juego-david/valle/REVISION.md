@@ -27,7 +27,7 @@ Las capturas de `capturas/` son del juego en marcha, sin retoque.
 | Prueba | Resultado |
 |---|---|
 | `pruebas/robot.cjs`: misión entera con los controles, incluido un fallo y su reintento | Termina sin errores |
-| `pruebas/pantallas.cjs`: menús, cinco tipos de fallo, pausa, guardado y niveles | 35 de 35 en escritorio, 31 de 31 en vertical y en horizontal |
+| `pruebas/pantallas.cjs`: menús, cinco tipos de fallo, pausa, guardado y nivel fijo | 31 de 31 en escritorio, 29 de 29 en vertical y en horizontal, 1 de 1 en ULTRA |
 | `pruebas/anima.mjs`: pies, manos y articulaciones | 518 comprobaciones |
 | `pruebas/sonido.cjs`: sonidos medidos | Todo correcto; nadie los ha escuchado |
 | Resolución dinámica con tiempos simulados | Baja a 0,55 y vuelve a 1 |
@@ -44,6 +44,8 @@ El robot conoce la solución: demuestra que la misión se puede terminar, no que
 | MEDIO | 211–495 | 2,1–2,8 | menos de 1 ms | 24 MB |
 | ALTO | 247–521 | 4,5–6,3 | menos de 1 ms | 38 MB |
 | ULTRA CINEMATOGRÁFICO | 269–524 | 5,7–7,5 | menos de 1 ms | 38 MB |
+
+**Desde ahora el juego entra siempre en ULTRA CINEMATOGRÁFICO y no hay selector.** Los otros niveles quedan para las pruebas y para un rescate de una sola visita si el equipo se queda sin memoria gráfica. Si el equipo va justo, ULTRA conserva los efectos y baja la resolución, hasta la mitad.
 
 Los objetivos de 60 y 30 FPS son la meta de la resolución dinámica, no un resultado.
 

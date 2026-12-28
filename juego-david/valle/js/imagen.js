@@ -1,7 +1,7 @@
 // Imagen final: escena HDR con MSAA, oclusión (N8AO), desenfoque de lente, resplandor, rayos de sol, revelado y resolución dinámica.
 import * as T from 'three'; import { N8AOPass } from 'n8ao'; import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 export const NOMBRES = ['BAJO', 'MEDIO', 'ALTO', 'ULTRA CINEMATOGRÁFICO'];
-const NIV = [{ px: 1, min: 0.5, ms: 2, ao: 0, bloom: 0, rayos: 0, lente: 0 }, { px: 1.25, min: 0.55, ms: 4, ao: 1, bloom: 1, rayos: 0, lente: 0 }, { px: 1.75, min: 0.6, ms: 4, ao: 2, bloom: 1, rayos: 1, lente: 22 }, { px: 2, min: 0.7, ms: 4, ao: 3, bloom: 1, rayos: 1, lente: 44 }];
+const NIV = [{ px: 1, min: 0.5, ms: 2, ao: 0, bloom: 0, rayos: 0, lente: 0 }, { px: 1.25, min: 0.55, ms: 4, ao: 1, bloom: 1, rayos: 0, lente: 0 }, { px: 1.75, min: 0.6, ms: 4, ao: 2, bloom: 1, rayos: 1, lente: 22 }, { px: 2, min: 0.5, ms: 4, ao: 3, bloom: 1, rayos: 1, lente: 44 }];
 const V = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const mat = (u, f, d = {}) => new T.ShaderMaterial({ uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), vertexShader: V, fragmentShader: 'varying vec2 vUv;\n' + f, defines: d, depthTest: false, depthWrite: false, toneMapped: false });
 const PROF = 'uniform sampler2D tProf; uniform vec2 uClip; float met(vec2 u){ float z=texture2D(tProf,u).x; return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }\n';
