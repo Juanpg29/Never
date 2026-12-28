@@ -105,6 +105,12 @@ Límites: hace falta seguir el metrónomo; sin él no hay forma segura de saber 
 
 Al entrar por QR o por código, cada músico elige qué toca. La app ajusta el transporte, la vista y la partitura, y el líder ve la lista de instrumentos en **Sala**. Se cambia en **Mi vista**.
 
+## Los doce agentes
+
+En **Agentes**, doce especialistas revisan lo que toca o una canción guardada: Armonía, Tonalidad, Partitura, Arreglos, Rearmonización, Bajo, Guitarra, Voces, Batería, Vientos, Ensayo y Repertorio. Se actualizan solos cuando la canción cambia, y cada informe se puede copiar para mandárselo a un músico.
+
+Son reglas de teoría musical (`src/cliente/agentes.ts`), no un modelo de IA generativa: no cuestan nada, no envían la canción a ningún servicio y no conversan ni aprenden por su cuenta. Solo trabajan con su ventana abierta, así que no retrasan los acordes en vivo. Son sugerencias; no cambian nada de lo que ve la banda.
+
 ## Durante la canción
 
 | Control | Tecla | Para qué |

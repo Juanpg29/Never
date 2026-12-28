@@ -105,7 +105,9 @@ export interface TextoAcorde {
   frase: string;
 }
 export function textoAcorde(a: Acorde, k: Tonalidad | null, notacion: Notacion, alteraciones: Alteraciones): TextoAcorde {
-  const qr = quintaNota(a.raiz, k, alteraciones, a.calidad);
+  let qr = quintaNota(a.raiz, k, alteraciones, a.calidad);
+  // El disminuido de paso sube: en Do es Do♯dim7 y Sol♯dim7, no Re♭ ni La♭.
+  if (k?.modo === 'mayor' && alteraciones === 'auto' && (a.calidad === 'dim' || a.calidad === 'dim7') && [1, 8].includes(mod12(a.raiz - k.tonica))) qr = acotar(qr + 12);
   const qb = quintaBajo(a, qr, k, alteraciones);
   const nombrar = notacion === 'latina' ? latina : cifrado;
   const invertido = a.bajo !== a.raiz;

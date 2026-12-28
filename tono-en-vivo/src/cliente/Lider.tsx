@@ -8,6 +8,7 @@ import type { ProblemaMidi } from './entradaMidi';
 import { AtrilLider, PanelPartitura } from './PanelPartitura';
 import { NOMBRE_INSTRUMENTO, type Instrumento } from '../compartido/instrumentos';
 import { PanelCanciones } from './Canciones';
+import { PanelAgentes } from './PanelAgentes';
 import { GUSTOS, Lectura, NOMBRE_SENAL, type Gustos } from './Lectura';
 import { textoAcorde, textoNota, textoTonalidad } from './nombres';
 import { Dialogo, Mus, Opciones, usePantallaEncendida, useVista } from './piezas';
@@ -94,6 +95,7 @@ export function Lider() {
           <PanelSala alExpulsar={() => pedirConfirmacion('expulsar')} />
           <PanelPartitura consola={consola} notacion={notacion} />
           <PanelCanciones consola={consola} notacion={notacion} />
+          <PanelAgentes consola={consola} notacion={notacion} />
           <PanelTeclado />
           <PanelPrueba />
           <details>
