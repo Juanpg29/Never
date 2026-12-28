@@ -15,15 +15,16 @@
   p:empty { display: none }
 </style>
 <main id="marco"><p id="referencia"></p><p id="texto"></p><p id="credito"></p></main>
-<script>
+<script type="module">
+  import { conectar } from '/conexion.js';
   const $ = id => document.getElementById(id);
   // Los pasajes largos bajan de letra para no tapar más del 40 % del video.
   function ajustar() {
     let t = 4.6;
     do { $('texto').style.fontSize = t + 'vh'; t -= .2; } while ($('marco').offsetHeight > innerHeight * .4 && t > 2.4);
   }
-  new EventSource('/api/pantalla').addEventListener('estado', m => {
-    const e = JSON.parse(m.data);
+  conectar(location.hash.slice(1), 'pantalla', { alRecibir({ estado: e }) {
+    if (!e) return;
     $('marco').classList.toggle('visible', e.visible);
     if (!e.visible) return;
     $('referencia').textContent = e.referencia;
@@ -34,7 +35,7 @@
     }));
     $('credito').textContent = e.credito || '';
     ajustar();
-  });
+  } });
   addEventListener('resize', ajustar);
 </script>
 </html>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { interpretar, LIBROS } from '../citas.js';
+import { interpretar, LIBROS } from '../publico/citas.js';
 
 const ver = (t, o) => {
   const p = interpretar(t, o);

@@ -25,6 +25,8 @@ select { display: block; margin: 4px 0 12px }
 #vista.vacia #texto { color: #a8a8a8; font: inherit; text-align: center }
 #referencia { color: #f2c66d; font-weight: 700 }
 #referencia:empty { display: none }
+.fila.enlace { margin: 4px 0 14px; flex-wrap: nowrap }
+footer { color: var(--suave); font-size: 14px }
 .fila { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
 section > .fila > button { flex: 1 1 150px }
 #lista button { flex: 0 1 auto }

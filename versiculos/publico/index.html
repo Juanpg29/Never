@@ -36,9 +36,9 @@
 
   <section id="recientes" hidden><h2>Recientes</h2><div class="fila" id="lista"></div></section>
 
-  <details id="preparar" hidden>
+  <details id="preparar">
     <summary>Preparar versículos del culto</summary>
-    <p>Los versículos guardados salen en letra grande y sin internet. Los demás se abren en Bible.com.</p>
+    <p>Los versículos guardados salen en letra grande. Los demás se abren en Bible.com.</p>
     <form id="guardar">
       <label for="nueva">Cita</label>
       <div><input id="nueva" autocomplete="off" placeholder="Romanos 8:28-29" required><a class="boton" id="copiar" href="https://www.bible.com/es/bible/149/" target="_blank" rel="noopener">Ver RV1960</a></div>
@@ -49,27 +49,19 @@
     </form>
   </details>
 
-  <details id="ajustes" hidden>
-    <summary>Ajustes</summary>
-    <h2>Licencia RV1960 (opcional)</h2>
-    <p>Con una clave que incluya RV1960, toda la Biblia sale en letra grande.</p>
-    <p id="conexion"></p>
-    <form id="conectar">
-      <label for="servicio">Servicio</label>
-      <select id="servicio"><option value="youversion">YouVersion Platform</option><option value="apibible">API.Bible</option></select>
-      <label for="clave">Clave de la iglesia</label>
-      <div><input id="clave" type="password" autocomplete="off" required><button>Conectar</button></div>
-    </form>
-    <h2>OBS</h2>
-    <p>En OBS añada una fuente <strong>Navegador</strong> de 1920 × 1080 con esta dirección:</p>
-    <div class="fila"><input id="obs" readonly aria-label="Dirección para OBS"><button id="copiarobs">Copiar</button></div>
-    <h2>Otras pantallas y teléfonos</h2>
-    <p>En la misma red wifi, abra en el navegador del televisor o teléfono:</p>
-    <ul id="redes"></ul>
-    <p>PIN para controlar desde otro equipo: <strong id="pin"></strong></p>
+  <details id="ajustes">
+    <summary>Enlaces: OBS, otras pantallas y control</summary>
+    <p>Abra cada dirección en el equipo que toque. Las dos primeras solo muestran.</p>
+    <label for="e-obs">OBS (fuente Navegador, 1920 × 1080)</label>
+    <div class="fila enlace"><input id="e-obs" readonly><button data-copiar="e-obs">Copiar</button></div>
+    <label for="e-pantalla">Otra pantalla o televisor</label>
+    <div class="fila enlace"><input id="e-pantalla" readonly><button data-copiar="e-pantalla">Copiar</button></div>
+    <label for="e-control">Control de su iglesia (privado)</label>
+    <div class="fila enlace"><input id="e-control" readonly><button data-copiar="e-control">Copiar</button></div>
+    <p>Guarde el enlace de control: abre sus versículos en cualquier equipo. Quien lo tenga puede cambiar las pantallas.</p>
   </details>
+  <footer>Al encender el micrófono, Chrome envía el audio a Google para convertirlo en texto.</footer>
 </main>
-<dialog id="pedirpin"><form method="dialog"><label for="elpin">PIN de la computadora principal</label><div><input id="elpin" inputmode="numeric" autocomplete="off"><button>Entrar</button></div></form></dialog>
-<script src="/control.js"></script>
+<script type="module" src="/control.js"></script>
 </body>
 </html>

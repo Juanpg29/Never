@@ -18,7 +18,8 @@
 </style>
 <main id="marco"><div id="caja"><p id="texto"></p></div><p id="referencia"></p><p id="credito"></p></main>
 <button id="inicio">Pantalla lista.<br>Toque o haga clic para verla completa.</button>
-<script>
+<script type="module">
+  import { conectar } from '/conexion.js';
   const $ = id => document.getElementById(id);
   // La letra más grande que cabe.
   function ajustar() {
@@ -47,7 +48,7 @@
     $('credito').textContent = e.credito || '';
     ajustar();
   }
-  new EventSource('/api/pantalla').addEventListener('estado', m => pintar(JSON.parse(m.data)));
+  conectar(location.hash.slice(1), 'pantalla', { alRecibir: m => { if (m.estado) pintar(m.estado); } });
   addEventListener('resize', ajustar);
   const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
   addEventListener('click', () => {

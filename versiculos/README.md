@@ -1,47 +1,24 @@
 # Versículos en pantalla
 
-Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la iglesia, en Reina-Valera 1960.
+Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la iglesia y en OBS, en Reina-Valera 1960. Se usa en https://versiculos.fg462rdswk.workers.dev con Google Chrome, sin instalar nada.
 
-## Usarla
+- **Control** (`/`): micrófono, citas escritas y versículos guardados. La primera visita crea una clave privada, que queda en ese navegador. El enlace de control la lleva a otro equipo; quien lo tenga puede cambiar las pantallas. Si se pierde, los versículos guardados no se recuperan.
+- **Pantalla** (`/pantalla#sala`): a tamaño completo, para proyector o televisor.
+- **OBS** (`/obs#sala`): fuente *Navegador* de 1920 × 1080, con fondo transparente.
 
-1. Instale [Node.js](https://nodejs.org) (20 o más reciente) y Google Chrome en la computadora del proyector.
-2. Abra `Iniciar-Windows.bat` o `Iniciar-Mac.command` (o ejecute `npm start`). Use Chrome en `http://localhost:3100`.
-3. Pulse **Abrir pantalla**, lleve esa ventana al proyector y póngala completa con F11 (en Mac, Control+Cmd+F).
-4. Pulse **Encender micrófono** y hable.
-
-| Diga | Qué hace |
-|---|---|
-| «Primera de Corintios trece, del cuatro al siete» | Muestra el pasaje; si es largo, por partes |
-| «Versículo dieciocho» | Cambia de versículo en el mismo capítulo |
-| «Siguiente versículo», «versículo anterior» | Avanza o retrocede |
-| «Limpiar pantalla» | La deja en negro |
-
-Durante la predicación solo reacciona a una cita con capítulo y versículo, o a una orden dicha sola. También se puede escribir la cita o usar las flechas y Escape.
+También entiende «versículo dieciocho», «siguiente versículo», «versículo anterior» y «limpiar pantalla». Al hablar, solo reacciona a citas completas, a «capítulo…» o un salmo, y a órdenes dichas solas.
 
 ## De dónde sale el texto
 
-RV1960 tiene derechos de autor, por eso la Biblia completa no viene incluida.
+RV1960 tiene derechos de autor, por eso la Biblia completa no viene incluida. Los versículos que guarda la iglesia (hasta 500, lo que la editorial permite citar sin permiso escrito) salen en letra grande. Los demás se abren en Bible.com, solo en la ventana abierta con **Abrir pantalla**; en OBS y otros televisores se ve la cita.
 
-1. **Versículos guardados.** En *Preparar versículos del culto*, pegue los del sermón. Salen en letra grande y sin internet. El máximo es 500, lo que la editorial permite citar sin permiso escrito.
-2. **Bible.com.** Cualquier otro versículo se abre en su página oficial, solo en la ventana abierta con **Abrir pantalla**. Agrande la letra una vez con Ctrl y +; Chrome lo recuerda. Los demás televisores muestran solo la cita.
-3. **Licencia (opcional).** Si la iglesia consigue una clave de YouVersion Platform o API.Bible que incluya RV1960, conéctela en *Ajustes* y toda la Biblia saldrá en letra grande. Permisos: American Bible Society o Sociedades Bíblicas Unidas. API.Bible exige además su sistema de uso justo (FUMS), que esta aplicación aún no incluye.
+## Cómo está hecha
 
-## Conectarla con OBS
+Las páginas de `publico/` van dentro de un Worker de Cloudflare (`worker.js`), con un Durable Object por sala, que reparte lo que se muestra y guarda los versículos. La sala se calcula de la clave, así que el servidor no guarda claves.
 
-1. Abra primero esta aplicación y después OBS.
-2. En **Fuentes**, pulse **+**, **Navegador**, y ponga la URL `http://localhost:3100/obs`, ancho 1920 y alto 1080.
-3. Deje esa fuente encima de la cámara. El versículo aparece abajo, con fondo transparente, y desaparece al limpiar la pantalla.
+    npm install
+    npm start          # probar en este equipo
+    npm test
+    npm run publicar   # requiere acceso a la cuenta de Cloudflare
 
-Para una escena con el versículo a pantalla completa, use `http://localhost:3100/pantalla`. Si OBS está en otra computadora, use la dirección que aparece en *Ajustes*. Si OBS se abrió antes que la aplicación, pulse **Actualizar** en la fuente.
-
-En la transmisión, los versículos sin guardar muestran solo la cita: Bible.com no se abre dentro de OBS.
-
-## Más pantallas y teléfonos
-
-En la misma red wifi, abra la dirección que aparece en *Ajustes*. Para controlar desde otro equipo se pide el PIN, que cambia cada vez que se inicia. El micrófono solo funciona en la computadora principal.
-
-## Privacidad
-
-Chrome envía el audio a Google para convertirlo en texto; por eso la voz necesita internet. Apague el micrófono cuando no lo use. La clave y los versículos quedan en `datos/`.
-
-`npm test` ejecuta las pruebas.
+Chrome envía el audio del micrófono a Google para convertirlo en texto.

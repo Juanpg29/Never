@@ -1,39 +1,55 @@
+import { crearProyector } from './proyector.js';
+import { leerVerso, separarPasaje } from './biblia.js';
+import { leerCita } from './citas.js';
+import { conectar } from './conexion.js';
+import { ES_CLAVE, nuevaClave, salaDe } from './sala.js';
+
 const $ = id => document.getElementById(id);
-let pin = sessionStorage.getItem('pin') || '';
-let recientes = [];
+let recientes = [], versos = {};
 let ventana = null; // la del proyector, abierta desde aquí
+
+// La clave viene en el enlace de control; si no, la que ya tenía este navegador, o una nueva.
+const enlace = location.hash.slice(1);
+let clave = ES_CLAVE.test(enlace) ? enlace : localStorage.getItem('clave');
+if (!ES_CLAVE.test(clave || '')) clave = nuevaClave();
+localStorage.setItem('clave', clave);
+history.replaceState(null, '', '/');
+addEventListener('hashchange', () => location.reload());
+const sala = await salaDe(clave);
 
 function avisar(texto) { $('aviso').textContent = texto || ''; $('aviso').hidden = !texto; }
 
-async function api(ruta, dato) {
-  let r;
-  try {
-    r = await fetch('/api/' + ruta, dato
-      ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': pin }, body: JSON.stringify(dato) }
-      : { headers: { 'x-pin': pin } });
-  } catch { return { aviso: 'No hay conexión con la computadora principal.' }; }
-  const j = await r.json();
-  return { ...j, sinPermiso: r.status === 401 };
-}
+const proyector = crearProyector(id => leerVerso(versos, id), estado => { ultimo = estado; vivo.enviar({ clave, estado }); pintar(estado); });
+let ultimo = null; // lo último mostrado, venga de aquí o de otro control
+const vivo = conectar(sala, 'control', {
+  alRecibir({ estado, pantallas }) {
+    if (estado) { ultimo = estado; proyector.adoptar(estado); pintar(estado); }
+    if (pantallas !== undefined) $('cuenta').textContent = pantallas === 0 ? 'Sin pantallas abiertas' : pantallas === 1 ? '1 pantalla abierta' : pantallas + ' pantallas abiertas';
+  },
+  alCambiar: conectado => { if (!conectado) $('cuenta').textContent = 'Reconectando…'; },
+});
 
-async function decir(texto, voz = false) {
-  const r = await api('decir', { texto, voz });
+function decir(texto, voz = false) {
+  avisar('');
+  const r = proyector.decir(texto, { voz });
   // Hablando, una frase sin cita es lo normal: no se avisa.
-  if (r.hecho) { if (!r.estado.externo || (ventana && !ventana.closed)) avisar(''); } else if (r.aviso) avisar(r.aviso); else if (!voz) avisar('No entendí la cita. Ejemplo: Juan 3:16');
+  if (r.aviso) avisar(r.aviso); else if (!r.hecho && !voz) avisar('No entendí la cita. Ejemplo: Juan 3:16');
+  else if (r.estado?.externo && !(ventana && !ventana.closed)) avisar(`${r.estado.referencia} no está guardado. Pulse «Abrir pantalla» para verlo en Bible.com.`);
   return r;
 }
 
-$('abrir').onclick = () => { ventana = window.open('/pantalla', 'pantalla', 'popup,width=1000,height=600'); if (!ventana) avisar('Chrome bloqueó la ventana. Permita las ventanas emergentes de esta página.'); };
+$('abrir').onclick = () => {
+  ventana = window.open('/pantalla#' + sala, 'pantalla', 'popup,width=1000,height=600');
+  if (!ventana) return avisar('Chrome bloqueó la ventana. Permita las ventanas emergentes de esta página.');
+  avisar(''); fuera = false; llevar(proyector.estado());
+};
 
 let fuera = false;
 // Cambia la ventana del proyector entre la pantalla propia y Bible.com.
 function llevar(e) {
-  if (!ventana || ventana.closed) {
-    if (e.externo) avisar(`${e.referencia} no está guardado. Pulse «Abrir pantalla» y repita la cita para verlo en Bible.com.`);
-    return;
-  }
+  if (!ventana || ventana.closed) return;
   if (e.externo) { ventana.location.href = e.externo; fuera = true; }
-  else if (fuera) { ventana.location.href = location.origin + '/pantalla'; fuera = false; }
+  else if (fuera) { ventana.location.href = location.origin + '/pantalla#' + sala; fuera = false; }
 }
 
 function pintar(e) {
@@ -51,13 +67,13 @@ function pintar(e) {
   }));
 }
 
-$('escribir').onsubmit = async e => {
+$('escribir').onsubmit = e => {
   e.preventDefault();
-  if ((await decir($('cita').value)).hecho) $('cita').value = '';
+  if (decir($('cita').value).hecho) $('cita').value = '';
 };
 for (const b of document.querySelectorAll('[data-orden]')) b.onclick = () => decir(b.dataset.orden);
 addEventListener('keydown', e => {
-  if (e.target.closest('input, select, textarea, dialog')) return;
+  if (e.target.closest('input, textarea')) return;
   const orden = { ArrowRight: 'siguiente', PageDown: 'siguiente', ArrowLeft: 'anterior', PageUp: 'anterior', Escape: 'limpiar' }[e.key];
   if (orden) { e.preventDefault(); decir(orden); }
 });
@@ -65,11 +81,9 @@ addEventListener('keydown', e => {
 // ---- Micrófono ----
 const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
 let escuchando = false, rec = null;
-if (!Reconocedor || !window.isSecureContext) {
+if (!Reconocedor) {
   $('micro').disabled = true;
-  $('oido').textContent = !window.isSecureContext
-    ? 'El micrófono solo funciona en la computadora principal. Aquí puede escribir las citas.'
-    : 'Este navegador no reconoce la voz. Abra esta página en Google Chrome.';
+  $('oido').textContent = 'Este navegador no reconoce la voz. Abra esta página en Google Chrome o escriba las citas.';
 }
 
 function escuchar() {
@@ -111,48 +125,40 @@ $('micro').onclick = () => {
   escuchar();
 };
 
+async function pedir(dato) {
+  try {
+    const r = await fetch(`/api/${sala}/versos`, { method: dato ? 'POST' : 'GET', headers: { 'x-clave': clave }, body: dato && JSON.stringify(dato) });
+    return await r.json();
+  } catch { return { aviso: 'No hay conexión. Inténtelo de nuevo.' }; }
+}
 $('guardar').onsubmit = async e => {
   e.preventDefault();
-  const r = await api('guardar', { cita: $('nueva').value, texto: $('pasaje').value });
-  $('guardado').textContent = r.hecho ? `Guardado ${$('nueva').value}. Hay ${r.total} versículos.` : r.aviso;
-  if (r.hecho) { $('nueva').value = ''; $('pasaje').value = ''; }
+  const decirlo = t => { $('guardado').textContent = t; };
+  const c = leerCita($('nueva').value);
+  if (!c || c.error || c.soloCapitulo) return decirlo(c?.error || 'Escriba la cita con versículo. Ejemplo: Romanos 8:28-29');
+  const partes = separarPasaje($('pasaje').value, c.desde, c.hasta);
+  if (!partes) return decirlo(c.hasta > c.desde ? 'Pegue el pasaje con el número delante de cada versículo.' : 'Pegue el texto del versículo.');
+  const nuevos = Object.fromEntries(partes.map((p, i) => [`${c.libro.id}.${c.cap}.${c.desde + i}`, p]));
+  const r = await pedir(nuevos);
+  if (!r.hecho) return decirlo(r.aviso);
+  Object.assign(versos, nuevos);
+  decirlo(`Guardado ${$('nueva').value}. Hay ${r.total} versículos.`);
+  $('nueva').value = ''; $('pasaje').value = '';
 };
 
-$('copiarobs').onclick = async () => {
-  $('obs').select();
-  try { await navigator.clipboard.writeText($('obs').value); $('copiarobs').textContent = 'Copiada'; } catch { /* queda seleccionada para copiarla a mano */ }
+// ---- Enlaces y arranque ----
+$('e-obs').value = `${location.origin}/obs#${sala}`;
+$('e-pantalla').value = `${location.origin}/pantalla#${sala}`;
+$('e-control').value = `${location.origin}/#${clave}`;
+for (const b of document.querySelectorAll('[data-copiar]')) b.onclick = async () => {
+  $(b.dataset.copiar).select();
+  try { await navigator.clipboard.writeText($(b.dataset.copiar).value); b.textContent = 'Copiado'; } catch { /* queda seleccionado para copiarlo a mano */ }
 };
 
-// ---- Ajustes y arranque ----
-$('conectar').onsubmit = async e => {
-  e.preventDefault();
-  $('conexion').textContent = 'Comprobando…';
-  const r = await api('ajustes', { servicio: $('servicio').value, clave: $('clave').value });
-  $('conexion').textContent = r.hecho ? 'Conectado. Ya puede mostrar toda la Biblia en RV1960.' : r.aviso;
-  if (r.hecho) { $('clave').value = ''; avisar(''); }
-};
-
-async function iniciar() {
-  const i = await api('info');
-  if (i.sinPermiso) { $('pedirpin').showModal(); return; }
-  if (i.aviso) { avisar(i.aviso); setTimeout(iniciar, 3000); return; }
-  if (i.local) {
-    $('ajustes').hidden = $('preparar').hidden = false;
-    $('conexion').textContent = i.conectado ? 'Conectado.' : 'Sin conectar.';
-    if (i.servicio) $('servicio').value = i.servicio;
-    $('pin').textContent = i.pin;
-    $('obs').value = location.origin + '/obs';
-    $('redes').replaceChildren(...i.redes.flatMap(u => [['Pantalla: ', '/pantalla'], ['OBS: ', '/obs'], ['Control: ', '/']].map(([t, r]) => {
-      const li = document.createElement('li'); li.textContent = t + u + r; return li;
-    })));
-  }
-  const ev = new EventSource('/api/control?pin=' + encodeURIComponent(pin));
-  ev.addEventListener('estado', m => pintar(JSON.parse(m.data)));
-  ev.addEventListener('pantallas', m => {
-    const n = JSON.parse(m.data);
-    $('cuenta').textContent = n === 0 ? 'Sin pantallas abiertas' : n === 1 ? '1 pantalla abierta' : n + ' pantallas abiertas';
-  });
-  ev.onerror = () => { $('cuenta').textContent = 'Reconectando…'; };
+async function cargarVersos() {
+  const r = await pedir();
+  if (r.aviso) { setTimeout(cargarVersos, 3000); return; }
+  versos = { ...r, ...versos };
+  if (ultimo) proyector.adoptar(ultimo);
 }
-$('pedirpin').addEventListener('close', () => { pin = $('elpin').value.trim(); sessionStorage.setItem('pin', pin); $('elpin').value = ''; iniciar(); });
-iniciar();
+cargarVersos();
