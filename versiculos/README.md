@@ -2,22 +2,29 @@
 
 Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la iglesia y en OBS. Se usa en https://versiculos.fg462rdswk.workers.dev con Google Chrome, sin instalar nada.
 
-- **Control** (`/`): micrófono, citas escritas y versículos guardados. La primera visita crea una clave privada, que queda en ese navegador. El enlace de control la lleva a otro equipo; quien lo tenga puede cambiar las pantallas. Si se pierde, los versículos guardados no se recuperan.
+- **Control** (`/`): micrófono, citas escritas, lista del culto, versículos guardados, apariencia y enlaces. La primera visita crea una clave privada, que queda en ese navegador. El enlace de control la lleva a otro equipo; quien lo tenga puede cambiar las pantallas. Si se pierde, los datos guardados no se recuperan. «Cambiar todos los enlaces» crea una clave nueva, copia los datos y borra la sala anterior.
 - **Pantalla** (`/pantalla#sala`): a tamaño completo, para proyector o televisor.
 - **OBS** (`/obs#sala`): fuente *Navegador* de 1920 × 1080, con fondo transparente.
 
-También entiende «versículo dieciocho», «siguiente versículo», «versículo anterior» y «limpiar pantalla». Al hablar, solo reacciona a citas completas, a «capítulo…» o un salmo, y a órdenes dichas solas.
+## Qué entiende
+
+- Citas: «Juan 3 con 16», «Romanos 8 del 28 al 30», «Salmo 23 completo», «Mateo 5 versículo 3 en adelante», «Juan 3:16 al capítulo 4 versículo 2».
+- Órdenes, solo si son la frase completa: «siguiente», «pasa al siguiente», «atrás», «lee el versículo 18», «limpia la pantalla».
+- Si duda («Mateo 5», «Corintios 13:4», «Marcos 10 15 personas…»), no cambia la pantalla: lo sugiere en el control. Con «Preguntarme antes» lo hace con todas las citas dichas.
+- No entiende versículos salteados: «Romanos 8:28 al 30 y 35» muestra del 28 al 30.
+
+Teclado: flechas para pasar, Esc para limpiar, Enter para aceptar la sugerencia.
 
 ## De dónde sale el texto
 
-- **Reina-Valera 1909, completa.** Es de dominio público (texto de [eBible.org](https://ebible.org/find/show.php?id=spaRV1909)) y va dentro de la aplicación, con la numeración de versículos alineada a la de 1960 y sin corchetes ni notas finales de las cartas, así que cualquier versículo sale en letra grande, también en OBS.
+- **Reina-Valera 1909, completa.** Es de dominio público (texto de [eBible.org](https://ebible.org/find/show.php?id=spaRV1909)) y va dentro de la aplicación, con la numeración de versículos alineada a la de 1960 y sin corchetes ni notas finales de las cartas ni mayúsculas de adorno al empezar capítulo, así que cualquier versículo sale en letra grande, también en OBS. Al mostrarla se actualiza la ortografía de unas pocas palabras (á→a, é→e, ó→o, ú→u, fué→fue, fuí→fui, dió→dio, vió→vio, ví→vi); en Apariencia se puede elegir la original.
 - **Reina-Valera 1960.** Tiene derechos de autor, por eso no viene completa. Los versículos que guarda la iglesia (hasta 500, lo que la editorial permite citar sin permiso escrito) tienen prioridad.
 
 La pantalla dice siempre qué versión es. Quien prefiera RV1960 para lo no guardado puede elegir que el proyector abra la página de Bible Gateway.
 
 ## Cómo está hecha
 
-Las páginas de `publico/` van dentro de un Worker de Cloudflare (`worker.js`), con un Durable Object por sala, que reparte lo que se muestra y guarda los versículos. La sala se calcula de la clave, así que el servidor no guarda claves.
+Las páginas de `publico/` van dentro de un Worker de Cloudflare (`worker.js`), con un Durable Object por sala, que reparte lo que se muestra y guarda los datos de la iglesia. La sala se calcula de la clave, así que el servidor no guarda claves.
 
     npm install
     npm start          # probar en este equipo

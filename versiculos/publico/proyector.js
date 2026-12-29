@@ -1,66 +1,84 @@
 // Lo que se está mostrando en las pantallas y cómo se avanza.
-import { interpretar, leerCita } from './citas.js';
-import { RV1909, RV1960 } from './biblia.js';
+import { FINAL, interpretar, leerCita } from './citas.js';
+import { RV1909, RV1960, modernizar } from './biblia.js';
+import { LARGOS } from './largos.js';
 
-const VERSOS_MAXIMO = 30;
-const LETRAS_POR_PAGINA = 380;
+const VERSOS_MAXIMO = 200;
 
-function paginar(versos) {
+function paginar(versos, letras) {
   const paginas = [];
   let largo = Infinity;
   for (const v of versos) {
-    if (largo + v.texto.length > LETRAS_POR_PAGINA) { paginas.push([]); largo = 0; }
+    if (largo + v.texto.length > letras) { paginas.push([]); largo = 0; }
     paginas.at(-1).push(v);
     largo += v.texto.length;
   }
   return paginas;
 }
 
-const tramo = (a, b) => `${a}${b > a ? `-${b}` : ''}`;
+/** "Juan 3:16", "Juan 3:16-18" o "Juan 3:16-4:2" */
+function escribir(libro, a, b) {
+  const fin = b.cap !== a.cap ? `-${b.cap}:${b.n}` : b.n > a.n ? `-${b.n}` : '';
+  return `${libro.nombre} ${a.cap}:${a.n}${fin}`;
+}
 
 /**
  * `guardado(id)`: texto RV1960 de la iglesia o undefined.
- * `completa()`: { JHN: [[versículo, ...], ...] } en RV1909; null si aún carga; false si se prefiere abrir RV1960 en la web.
+ * `biblia()`: { JHN: [[versículo, ...], ...] } en RV1909, o null si aún carga.
+ * `ajustes()`: { web, antiguo, letras }: abrir lo no guardado en la web, dejar la ortografía de 1909, letras por parte.
  */
-export function crearProyector(guardado, completa, alCambiar) {
+export function crearProyector(guardado, biblia, ajustes, alCambiar) {
   let actual = null, pagina = 0, visible = false;
 
   const estado = () => {
     if (!visible) return { visible: false };
-    const { libro, cap, desde, hasta, paginas, fuente } = actual;
-    const nombre = `${libro.nombre} ${cap}:`;
-    const base = { visible: true, cita: nombre + tramo(desde, hasta), pagina: pagina + 1 };
+    const { libro, puntos, paginas, fuente } = actual;
+    const cita = escribir(libro, puntos[0], puntos.at(-1));
+    const base = { visible: true, cita, pagina: pagina + 1 };
     if (!fuente) return {
-      ...base, referencia: base.cita, version: 'RV1960', versos: [], paginas: 1,
-      externo: `https://www.biblegateway.com/passage/?search=${encodeURIComponent(base.cita)}&version=RVR1960&interface=print`,
+      ...base, referencia: cita, version: 'RV1960', versos: [], paginas: 1,
+      externo: `https://www.biblegateway.com/passage/?search=${encodeURIComponent(cita)}&version=RVR1960&interface=print`,
     };
     const versos = paginas[pagina];
-    return { ...base, referencia: nombre + tramo(versos[0].n, versos.at(-1).n), versos, ...fuente, paginas: paginas.length };
+    return { ...base, referencia: escribir(libro, versos[0], versos.at(-1)), versos, ...fuente, paginas: paginas.length };
   };
 
   /** El pasaje, o un texto con el motivo por el que no se puede mostrar. */
-  function buscar(libro, cap, desde, hasta) {
-    let fin = Math.min(hasta, desde + VERSOS_MAXIMO - 1);
-    const reunir = leer => {
-      const versos = [];
-      for (let n = desde; n <= fin; n++) versos.push({ n, texto: leer(n) });
-      return versos.every(v => v.texto) && versos;
+  function buscar(libro, cap, desde, capFin = cap, hasta = desde) {
+    const largos = LARGOS[libro.id];
+    if (desde > largos[cap - 1]) return `${libro.nombre} ${cap} termina en el versículo ${largos[cap - 1]}.`;
+    const puntos = [];
+    for (let c = cap; c <= capFin; c++) {
+      const fin = Math.min(largos[c - 1], c === capFin ? hasta : FINAL);
+      for (let n = c === cap ? desde : 1; n <= fin && puntos.length < VERSOS_MAXIMO; n++) puntos.push({ cap: c, n });
+    }
+    const { web, antiguo, letras } = ajustes();
+    const listo = (leer, fuente) => {
+      // Al cambiar de capítulo, el número lo dice: 4:1.
+      const versos = puntos.map((p, i) => ({ ...p, num: i && p.cap !== puntos[i - 1].cap ? `${p.cap}:${p.n}` : String(p.n), texto: leer(p) }));
+      return versos.every(v => v.texto) && { libro, puntos, paginas: paginar(versos, letras), fuente };
     };
-    const listo = (versos, fuente) => ({ libro, cap, desde, hasta: fin, paginas: paginar(versos), fuente });
-    const propios = reunir(n => guardado(`${libro.id}.${cap}.${n}`));
-    if (propios) return listo(propios, RV1960);
-    const biblia = completa();
-    if (biblia === false) return { libro, cap, desde, hasta: fin, paginas: [], fuente: null };
-    if (!biblia) return 'La Biblia se está cargando. Repita la cita en unos segundos.';
-    const capitulo = biblia[libro.id][cap - 1];
-    if (desde > capitulo.length) return `${libro.nombre} ${cap} termina en el versículo ${capitulo.length}.`;
-    fin = Math.min(fin, capitulo.length);
-    return listo(reunir(n => capitulo[n - 1]), RV1909);
+    const propio = listo(p => guardado(`${libro.id}.${p.cap}.${p.n}`), RV1960);
+    if (propio) return propio;
+    if (web) return { libro, puntos, paginas: [], fuente: null };
+    const b = biblia();
+    if (!b) return 'La Biblia se está cargando. Repita la cita en unos segundos.';
+    return listo(p => { const t = b[libro.id][p.cap - 1][p.n - 1]; return antiguo ? t : modernizar(t); }, RV1909);
   }
 
-  function decir(texto, opciones) {
-    const p = interpretar(texto, opciones);
+  const citaDe = c => {
+    const fin = Math.min(c.hasta, LARGOS[c.libro.id][c.capFin - 1]);
+    return c.soloCapitulo ? `${c.libro.nombre} ${c.cap}` : escribir(c.libro, { cap: c.cap, n: c.desde }, { cap: c.capFin, n: fin });
+  };
+
+  /**
+   * {hecho, estado} si cambió la pantalla; {aviso} si no se pudo;
+   * {sugerencias} con citas para confirmar si hay duda o si se pide confirmar siempre.
+   */
+  function decir(texto, { voz = false, confirmar = false } = {}) {
+    const p = interpretar(texto, { voz });
     if (!p) return { hecho: false };
+    if (p.opciones) return { hecho: false, aviso: p.error, sugerencias: p.opciones.map(citaDe) };
     if (p.error) return { hecho: false, aviso: p.error };
     const mostrar = (nuevo, pag = 0) => {
       if (typeof nuevo === 'string') return { hecho: false, aviso: nuevo };
@@ -69,21 +87,30 @@ export function crearProyector(guardado, completa, alCambiar) {
       return { hecho: true, estado: estado() };
     };
     if (p.orden === 'limpiar') { visible = false; alCambiar(estado()); return { hecho: true, estado: estado() }; }
-    if (p.orden === 'cita') return mostrar(buscar(p.libro, p.cap, p.desde, p.hasta));
-    if (!actual) return { hecho: false, aviso: 'Primero diga una cita completa.' };
-    const { libro, cap, desde, hasta, paginas } = actual;
-    const biblia = completa();
-    if (p.orden === 'verso') return mostrar(buscar(libro, cap, p.desde, p.hasta));
+    if (p.orden === 'cita') {
+      const nuevo = buscar(p.libro, p.cap, p.desde, p.capFin, p.hasta);
+      if (voz && (p.duda || confirmar) && typeof nuevo !== 'string') return { hecho: false, sugerencias: [citaDe(p)] };
+      // Una frase dudosa que además no existe no merece un aviso.
+      if (voz && p.duda) return { hecho: false };
+      return mostrar(nuevo);
+    }
+    if (!actual) return voz ? { hecho: false } : { hecho: false, aviso: 'Primero diga una cita completa.' };
+    const { libro, puntos, paginas } = actual;
+    const a = puntos[0], z = puntos.at(-1), largos = LARGOS[libro.id];
+    if (p.orden === 'verso') {
+      // "Versículo 18" se refiere al capítulo que se está viendo.
+      const cap = (paginas[pagina] || puntos)[0].cap;
+      if (voz && (p.duda || confirmar)) return p.desde > largos[cap - 1] ? { hecho: false } : { hecho: false, sugerencias: [escribir(libro, { cap, n: p.desde }, { cap, n: Math.min(p.hasta, largos[cap - 1]) })] };
+      return mostrar(buscar(libro, cap, p.desde, cap, p.hasta));
+    }
     if (p.orden === 'siguiente') {
       if (pagina < paginas.length - 1) return mostrar(actual, pagina + 1);
-      if (!biblia || hasta < biblia[libro.id][cap - 1].length) return mostrar(buscar(libro, cap, hasta + 1, hasta + 1));
-      return cap < libro.caps ? mostrar(buscar(libro, cap + 1, 1, 1)) : { hecho: false, aviso: `Aquí termina ${libro.nombre}.` };
+      if (z.n < largos[z.cap - 1]) return mostrar(buscar(libro, z.cap, z.n + 1));
+      return z.cap < libro.caps ? mostrar(buscar(libro, z.cap + 1, 1)) : { hecho: false, aviso: `Aquí termina ${libro.nombre}.` };
     }
     if (pagina > 0) return mostrar(actual, pagina - 1);
-    if (desde > 1) return mostrar(buscar(libro, cap, desde - 1, desde - 1));
-    if (cap === 1 || !biblia) return { hecho: false, aviso: cap === 1 ? `Aquí empieza ${libro.nombre}.` : 'Es el primer versículo del capítulo.' };
-    const ultimo = biblia[libro.id][cap - 2].length;
-    return mostrar(buscar(libro, cap - 1, ultimo, ultimo));
+    if (a.n > 1) return mostrar(buscar(libro, a.cap, a.n - 1));
+    return a.cap > 1 ? mostrar(buscar(libro, a.cap - 1, largos[a.cap - 2])) : { hecho: false, aviso: `Aquí empieza ${libro.nombre}.` };
   }
 
   /** Sigue desde lo que muestra la sala: al recargar la página o si controla otra persona. */
@@ -92,7 +119,7 @@ export function crearProyector(guardado, completa, alCambiar) {
     if (!e.visible) return;
     const c = leerCita(String(e.cita));
     if (!c || c.error) return;
-    const nuevo = buscar(c.libro, c.cap, c.desde, c.hasta);
+    const nuevo = buscar(c.libro, c.cap, c.desde, c.capFin, c.hasta);
     if (typeof nuevo === 'string') return;
     actual = nuevo;
     pagina = Math.min(Math.max(0, (e.pagina | 0) - 1), Math.max(0, actual.paginas.length - 1));

@@ -1,13 +1,20 @@
 import { crearProyector } from './proyector.js';
 import { leerVerso, separarPasaje } from './biblia.js';
-import { leerCita } from './citas.js';
+import { LIBROS, esContinuacion, interpretar, leerCita } from './citas.js';
 import { conectar } from './conexion.js';
+import { completar, letrasPorParte } from './estilo.js';
+import { LARGOS } from './largos.js';
 import { ES_CLAVE, nuevaClave, salaDe } from './sala.js';
 
 const $ = id => document.getElementById(id);
-let recientes = [], versos = {};
-let ventana = null; // la del proyector, abierta desde aquí
+function crear(etiqueta, props, ...hijos) { const e = Object.assign(document.createElement(etiqueta), props); e.append(...hijos); return e; }
+const recordar = (campo, valores) => {
+  const v = localStorage.getItem(campo);
+  $(campo).value = valores.includes(v) ? v : valores[0];
+  $(campo).addEventListener('change', () => localStorage.setItem(campo, $(campo).value));
+};
 
+// ---- Sala ----
 // La clave viene en el enlace de control; si no, la que ya tenía este navegador, o una nueva.
 const enlace = location.hash.slice(1);
 let clave = ES_CLAVE.test(enlace) ? enlace : localStorage.getItem('clave');
@@ -17,26 +24,57 @@ history.replaceState(null, '', '/');
 addEventListener('hashchange', () => location.reload());
 const sala = await salaDe(clave);
 
-function avisar(texto) { $('aviso').textContent = texto || ''; $('aviso').hidden = !texto; }
+async function pedir(ruta, opciones = {}, conClave = clave, enSala = sala) {
+  try {
+    const r = await fetch(`/api/${enSala}/${ruta}`, { ...opciones, headers: { 'x-clave': conClave, ...opciones.headers } });
+    return await r.json();
+  } catch { return { aviso: 'No hay conexión. Inténtelo de nuevo.' }; }
+}
+async function cambiar(dato) {
+  const r = await pedir('datos', { method: 'POST', body: JSON.stringify(dato) });
+  if (r.hecho) recibirDatos(r.datos);
+  return r;
+}
 
-let biblia = null; // RV1909 completa
-const enWeb = () => $('singuardar').value === 'web';
-const proyector = crearProyector(id => leerVerso(versos, id), () => enWeb() ? false : biblia, estado => { ultimo = estado; vivo.enviar({ clave, estado }); pintar(estado); });
-let ultimo = null; // lo último mostrado, venga de aquí o de otro control
+// ---- Lo que se muestra ----
+let datos = { versos: {}, lista: [], estilo: completar() };
+let biblia = null, ultimo = null, recientes = [], sugeridas = [], puesto = -1;
+let ventana = null, fuera = false; // la del proyector, abierta desde aquí
+const abierta = () => ventana && !ventana.closed;
+recordar('modo', ['auto', 'confirmar']);
+recordar('singuardar', ['app', 'web']);
+
+const proyector = crearProyector(
+  id => leerVerso(datos.versos, id), () => biblia,
+  () => ({ web: $('singuardar').value === 'web', antiguo: datos.estilo.ortografia === 'antigua', letras: letrasPorParte(datos.estilo) }),
+  estado => { ultimo = estado; vivo.enviar({ clave, estado }); pintar(estado); });
 const vivo = conectar(sala, 'control', {
-  alRecibir({ estado, pantallas }) {
-    if (estado) { ultimo = estado; proyector.adoptar(estado); pintar(estado); }
-    if (pantallas !== undefined) $('cuenta').textContent = pantallas === 0 ? 'Sin pantallas abiertas' : pantallas === 1 ? '1 pantalla abierta' : pantallas + ' pantallas abiertas';
+  alRecibir(m) {
+    if (m.datos) recibirDatos(m.datos);
+    if (m.estado) { ultimo = m.estado; proyector.adoptar(m.estado); pintar(m.estado); }
+    if (m.pantallas !== undefined) $('cuenta').textContent = m.pantallas === 0 ? 'Sin pantallas abiertas' : m.pantallas === 1 ? '1 pantalla abierta' : m.pantallas + ' pantallas abiertas';
   },
   alCambiar: conectado => { if (!conectado) $('cuenta').textContent = 'Reconectando…'; },
 });
 
+function avisar(texto) { $('aviso').textContent = texto || ''; $('aviso').hidden = !texto; }
+
+function sugerir(citas) {
+  sugeridas = [...new Set([...citas, ...(citas.length ? sugeridas : [])])].slice(0, 3);
+  $('sugerencias').hidden = !sugeridas.length;
+  $('opciones').replaceChildren(
+    ...sugeridas.map(c => crear('button', { textContent: c, onclick: () => decir(c) })),
+    crear('button', { textContent: 'No', onclick: () => sugerir([]) }));
+}
+
 function decir(texto, voz = false) {
-  avisar('');
-  const r = proyector.decir(texto, { voz });
-  // Hablando, una frase sin cita es lo normal: no se avisa.
-  if (r.aviso) avisar(r.aviso); else if (!r.hecho && !voz) avisar('No entendí la cita. Ejemplo: Juan 3:16');
-  else if (r.estado?.externo && !(ventana && !ventana.closed)) avisar(`${r.estado.referencia} no está guardado. Pulse «Abrir pantalla» para verlo en RV1960.`);
+  const r = proyector.decir(texto, { voz, confirmar: $('modo').value === 'confirmar' });
+  if (r.hecho) {
+    sugerir([]);
+    avisar(r.estado.externo && !abierta() ? `${r.estado.referencia} está solo en la web. Pulse «Abrir pantalla» para verlo en RV1960.` : '');
+  } else if (r.sugerencias) { avisar(r.aviso); sugerir(r.sugerencias); }
+  else if (r.aviso) avisar(r.aviso);
+  else if (!voz) avisar('No entendí la cita. Ejemplo: Juan 3:16'); // hablando, una frase sin cita es lo normal
   return r;
 }
 
@@ -45,11 +83,9 @@ $('abrir').onclick = () => {
   if (!ventana) return avisar('Chrome bloqueó la ventana. Permita las ventanas emergentes de esta página.');
   avisar(''); fuera = false; llevar(proyector.estado());
 };
-
-let fuera = false;
 // Cambia la ventana del proyector entre la pantalla propia y Bible Gateway.
 function llevar(e) {
-  if (!ventana || ventana.closed) return;
+  if (!abierta()) return;
   if (e.externo) { ventana.location.href = e.externo; fuera = true; }
   else if (fuera) { ventana.location.href = location.origin + '/pantalla#' + sala; fuera = false; }
 }
@@ -57,16 +93,12 @@ function llevar(e) {
 function pintar(e) {
   llevar(e);
   $('vista').classList.toggle('vacia', !e.visible);
-  $('texto').textContent = e.externo ? 'Abierto en Bible Gateway' : e.visible ? e.versos.map(v => (e.versos.length > 1 ? v.n + ' ' : '') + v.texto).join(' ') : 'Nada en pantalla';
+  $('texto').textContent = e.externo ? 'Abierto en Bible Gateway' : e.visible ? e.versos.map(v => (e.versos.length > 1 ? (v.num ?? v.n) + ' ' : '') + v.texto).join(' ') : 'Nada en pantalla';
   $('referencia').textContent = e.visible ? `${e.referencia} · ${e.version}` + (e.paginas > 1 ? ` (parte ${e.pagina} de ${e.paginas})` : '') : '';
-  if (!e.visible || recientes[0] === e.referencia) return;
-  recientes = [e.referencia, ...recientes.filter(x => x !== e.referencia)].slice(0, 8);
+  if (!e.visible || recientes[0] === e.cita) return;
+  recientes = [e.cita, ...recientes.filter(x => x !== e.cita)].slice(0, 8);
   $('recientes').hidden = false;
-  $('lista').replaceChildren(...recientes.map(x => {
-    const b = document.createElement('button');
-    b.textContent = x; b.onclick = () => decir(x);
-    return b;
-  }));
+  $('cajarecientes').replaceChildren(...recientes.map(x => crear('button', { textContent: x, onclick: () => decir(x) })));
 }
 
 $('escribir').onsubmit = e => {
@@ -75,17 +107,27 @@ $('escribir').onsubmit = e => {
 };
 for (const b of document.querySelectorAll('[data-orden]')) b.onclick = () => decir(b.dataset.orden);
 addEventListener('keydown', e => {
-  if (e.target.closest('input, textarea, select')) return;
+  if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter' && sugeridas.length && !e.target.closest('button, a, summary')) { e.preventDefault(); decir(sugeridas[0]); return; }
   const orden = { ArrowRight: 'siguiente', PageDown: 'siguiente', ArrowLeft: 'anterior', PageUp: 'anterior', Escape: 'limpiar' }[e.key];
   if (orden) { e.preventDefault(); decir(orden); }
 });
 
 // ---- Micrófono ----
 const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
-let escuchando = false, rec = null;
+let escuchando = false, rec = null, bloqueo = null;
+let previa = { texto: '', hora: 0 }; // "Juan tres" ... pausa ... "dieciséis"
 if (!Reconocedor) {
   $('micro').disabled = true;
   $('oido').textContent = 'Este navegador no reconoce la voz. Abra esta página en Google Chrome o escriba las citas.';
+}
+
+function oir(texto, final) {
+  const junto = Date.now() - previa.hora < 7000 && esContinuacion(texto) ? `${previa.texto} ${texto}` : texto;
+  decir(junto, true);
+  if (!final) return;
+  const p = interpretar(junto, { voz: true });
+  previa = p?.soloCapitulo ? { texto: junto, hora: Date.now() } : { texto: '', hora: 0 };
 }
 
 function escuchar() {
@@ -94,7 +136,13 @@ function escuchar() {
   let espera = null, enviado = '', atendido = -1;
   const mandar = (i, texto, final) => {
     clearTimeout(espera);
-    if (i > atendido && texto !== enviado) { enviado = texto; decir(texto, true); }
+    if (i <= atendido) return;
+    if (texto !== enviado || final) {
+      // Al cerrarse la frase solo se repite si cambió; si no, basta con recordarla.
+      if (texto !== enviado) oir(texto, final);
+      else if (interpretar(texto, { voz: true })?.soloCapitulo) previa = { texto, hora: Date.now() };
+      enviado = texto;
+    }
     if (final) { atendido = i; enviado = ''; }
   };
   rec.onresult = e => {
@@ -116,63 +164,192 @@ function escuchar() {
   rec.onend = () => { if (escuchando) setTimeout(() => { if (escuchando) escuchar(); }, 300); };
   rec.start();
 }
+const despierta = () => { if (escuchando) navigator.wakeLock?.request('screen').then(b => { bloqueo = b; }, () => {}); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); });
 function apagar() {
-  escuchando = false; rec?.abort();
+  escuchando = false; rec?.abort(); bloqueo?.release().catch(() => {}); bloqueo = null;
   $('micro').textContent = 'Encender micrófono'; $('micro').setAttribute('aria-pressed', 'false');
 }
 $('micro').onclick = () => {
   if (escuchando) return apagar();
-  escuchando = true; avisar('');
+  escuchando = true; avisar(''); despierta();
   $('micro').textContent = 'Escuchando. Toque para apagar'; $('micro').setAttribute('aria-pressed', 'true');
   escuchar();
 };
 
-async function pedir(dato) {
-  try {
-    const r = await fetch(`/api/${sala}/versos`, { method: dato ? 'POST' : 'GET', headers: { 'x-clave': clave }, body: dato && JSON.stringify(dato) });
-    return await r.json();
-  } catch { return { aviso: 'No hay conexión. Inténtelo de nuevo.' }; }
+// ---- Lista del culto ----
+function mostrarDeLista(i) {
+  if (!datos.lista[i]) return;
+  if (decir(datos.lista[i]).hecho) { puesto = i; pintarLista(); }
 }
-$('guardar').onsubmit = async e => {
+function pintarLista() {
+  const { lista } = datos;
+  if (puesto >= lista.length) puesto = -1;
+  $('listavacia').hidden = lista.length > 0;
+  $('siguientelista').hidden = !lista.length;
+  $('siguientelista').disabled = puesto >= lista.length - 1;
+  const mover = (i, d) => { const n = [...lista]; [n[i], n[i + d]] = [n[i + d], n[i]]; if (puesto === i) puesto = i + d; else if (puesto === i + d) puesto = i; return guardarLista(n); };
+  $('lista').replaceChildren(...lista.map((c, i) => {
+    const li = crear('li', {},
+      crear('button', { textContent: c, onclick: () => mostrarDeLista(i) }),
+      crear('button', { textContent: '↑', ariaLabel: `Subir ${c}`, disabled: i === 0, onclick: () => mover(i, -1) }),
+      crear('button', { textContent: '↓', ariaLabel: `Bajar ${c}`, disabled: i === lista.length - 1, onclick: () => mover(i, 1) }),
+      crear('button', { textContent: 'Quitar', ariaLabel: `Quitar ${c} de la lista`, onclick: () => { if (puesto >= i) puesto--; guardarLista(lista.filter((_, k) => k !== i)); } }));
+    if (i === puesto) li.setAttribute('aria-current', 'true');
+    return li;
+  }));
+}
+async function guardarLista(lista) {
+  const r = await cambiar({ lista });
+  if (!r.hecho) avisar(r.aviso);
+  return r;
+}
+$('siguientelista').onclick = () => mostrarDeLista(puesto + 1);
+$('anadir').onsubmit = async e => {
   e.preventDefault();
-  const decirlo = t => { $('guardado').textContent = t; };
-  const c = leerCita($('nueva').value);
-  if (!c || c.error || c.soloCapitulo) return decirlo(c?.error || 'Escriba la cita con versículo. Ejemplo: Romanos 8:28-29');
-  const partes = separarPasaje($('pasaje').value, c.desde, c.hasta);
-  if (!partes) return decirlo(c.hasta > c.desde ? 'Pegue el pasaje con el número delante de cada versículo.' : 'Pegue el texto del versículo.');
-  const nuevos = Object.fromEntries(partes.map((p, i) => [`${c.libro.id}.${c.cap}.${c.desde + i}`, p]));
-  const r = await pedir(nuevos);
-  if (!r.hecho) return decirlo(r.aviso);
-  Object.assign(versos, nuevos);
-  decirlo(`Guardado ${$('nueva').value}. Hay ${r.total} versículos.`);
-  $('nueva').value = ''; $('pasaje').value = '';
+  const c = leerCita($('paralista').value);
+  if (!c || c.error) return avisar(c?.error || 'No entendí la cita. Ejemplo: Juan 3:16');
+  const largos = LARGOS[c.libro.id];
+  if (c.desde > largos[c.cap - 1]) return avisar(`${c.libro.nombre} ${c.cap} termina en el versículo ${largos[c.cap - 1]}.`);
+  const fin = Math.min(c.hasta, largos[c.capFin - 1]);
+  const cita = `${c.libro.nombre} ${c.cap}` + (c.soloCapitulo ? '' : `:${c.desde}` + (c.capFin > c.cap ? `-${c.capFin}:${fin}` : fin > c.desde ? `-${fin}` : ''));
+  if ((await guardarLista([...datos.lista, cita])).hecho) { $('paralista').value = ''; avisar(''); }
 };
 
-// ---- Enlaces y arranque ----
+// ---- Versículos guardados en RV1960 ----
+// Agrupa los seguidos: Romanos 8:28-29.
+function grupos() {
+  const orden = Object.fromEntries(LIBROS.map((l, i) => [l.id, i]));
+  const todos = Object.keys(datos.versos).map(id => { const [l, c, n] = id.split('.'); return { id, l, c: Number(c), n: Number(n) }; })
+    .filter(v => v.l in orden).sort((a, b) => orden[a.l] - orden[b.l] || a.c - b.c || a.n - b.n);
+  const r = [];
+  for (const v of todos) {
+    const g = r.at(-1), u = g?.at(-1);
+    if (u && u.l === v.l && u.c === v.c && u.n + 1 === v.n) g.push(v); else r.push([v]);
+  }
+  return r.map(g => ({ ids: g.map(v => v.id), numeros: g.map(v => v.n), cita: `${LIBROS[orden[g[0].l]].nombre} ${g[0].c}:${g[0].n}${g.length > 1 ? `-${g.at(-1).n}` : ''}` }));
+}
+let editando = null;
+function pintarGuardados() {
+  $('total').textContent = `(${Object.keys(datos.versos).length} de 500)`;
+  $('guardados').replaceChildren(...grupos().map(g => {
+    const texto = g.ids.map(id => datos.versos[id]).join(' ');
+    return crear('li', {},
+      crear('span', {}, g.cita, crear('small', { textContent: texto.length > 90 ? texto.slice(0, 90) + '…' : texto })),
+      crear('button', { textContent: 'Editar', ariaLabel: `Editar ${g.cita}`, onclick: () => {
+        editando = g.ids;
+        $('nueva').value = g.cita;
+        $('pasaje').value = g.ids.length > 1 ? g.ids.map((id, i) => `${g.numeros[i]} ${datos.versos[id]}`).join('\n') : datos.versos[g.ids[0]];
+        $('guardado').textContent = `Editando ${g.cita}.`;
+        $('pasaje').focus();
+      } }),
+      crear('button', { textContent: 'Borrar', ariaLabel: `Borrar ${g.cita}`, onclick: async () => {
+        if (!confirm(`¿Borrar ${g.cita} de los guardados en RV1960?`)) return;
+        const r = await cambiar({ borrar: g.ids });
+        $('guardado').textContent = r.hecho ? `Borrado ${g.cita}.` : r.aviso;
+      } }));
+  }));
+}
+$('nueva').oninput = () => {
+  const c = leerCita($('nueva').value);
+  if (c && !c.error) $('buscar1960').href = `https://www.biblegateway.com/passage/?search=${encodeURIComponent($('nueva').value)}&version=RVR1960`;
+};
+$('guardar').onsubmit = async e => {
+  e.preventDefault();
+  const contar = t => { $('guardado').textContent = t; };
+  const cita = $('nueva').value, c = leerCita(cita);
+  if (!c || c.error || c.soloCapitulo) return contar(c?.error || 'Escriba la cita con versículo. Ejemplo: Romanos 8:28-29');
+  const ultimoVerso = LARGOS[c.libro.id][c.cap - 1];
+  if (c.capFin !== c.cap) return contar('Guarde cada capítulo por separado.');
+  if (c.desde > ultimoVerso) return contar(`${c.libro.nombre} ${c.cap} termina en el versículo ${ultimoVerso}.`);
+  const partes = separarPasaje($('pasaje').value, c.desde, Math.min(c.hasta, ultimoVerso));
+  if (!partes) return contar(c.hasta > c.desde ? 'Pegue el pasaje con el número delante de cada versículo.' : 'Pegue el texto del versículo.');
+  const guardar = Object.fromEntries(partes.map((p, i) => [`${c.libro.id}.${c.cap}.${c.desde + i}`, p]));
+  // Al editar, los versículos que ya no están en la cita se quitan.
+  const borrar = (editando || []).filter(id => !(id in guardar));
+  const r = await cambiar({ guardar, borrar });
+  if (!r.hecho) return contar(r.aviso);
+  editando = null;
+  contar(`Guardado ${cita}.`);
+  $('nueva').value = ''; $('pasaje').value = '';
+};
+$('guardar').addEventListener('input', () => { if (!$('nueva').value && !$('pasaje').value) editando = null; });
+
+// ---- Apariencia ----
+const campos = [...$('estilo').querySelectorAll('select')];
+function pintarEstilo() {
+  for (const s of campos) s.value = datos.estilo[s.name];
+  for (const b of document.querySelectorAll('[data-quitar]')) b.hidden = !datos.estilo[b.dataset.quitar];
+}
+const contarEstilo = r => { $('estadoestilo').textContent = r.hecho ? 'Guardado. Ya se ve en las pantallas.' : r.aviso; };
+for (const s of campos) s.onchange = async () => {
+  const r = await cambiar({ estilo: Object.fromEntries(campos.map(c => [c.name, c.value])) });
+  contarEstilo(r);
+  // El tamaño y la ortografía cambian el texto que ya está en pantalla.
+  if (r.hecho && ['letra', 'ortografia'].includes(s.name) && ultimo?.visible) decir(ultimo.cita);
+};
+async function encoger(archivo, cual) {
+  const [ancho, alto] = cual === 'fondo' ? [1920, 1080] : [600, 600];
+  const img = await createImageBitmap(archivo);
+  const k = Math.min(1, ancho / img.width, alto / img.height);
+  const lienzo = crear('canvas', { width: Math.max(1, Math.round(img.width * k)), height: Math.max(1, Math.round(img.height * k)) });
+  lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  return new Promise(f => lienzo.toBlob(f, cual === 'fondo' ? 'image/jpeg' : 'image/png', .82));
+}
+for (const i of document.querySelectorAll('[data-imagen]')) i.onchange = async () => {
+  if (!i.files[0]) return;
+  $('estadoestilo').textContent = 'Subiendo…';
+  let r;
+  try {
+    const cuerpo = await encoger(i.files[0], i.dataset.imagen);
+    r = await pedir('imagen/' + i.dataset.imagen, { method: 'PUT', body: cuerpo, headers: { 'content-type': cuerpo.type } });
+  } catch { r = { aviso: 'No se pudo leer esa imagen. Pruebe con un JPG o PNG.' }; }
+  if (r.hecho) recibirDatos(r.datos);
+  contarEstilo(r); i.value = '';
+};
+for (const b of document.querySelectorAll('[data-quitar]')) b.onclick = async () => {
+  const r = await pedir('imagen/' + b.dataset.quitar, { method: 'DELETE' });
+  if (r.hecho) recibirDatos(r.datos);
+  contarEstilo(r);
+};
+
+// ---- Enlaces ----
 $('e-obs').value = `${location.origin}/obs#${sala}`;
 $('e-pantalla').value = `${location.origin}/pantalla#${sala}`;
 $('e-control').value = `${location.origin}/#${clave}`;
 for (const b of document.querySelectorAll('[data-copiar]')) b.onclick = async () => {
-  $(b.dataset.copiar).select();
-  try { await navigator.clipboard.writeText($(b.dataset.copiar).value); b.textContent = 'Copiado'; } catch { /* queda seleccionado para copiarlo a mano */ }
+  const campo = $(b.dataset.copiar);
+  try { await navigator.clipboard.writeText(campo.value); b.textContent = 'Copiado'; setTimeout(() => { b.textContent = 'Copiar'; }, 2000); }
+  catch { campo.type = 'text'; campo.select(); } // queda seleccionado para copiarlo a mano
+};
+$('cambiar').onclick = async () => {
+  if (!confirm('Se crearán enlaces nuevos y los actuales dejarán de funcionar. Tendrá que volver a poner el enlace en OBS, los televisores y los demás equipos. ¿Continuar?')) return;
+  $('cambiar').disabled = true;
+  const otra = nuevaClave(), salaNueva = await salaDe(otra);
+  const falla = t => { $('cambiar').disabled = false; avisar(`No se cambiaron los enlaces. ${t}`); };
+  const d = await pedir('datos');
+  if (!d.versos) return falla(d.aviso);
+  const r = await pedir('datos', { method: 'POST', body: JSON.stringify({ guardar: d.versos, lista: d.lista, estilo: d.estilo }) }, otra, salaNueva);
+  if (!r.hecho) return falla(r.aviso);
+  for (const cual of ['fondo', 'logo']) if (d.estilo[cual]) {
+    try {
+      const i = await (await fetch(`/api/${sala}/imagen/${cual}?v=${d.estilo[cual]}`)).blob();
+      const s = await pedir('imagen/' + cual, { method: 'PUT', body: i, headers: { 'content-type': i.type } }, otra, salaNueva);
+      if (!s.hecho) return falla(s.aviso);
+    } catch { return falla('No se pudieron copiar las imágenes.'); }
+  }
+  // Solo cuando la copia está completa se borra la sala anterior.
+  localStorage.setItem('clave', otra);
+  await pedir('datos', { method: 'DELETE' });
+  ventana?.close();
+  location.reload();
 };
 
-$('singuardar').value = localStorage.getItem('singuardar') === 'web' ? 'web' : 'app';
-$('singuardar').onchange = () => localStorage.setItem('singuardar', $('singuardar').value);
-async function cargarBiblia() {
-  try {
-    const r = await fetch('/rv1909.json');
-    if (!r.ok) throw new Error(r.status);
-    biblia = await r.json();
-    if (ultimo) proyector.adoptar(ultimo);
-  } catch { setTimeout(cargarBiblia, 3000); }
+// ---- Arranque ----
+function recibirDatos(d) {
+  datos = { versos: d.versos, lista: d.lista, estilo: completar(d.estilo) };
+  pintarLista(); pintarGuardados(); pintarEstilo();
 }
-cargarBiblia();
-
-async function cargarVersos() {
-  const r = await pedir();
-  if (r.aviso) { setTimeout(cargarVersos, 3000); return; }
-  versos = { ...r, ...versos };
-  if (ultimo) proyector.adoptar(ultimo);
-}
-cargarVersos();
+async function cargar(tarea) { while (!await tarea().catch(() => false)) await new Promise(f => setTimeout(f, 3000)); if (ultimo) proyector.adoptar(ultimo); }
+cargar(async () => { const d = await pedir('datos'); if (!d.versos) return false; recibirDatos(d); return true; });
+cargar(async () => { const r = await fetch('/rv1909.json?v=2'); if (!r.ok) return false; biblia = await r.json(); return true; });

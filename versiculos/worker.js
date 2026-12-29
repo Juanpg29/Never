@@ -1,26 +1,50 @@
 import { DurableObject } from 'cloudflare:workers';
 import ARCHIVOS from './archivos.js';
+import { completar } from './publico/estilo.js';
 import { ES_CLAVE, ES_SALA, salaDe } from './publico/sala.js';
 
-const ESTADO_MAXIMO = 20_000, VERSOS_MAXIMO = 500, CUERPO_MAXIMO = 400_000, CONEXIONES_MAXIMO = 60;
+const ESTADO_MAXIMO = 60_000, VERSOS_MAXIMO = 500, LISTA_MAXIMO = 100, CUERPO_MAXIMO = 900_000, IMAGEN_MAXIMO = 1_500_000, CONEXIONES_MAXIMO = 60;
+const IMAGENES = ['image/jpeg', 'image/png', 'image/webp'];
+const ID = /^[A-Z1-3]{3}\.\d{1,3}\.\d{1,3}$/;
 const json = (dato, status = 200) => Response.json(dato, { status, headers: { 'cache-control': 'no-store' } });
 const permiso = async (clave, sala) => ES_CLAVE.test(clave || '') && await salaDe(clave) === sala;
+const texto = (t, maximo) => typeof t === 'string' && t.length > 0 && t.length <= maximo;
 
 const CABECERAS = {
   'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
 };
+
+/** Comprueba {guardar, borrar, lista, estilo}; devuelve lo válido o null. */
+function revisar(d) {
+  if (!d || typeof d !== 'object') return null;
+  const r = {};
+  if (d.guardar !== undefined) {
+    if (!d.guardar || typeof d.guardar !== 'object' || !Object.entries(d.guardar).every(([id, t]) => ID.test(id) && texto(t, 1500))) return null;
+    r.guardar = d.guardar;
+  }
+  if (d.borrar !== undefined) {
+    if (!Array.isArray(d.borrar) || !d.borrar.every(id => typeof id === 'string' && ID.test(id))) return null;
+    r.borrar = d.borrar;
+  }
+  if (d.lista !== undefined) {
+    if (!Array.isArray(d.lista) || d.lista.length > LISTA_MAXIMO || !d.lista.every(c => texto(c, 60))) return null;
+    r.lista = d.lista;
+  }
+  if (d.estilo !== undefined) r.estilo = completar(d.estilo);
+  return r;
+}
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (Object.hasOwn(ARCHIVOS, url.pathname)) {
-      const [tipo, texto] = ARCHIVOS[url.pathname];
+      const [tipo, cuerpo] = ARCHIVOS[url.pathname];
       const guardar = url.pathname.endsWith('.json') ? { 'cache-control': 'public, max-age=604800' } : {};
-      return new Response(texto, { headers: { ...CABECERAS, 'content-type': tipo, ...guardar } });
+      return new Response(cuerpo, { headers: { ...CABECERAS, 'content-type': tipo, ...guardar } });
     }
-    const [, sala, ruta] = /^\/api\/([^/]+)\/(vivo|versos)$/.exec(url.pathname) || [];
-    if (!ES_SALA.test(sala || '')) return json({ aviso: 'No existe.' }, 404);
+    const [, sala, ruta, cual] = /^\/api\/([^/]+)\/(vivo|datos|imagen)(?:\/(fondo|logo))?$/.exec(url.pathname) || [];
+    if (!ES_SALA.test(sala || '') || (ruta === 'imagen') !== Boolean(cual)) return json({ aviso: 'No existe.' }, 404);
     const origen = req.headers.get('origin');
     if (origen && origen !== url.origin) return json({ aviso: 'Origen no permitido.' }, 403);
     const objeto = env.SALAS.get(env.SALAS.idFromName(sala));
@@ -28,34 +52,78 @@ export default {
       if (req.headers.get('upgrade') !== 'websocket') return json({ aviso: 'Falta la conexión en vivo.' }, 426);
       return objeto.fetch(req);
     }
+    if (cual && req.method === 'GET') {
+      const i = await objeto.leerImagen(cual);
+      if (!i) return json({ aviso: 'No existe.' }, 404);
+      return new Response(i.bytes, { headers: { 'content-type': i.tipo, 'cache-control': 'public, max-age=604800', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'" } });
+    }
+
     if (!await permiso(req.headers.get('x-clave'), sala)) return json({ aviso: 'Este enlace no tiene permiso.' }, 403);
-    if (req.method === 'GET') return json(await objeto.leerVersos());
+    if (cual) {
+      if (req.method === 'DELETE') return json(await objeto.guardarImagen(cual, null));
+      if (req.method !== 'PUT') return json({ aviso: 'No permitido.' }, 405);
+      const tipo = req.headers.get('content-type');
+      if (!IMAGENES.includes(tipo)) return json({ aviso: 'Use una imagen JPG, PNG o WebP.' }, 415);
+      const bytes = await req.arrayBuffer();
+      if (!bytes.byteLength || bytes.byteLength > IMAGEN_MAXIMO) return json({ aviso: 'La imagen es demasiado grande.' }, 413);
+      return json(await objeto.guardarImagen(cual, { tipo, bytes }));
+    }
+    if (req.method === 'GET') return json(await objeto.leer());
+    if (req.method === 'DELETE') return json(await objeto.vaciar());
     if (req.method !== 'POST') return json({ aviso: 'No permitido.' }, 405);
-    const texto = await req.text();
-    if (texto.length > CUERPO_MAXIMO) return json({ aviso: 'Demasiado texto.' }, 413);
-    let versos;
-    try { versos = Object.entries(JSON.parse(texto)); } catch { return json({ aviso: 'Petición no válida.' }, 400); }
-    if (!versos.length || !versos.every(([id, t]) => /^[A-Z1-3]{3}\.\d{1,3}\.\d{1,3}$/.test(id) && typeof t === 'string' && t && t.length <= 1500)) return json({ aviso: 'Petición no válida.' }, 400);
-    const r = await objeto.guardarVersos(Object.fromEntries(versos));
+    const cuerpo = await req.text();
+    if (cuerpo.length > CUERPO_MAXIMO) return json({ aviso: 'Demasiado texto.' }, 413);
+    let datos = null;
+    try { datos = revisar(JSON.parse(cuerpo)); } catch { /* no era JSON */ }
+    if (!datos) return json({ aviso: 'Petición no válida.' }, 400);
+    const r = await objeto.cambiar(datos);
     return json(r, r.aviso ? 400 : 200);
   },
 };
 
-/** Una sala: recuerda lo que se muestra, lo reparte a las pantallas y guarda los versículos. */
+/** Una sala: recuerda lo que se muestra, lo reparte a las pantallas y guarda los datos de la iglesia. */
 export class Sala extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('hola', 'aqui'));
   }
 
-  async leerVersos() { return await this.ctx.storage.get('versos') || {}; }
-  async guardarVersos(nuevos) {
-    const todos = { ...await this.leerVersos(), ...nuevos };
-    const total = Object.keys(todos).length;
-    // La editorial permite citar hasta 500 versículos sin permiso escrito.
-    if (total > VERSOS_MAXIMO) return { aviso: `El máximo es ${VERSOS_MAXIMO} versículos guardados.` };
-    await this.ctx.storage.put('versos', todos);
-    return { hecho: true, total };
+  async leer() {
+    const d = await this.ctx.storage.get(['versos', 'lista', 'estilo']);
+    return { versos: d.get('versos') || {}, lista: d.get('lista') || [], estilo: completar(d.get('estilo')) };
+  }
+  async cambiar({ guardar, borrar, lista, estilo }) {
+    const antes = await this.leer(), nuevo = {};
+    if (guardar || borrar) {
+      const versos = { ...antes.versos };
+      for (const id of borrar || []) delete versos[id];
+      Object.assign(versos, guardar);
+      // La editorial permite citar hasta 500 versículos sin permiso escrito.
+      if (Object.keys(versos).length > VERSOS_MAXIMO) return { aviso: `El máximo es ${VERSOS_MAXIMO} versículos guardados.` };
+      nuevo.versos = versos;
+    }
+    if (lista) nuevo.lista = lista;
+    // Las imágenes solo cambian al subirlas o quitarlas.
+    if (estilo) nuevo.estilo = { ...estilo, fondo: antes.estilo.fondo, logo: antes.estilo.logo };
+    return this.asentar(antes, nuevo);
+  }
+  async asentar(antes, nuevo) {
+    await this.ctx.storage.put(nuevo);
+    const datos = { ...antes, ...nuevo };
+    if (nuevo.estilo) this.repartir({ estilo: nuevo.estilo }, this.ctx.getWebSockets('pantalla'));
+    this.repartir({ datos }, this.ctx.getWebSockets('control'));
+    return { hecho: true, datos };
+  }
+  async leerImagen(cual) { return await this.ctx.storage.get('imagen:' + cual); }
+  async guardarImagen(cual, imagen) {
+    const antes = await this.leer();
+    if (imagen) await this.ctx.storage.put('imagen:' + cual, imagen); else await this.ctx.storage.delete('imagen:' + cual);
+    return this.asentar(antes, { estilo: { ...antes.estilo, [cual]: imagen ? Date.now() : 0 } });
+  }
+  async vaciar() {
+    this.repartir({ estado: { visible: false } }, this.ctx.getWebSockets());
+    await this.ctx.storage.deleteAll();
+    return { hecho: true };
   }
 
   async fetch(req) {
@@ -63,8 +131,8 @@ export class Sala extends DurableObject {
     const tipo = new URL(req.url).searchParams.get('tipo') === 'control' ? 'control' : 'pantalla';
     const { 0: cliente, 1: servidor } = new WebSocketPair();
     this.ctx.acceptWebSocket(servidor, [tipo]);
-    const estado = await this.ctx.storage.get('estado') || { visible: false };
-    servidor.send(JSON.stringify({ estado }));
+    const { estilo } = await this.leer();
+    servidor.send(JSON.stringify({ estilo, estado: await this.ctx.storage.get('estado') || { visible: false } }));
     this.contar();
     return new Response(null, { status: 101, webSocket: cliente });
   }
@@ -78,13 +146,12 @@ export class Sala extends DurableObject {
     for (const w of grupo) if (w !== menos) try { w.send(s); } catch { /* ya se cerró */ }
   }
 
-  async webSocketMessage(ws, texto) {
-    if (typeof texto !== 'string' || texto.length > ESTADO_MAXIMO) return ws.close(1009, 'Demasiado grande');
+  async webSocketMessage(ws, mensaje) {
+    if (typeof mensaje !== 'string' || mensaje.length > ESTADO_MAXIMO) return ws.close(1009, 'Demasiado grande');
     let m;
-    try { m = JSON.parse(texto); } catch { return ws.close(1007, 'No válido'); }
+    try { m = JSON.parse(mensaje); } catch { return ws.close(1007, 'No válido'); }
     if (typeof m?.estado?.visible !== 'boolean') return ws.close(1007, 'No válido');
-    const sala = this.ctx.id.name;
-    if (!await permiso(m.clave, sala)) return ws.close(1008, 'Sin permiso');
+    if (!await permiso(m.clave, this.ctx.id.name)) return ws.close(1008, 'Sin permiso');
     await this.ctx.storage.put('estado', m.estado);
     this.repartir({ estado: m.estado }, this.ctx.getWebSockets(), ws);
   }

@@ -1,6 +1,6 @@
 // Mete las páginas de publico/ dentro del Worker (archivos.js), para publicarlo como una sola pieza.
 import fs from 'node:fs';
-const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
+const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml' };
 const archivos = {};
 for (const f of fs.readdirSync('publico')) {
   const [nombre, ext] = f.split('.');

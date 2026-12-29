@@ -14,6 +14,13 @@ const PRUEBA = {
 export const RV1960 = { version: 'RV1960', credito: CREDITO };
 export const RV1909 = { version: 'RV1909', credito: 'Reina-Valera 1909. Dominio público.' };
 
+// Solo ortografía: "á los que", "fué". Las palabras no cambian.
+const HOY = { á: 'a', é: 'e', ó: 'o', ú: 'u', fué: 'fue', fuí: 'fui', dió: 'dio', vió: 'vio', ví: 'vi' };
+export const modernizar = t => t.replace(/(?<!\p{L})(?:[áéóú]|fué|fuí|dió|vió|ví)(?!\p{L})/giu, p => {
+  const n = HOY[p.toLowerCase()];
+  return p[0] === p[0].toLowerCase() ? n : n[0].toUpperCase() + n.slice(1);
+});
+
 /** Texto RV1960 guardado del versículo, o undefined. */
 export const leerVerso = (guardados, id) => guardados[id] || PRUEBA[id];
 

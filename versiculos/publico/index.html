@@ -4,65 +4,108 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Versículos en pantalla</title>
+<link rel="icon" href="/icono.svg">
 <link rel="stylesheet" href="/estilos.css">
 </head>
 <body>
 <header>
   <h1>Versículos en pantalla</h1>
-  <span id="cuenta" role="status">Sin pantallas abiertas</span>
+  <span id="cuenta" role="status">Conectando…</span>
   <button id="abrir">Abrir pantalla</button>
 </header>
 <main>
-  <p id="aviso" role="alert" hidden></p>
+  <div class="vivo">
+    <section class="hablar">
+      <button id="micro" aria-pressed="false">Encender micrófono</button>
+      <p id="oido">Diga, por ejemplo, «Juan tres dieciséis».</p>
+      <div class="modo">
+        <label for="modo">Al oír una cita</label>
+        <select id="modo"><option value="auto">Mostrarla enseguida</option><option value="confirmar">Preguntarme antes</option></select>
+      </div>
+    </section>
 
-  <section class="hablar">
-    <button id="micro" aria-pressed="false">Encender micrófono</button>
-    <p id="oido" aria-live="polite">Diga, por ejemplo, «Juan tres dieciséis».</p>
-  </section>
+    <p id="aviso" role="alert" hidden></p>
+    <section id="sugerencias" aria-live="polite" hidden>
+      <h2>¿Mostrar?</h2>
+      <div class="fila" id="opciones"></div>
+    </section>
 
-  <form id="escribir">
-    <label for="cita">O escriba la cita</label>
-    <div><input id="cita" autocomplete="off" placeholder="1 Corintios 13:4-7"><button>Mostrar</button></div>
-  </form>
-
-  <section aria-label="En pantalla ahora">
-    <div id="vista"><p id="texto">Nada en pantalla</p><p id="referencia"></p></div>
-    <div class="fila">
-      <button data-orden="anterior">Anterior</button>
-      <button data-orden="siguiente">Siguiente</button>
-      <button data-orden="limpiar">Limpiar pantalla</button>
-    </div>
-  </section>
-
-  <section id="recientes" hidden><h2>Recientes</h2><div class="fila" id="lista"></div></section>
-
-  <details id="preparar">
-    <summary>Preparar versículos del culto</summary>
-    <p>Toda la Biblia sale en letra grande en Reina-Valera 1909. Los versículos que guarde aquí salen en Reina-Valera 1960.</p>
-    <label for="singuardar">Versículos que no estén guardados</label>
-    <select id="singuardar"><option value="app">Letra grande, en Reina-Valera 1909</option><option value="web">Página RV1960 de Bible Gateway (solo proyector)</option></select>
-    <form id="guardar">
-      <label for="nueva">Cita</label>
-      <div><input id="nueva" autocomplete="off" placeholder="Romanos 8:28-29" required><a class="boton" id="copiar" href="https://www.bible.com/es/bible/149/" target="_blank" rel="noopener">Ver RV1960</a></div>
-      <label for="pasaje">Texto (si son varios, con el número delante de cada versículo)</label>
-      <textarea id="pasaje" rows="4" required></textarea>
-      <button>Guardar</button>
-      <p id="guardado" role="status"></p>
+    <form id="escribir">
+      <label for="cita">O escriba la cita</label>
+      <div class="linea"><input id="cita" autocomplete="off" placeholder="1 Corintios 13:4-7"><button>Mostrar</button></div>
     </form>
-  </details>
 
-  <details id="ajustes">
-    <summary>Enlaces: OBS, otras pantallas y control</summary>
-    <p>Abra cada dirección en el equipo que toque. Las dos primeras solo muestran.</p>
-    <label for="e-obs">OBS (fuente Navegador, 1920 × 1080)</label>
-    <div class="fila enlace"><input id="e-obs" readonly><button data-copiar="e-obs">Copiar</button></div>
-    <label for="e-pantalla">Otra pantalla o televisor</label>
-    <div class="fila enlace"><input id="e-pantalla" readonly><button data-copiar="e-pantalla">Copiar</button></div>
-    <label for="e-control">Control de su iglesia (privado)</label>
-    <div class="fila enlace"><input id="e-control" readonly><button data-copiar="e-control">Copiar</button></div>
-    <p>Guarde el enlace de control: abre sus versículos en cualquier equipo. Quien lo tenga puede cambiar las pantallas.</p>
-  </details>
-  <footer>Al encender el micrófono, Chrome envía el audio a Google para convertirlo en texto.</footer>
+    <section aria-label="En pantalla ahora">
+      <div id="vista" class="vacia"><p id="texto">Nada en pantalla</p><p id="referencia"></p></div>
+      <div class="fila tres">
+        <button data-orden="anterior">Anterior</button>
+        <button data-orden="siguiente">Siguiente</button>
+        <button data-orden="limpiar">Limpiar pantalla</button>
+      </div>
+    </section>
+    <section id="recientes" hidden><h2>Recientes</h2><div class="fila" id="cajarecientes"></div></section>
+  </div>
+
+  <div class="preparar">
+    <section>
+      <h2>Lista del culto</h2>
+      <form id="anadir">
+        <label for="paralista">Cita para la lista</label>
+        <div class="linea"><input id="paralista" autocomplete="off" placeholder="Salmo 23"><button>Añadir</button></div>
+      </form>
+      <p id="listavacia" class="nota">Añada las citas del sermón en orden y páselas con un clic.</p>
+      <ol id="lista"></ol>
+      <button id="siguientelista" hidden>Siguiente de la lista</button>
+    </section>
+
+    <details id="d-guardados">
+      <summary>Versículos en RV1960 <span id="total"></span></summary>
+      <p class="nota">Toda la Biblia sale en Reina-Valera 1909. Los que guarde aquí salen en Reina-Valera 1960.</p>
+      <form id="guardar">
+        <label for="nueva">Cita</label>
+        <div class="linea"><input id="nueva" autocomplete="off" placeholder="Romanos 8:28-29" required><a class="boton" id="buscar1960" href="https://www.biblegateway.com/versions/Reina-Valera-1960-RVR1960-Biblia/" target="_blank" rel="noopener">Ver RV1960</a></div>
+        <label for="pasaje">Texto (si son varios, con el número delante de cada versículo)</label>
+        <textarea id="pasaje" rows="4" required></textarea>
+        <button>Guardar</button>
+        <p id="guardado" role="status"></p>
+      </form>
+      <ul id="guardados"></ul>
+      <label for="singuardar">Versículos que no estén guardados</label>
+      <select id="singuardar"><option value="app">Letra grande, en Reina-Valera 1909</option><option value="web">Página RV1960 de Bible Gateway (solo proyector)</option></select>
+    </details>
+
+    <details id="d-estilo">
+      <summary>Apariencia</summary>
+      <div class="rejilla" id="estilo">
+        <label>Tamaño de letra<select name="letra"><option value="normal">Normal</option><option value="grande">Más grande, en más partes</option><option value="pequena">Más pequeña, en menos partes</option></select></label>
+        <label>Tipo de letra<select name="tipo"><option value="serif">Clásica</option><option value="sans">Moderna</option></select></label>
+        <label>Fondo<select name="tema"><option value="negro">Negro</option><option value="azul">Azul</option><option value="blanco">Blanco</option></select></label>
+        <label>Alineación<select name="alinear"><option value="izquierda">Izquierda</option><option value="centro">Centro</option></select></label>
+        <label>Lugar en OBS<select name="obsLugar"><option value="abajo">Abajo</option><option value="arriba">Arriba</option><option value="izquierda">Izquierda</option><option value="derecha">Derecha</option></select></label>
+        <label>Recuadro en OBS<select name="obsPanel"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="sin">Sin recuadro</option></select></label>
+        <label>Ortografía de la RV1909<select name="ortografia"><option value="actual">Actual (a los que, fue)</option><option value="antigua">Original (á los que, fué)</option></select></label>
+      </div>
+      <div class="rejilla">
+        <div><label for="i-fondo">Foto de fondo</label><input id="i-fondo" type="file" accept="image/*" data-imagen="fondo"><button data-quitar="fondo" hidden>Quitar foto</button></div>
+        <div><label for="i-logo">Logo de la iglesia</label><input id="i-logo" type="file" accept="image/*" data-imagen="logo"><button data-quitar="logo" hidden>Quitar logo</button></div>
+      </div>
+      <p id="estadoestilo" role="status" class="nota">Los cambios se ven enseguida en todas las pantallas.</p>
+    </details>
+
+    <details id="ajustes">
+      <summary>Enlaces: OBS, otras pantallas y control</summary>
+      <label for="e-obs">OBS (fuente Navegador, 1920 × 1080)</label>
+      <div class="linea"><input id="e-obs" readonly><button data-copiar="e-obs">Copiar</button></div>
+      <label for="e-pantalla">Otra pantalla o televisor</label>
+      <div class="linea"><input id="e-pantalla" readonly><button data-copiar="e-pantalla">Copiar</button></div>
+      <label for="e-control">Control de su iglesia (privado)</label>
+      <div class="linea"><input id="e-control" type="password" readonly><button data-copiar="e-control">Copiar</button></div>
+      <p class="nota">Guarde el enlace de control: abre su lista y sus versículos en cualquier equipo. Quien lo tenga puede cambiar las pantallas.</p>
+      <button id="cambiar">Cambiar todos los enlaces</button>
+      <p class="nota">Úselo si alguien ajeno tiene su enlace. Conserva sus datos, pero hay que volver a poner el enlace en OBS y en los televisores.</p>
+    </details>
+    <footer>Al encender el micrófono, Chrome envía el audio a Google para convertirlo en texto.</footer>
+  </div>
 </main>
 <script type="module" src="/control.js"></script>
 </body>
