@@ -6,21 +6,21 @@ const { NodeIO } = await im('@gltf-transform/core'), { ALL_EXTENSIONS, EXTMeshop
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const TAM = { david: 2048, goliat: 2048, saul: 2048 }, QUIEN = (process.argv[5] || 'david,goliat,saul,soldado_a,soldado_b').split(',');
-const TODO = QUIEN.flatMap((q) => [[q, ''], [q, '_b']]); // _b: versión ligera para BAJO y MEDIO
+const TODO = QUIEN.flatMap((q) => [[q, ''], [q, '_b'], ...(TAM[q] ? [[q, '_m']] : [])]); // _b: ligera para BAJO y MEDIO; _m: celular
 for (const [q, suf] of TODO) {
-  const d = await io.read(`${ENT}/${q}.glb`), T = suf ? (TAM[q] ? 1024 : 512) : TAM[q] || 1024; if (suf) await aligera(d); const lejos = suf ? null : q.startsWith('soldado') ? await lejano(d) : null;
-  for (const t of d.getRoot().listTextures()) { const n = t.getName() || t.getURI(); const m = /cabeza-color|cabeza-normal/.test(n) ? T : /cuerpo/.test(n) ? T / 2 : /cabeza-orm/.test(n) ? T / 2 : /pelo/.test(n) ? (suf ? 512 : 1024) : /ojo\./.test(n) ? 512 : /escama/.test(n) ? (suf ? 512 : 1024) : suf ? 256 : 512; const s = sharp(Buffer.from(t.getImage())); const a = await s.metadata(); t.setImage(new Uint8Array(await s.resize(Math.min(m, a.width)).webp({ quality: /normal/.test(n) ? 82 : 84, alphaQuality: 90, effort: 5, exact: true }).toBuffer())).setMimeType('image/webp'); }
+  const d = await io.read(`${ENT}/${q}.glb`), T = suf ? (TAM[q] ? 1024 : 512) : TAM[q] || 1024; if (suf) await aligera(d, suf === '_m' ? 1.7 : 1); const lejos = suf ? null : q.startsWith('soldado') ? await lejano(d) : null;
+  for (const t of d.getRoot().listTextures()) { const n = t.getName() || t.getURI(); const m = suf === '_m' && /cabeza-color/.test(n) ? 1536 : /cabeza-color|cabeza-normal/.test(n) ? T : /cuerpo/.test(n) ? T / 2 : /cabeza-orm/.test(n) ? T / 2 : /pelo/.test(n) ? (suf === '_b' ? 512 : 1024) : /ojo\./.test(n) ? 512 : /escama/.test(n) ? (suf === '_b' ? 512 : 1024) : suf === '_b' ? 256 : 512; const s = sharp(Buffer.from(t.getImage())); const a = await s.metadata(); t.setImage(new Uint8Array(await s.resize(Math.min(m, a.width)).webp({ quality: /normal/.test(n) ? 82 : 84, alphaQuality: 90, effort: 5, exact: true }).toBuffer())).setMimeType('image/webp'); }
   await d.transform(F.dedup(), F.quantize({ pattern: /^(NORMAL|TANGENT|TEXCOORD|JOINTS|WEIGHTS|COLOR)(_\d+)?$/, patternTargets: /^NORMAL$/, quantizeNormal: 10, quantizeTexcoord: 14 }), F.reorder({ encoder: MeshoptEncoder, target: 'performance' }), F.prune({ keepLeaves: true, keepAttributes: true }));
   d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE }); await io.write(`${SAL}/${q}${suf}.glb`, d); console.log(q + suf, (statSync(`${SAL}/${q}${suf}.glb`).size / 1e6).toFixed(1), 'MB', lejos ? 'lejos ' + lejos.tri : '');
   if (lejos) writeFileSync(`${SAL}/${q}_lejos.json`, JSON.stringify(lejos.datos));
 }
 /** Menos triángulos conservando vértices, pesos, UV y expresiones; el pelo pierde mechones enteros. */
-async function aligera(d) {
+async function aligera(d, mas) {
   const R = { cabeza: 0.4, boca: 0.3, cuerpo: 0.2, dientes: 0.25, ojos: 1, cornea: 1, pestanas: 1, cejas: 1 }; let a = 0, z = 0;
   for (const m of d.getRoot().listMeshes()) { const n = m.getName(), p = m.listPrimitives()[0], I = p.getIndices(), idx = Uint32Array.from(I.getArray()), pos = Float32Array.from(p.getAttribute('POSITION').getArray()); let r; a += idx.length / 3;
-    if (n === 'pelo' || n === 'barba') { const c = p.getAttribute('COLOR_0').getArray(), l = []; for (let i = 0; i < idx.length; i += 3) if ((c[idx[i] * 4] * 7.31) % 1 < 0.65) l.push(idx[i], idx[i + 1], idx[i + 2]); r = Uint32Array.from(l); }
+    if (n === 'pelo' || n === 'barba') { const c = p.getAttribute('COLOR_0').getArray(), l = []; for (let i = 0; i < idx.length; i += 3) if ((c[idx[i] * 4] * 7.31) % 1 < (mas > 1 ? 0.85 : 0.65)) l.push(idx[i], idx[i + 1], idx[i + 2]); r = Uint32Array.from(l); }
     else { let id2 = idx; if (n.startsWith('ropa')) { p.getMaterial().setDoubleSided(true); const c = p.getAttribute('COLOR_0').getArray(); id2 = idx.filter((_, i) => { const t = i - i % 3; return Math.max(c[idx[t] * 4 + 1], c[idx[t + 1] * 4 + 1], c[idx[t + 2] * 4 + 1]) > 0.5; }); } // sin forro: a doble cara
-      const k = R[n] ?? 0.4, N = p.getAttribute('NORMAL').getArray(), uv = p.getAttribute('TEXCOORD_0').getArray(), at = new Float32Array(pos.length / 3 * 5); for (let i = 0; i < pos.length / 3; i++) at.set([N[i * 3], N[i * 3 + 1], N[i * 3 + 2], uv[i * 2], uv[i * 2 + 1]], i * 5); r = k === 1 ? idx : MeshoptSimplifier.simplifyWithAttributes(id2, pos, 3, at, 5, [0.35, 0.35, 0.35, 0.5, 0.5], null, Math.floor(id2.length * k / 3) * 3, 0.01)[0]; }
+      const k = Math.min(1, (R[n] ?? 0.4) * mas), N = p.getAttribute('NORMAL').getArray(), uv = p.getAttribute('TEXCOORD_0').getArray(), at = new Float32Array(pos.length / 3 * 5); for (let i = 0; i < pos.length / 3; i++) at.set([N[i * 3], N[i * 3 + 1], N[i * 3 + 2], uv[i * 2], uv[i * 2 + 1]], i * 5); r = k === 1 ? idx : MeshoptSimplifier.simplifyWithAttributes(id2, pos, 3, at, 5, [0.35, 0.35, 0.35, 0.5, 0.5], null, Math.floor(id2.length * k / 3) * 3, 0.01)[0]; }
     I.setArray(r); z += r.length / 3; F.compactPrimitive(p); }
   console.log('   ligera', a, '→', z);
 }

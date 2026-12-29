@@ -1,7 +1,8 @@
 // Imagen final: escena HDR con MSAA, oclusión (N8AO), desenfoque de lente, resplandor, rayos de sol, revelado y resolución dinámica.
 import * as T from 'three'; import { N8AOPass } from 'n8ao'; import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 export const NOMBRES = ['BAJO', 'MEDIO', 'ALTO', 'ULTRA CINEMATOGRÁFICO'];
-const NIV = [{ px: 1, min: 0.5, ms: 2, ao: 0, bloom: 0, rayos: 0, lente: 0 }, { px: 1.25, min: 0.55, ms: 4, ao: 1, bloom: 1, rayos: 0, lente: 0 }, { px: 1.75, min: 0.6, ms: 4, ao: 2, bloom: 1, rayos: 1, lente: 22 }, { px: 2, min: 0.5, ms: 4, ao: 3, bloom: 1, rayos: 1, lente: 44 }];
+const NIV = [{ px: 1, min: 0.5, ms: 2, ao: 0, bloom: 0, rayos: 0, lente: 0 }, { px: 1.25, min: 0.55, ms: 4, ao: 1, bloom: 1, rayos: 0, lente: 0 }, { px: 1.75, min: 0.6, ms: 4, ao: 2, bloom: 1, rayos: 1, lente: 22 }, { px: 2, min: 0.5, ms: 4, ao: 3, bloom: 1, rayos: 1, lente: 44 },
+  { px: 2, min: 0.5, ms: 2, ao: 1, bloom: 1, rayos: 1, lente: 18, meta: 40, ini: 0.8 }]; // 4: cinematográfico para celular;
 const V = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const mat = (u, f, d = {}) => new T.ShaderMaterial({ uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), vertexShader: V, fragmentShader: 'varying vec2 vUv;\n' + f, defines: d, depthTest: false, depthWrite: false, toneMapped: false });
 const PROF = 'uniform sampler2D tProf; uniform vec2 uClip; float met(vec2 u){ float z=texture2D(tProf,u).x; return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }\n';
@@ -27,7 +28,7 @@ export class Imagen {
        vec3 s=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5; s+=g*uGrano*(1.-l*.6); gl_FragColor=vec4(s,1.); }`);
     this.vacia = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.vacia.needsUpdate = true; this.nivel(nivel);
   }
-  nivel(n) { this.n = n; this.N = NIV[n]; this.escala = 1; this.espera = 90; this.crea(); }
+  nivel(n) { this.n = n; this.N = NIV[n]; this.escala = this.N.ini || 1; this.meta = this.N.meta || 60; this.espera = 90; this.crea(); }
   crea() {
     const N = this.N, w = innerWidth, h = innerHeight, r = this.renderer, tope = Math.min(devicePixelRatio || 1, N.px); r.setPixelRatio(tope); r.setSize(w, h); const W = this.W = Math.max(2, Math.round(w * tope * this.escala)), H = this.H = Math.max(2, Math.round(h * tope * this.escala)); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     for (const k of ['rt', 'rt2', 'r1', 'r2']) { this[k]?.depthTexture?.dispose(); this[k]?.dispose(); this[k] = null; } const o = { type: T.HalfFloatType, magFilter: T.LinearFilter, minFilter: T.LinearFilter, depthBuffer: false };

@@ -1,0 +1,11 @@
+// Arma la demostración sola, para publicarla como página: node pagina.mjs CARPETA_DE_SALIDA
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'; import { dirname, join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
+const V = dirname(fileURLToPath(import.meta.url)), S = resolve(process.argv[2]), pon = async (de, a) => { await mkdir(dirname(join(S, a)), { recursive: true }); await cp(join(V, de), join(S, a)); };
+for (const d of ['js', 'recursos', 'recursos/mundo', 'recursos/personajes']) for (const f of await readdir(join(V, d), { withFileTypes: true })) if (f.isFile()) await pon(`${d}/${f.name}`, `valle/${d}/${f.name}`);
+for (const f of ['three.module.min.js', 'three.LICENSE.txt', 'mona-sans.woff2', 'mona-sans.LICENSE.txt', 'suez-one.woff2', 'suez-one.LICENSE.txt']) await pon(`../recursos/${f}`, `recursos/${f}`);
+// solo los módulos de three que se usan, siguiendo sus import
+const vistos = new Set(), sigue = async (r) => { if (vistos.has(r)) return; vistos.add(r); await pon(r, 'valle/' + r); const t = await readFile(join(V, r), 'utf8'); for (const [, m] of t.matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)) { const x = m.startsWith('.') ? join(dirname(r), m) : /^three\/(addons|examples\/jsm)\//.test(m) ? 'lib/jsm/' + m.replace(/^three\/(addons|examples\/jsm)\//, '') : m === 'n8ao' ? 'lib/N8AO.js' : m === 'postprocessing' ? 'lib/postprocessing-vacio.js' : null; if (x) await sigue(x); } };
+for (const f of await readdir(join(V, 'js'))) await sigue('js/' + f);
+await pon('valle.css', 'valle/valle.css'); let h = await readFile(join(V, 'index.html'), 'utf8'); h = h.replace('<html lang="es">', '<html lang="es" data-solo>').replace('href="valle.css"', 'href="./valle/valle.css"').replace('"../recursos/', '"./recursos/').replaceAll('"./lib/', '"./valle/lib/').replace('src="js/', 'src="./valle/js/')
+  .replace('</title>', '</title>\n<meta name="claude:search" content="Juego en 3D de la misión de David y Goliat en el valle de Ela, según 1 Samuel 17. Se recorre el campamento, se eligen cinco piedras del arroyo y se lanza la honda. Aspecto realista y cinematográfico; funciona con dedos en el teléfono o con teclado y ratón.">');
+await writeFile(join(S, 'index.html'), h);

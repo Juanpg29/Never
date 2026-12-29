@@ -16,7 +16,8 @@ const NIVELES = [
  { sombra: 1024, radio: 20, tex: 512, aniso: 1, anti: 0, cerca: .16, lejos: .25, L: 26, L2: 80, cantos: .35, lod: 18, lod2: 100, vegLejos: .4, humo: .4 },
  { sombra: 1536, radio: 28, tex: 512, aniso: 4, anti: 0, cerca: .34, lejos: .45, L: 30, L2: 100, cantos: .6, lod: 28, lod2: 80, vegLejos: .65, humo: .7 },
  { sombra: 2048, radio: 36, tex: 1024, aniso: 8, anti: 1, cerca: .62, lejos: .7, L: 36, L2: 120, cantos: .85, lod: 40, lod2: 110, vegLejos: .85, humo: 1 },
- { sombra: 4096, radio: 46, tex: 1024, aniso: 16, anti: 1, cerca: 1, lejos: 1, L: 42, L2: 140, cantos: 1, lod: 55, lod2: 150, vegLejos: 1, humo: 1 }];
+ { sombra: 4096, radio: 46, tex: 1024, aniso: 16, anti: 1, cerca: 1, lejos: 1, L: 42, L2: 140, cantos: 1, lod: 55, lod2: 150, vegLejos: 1, humo: 1 },
+ { sombra: 2048, radio: 26, tex: 512, aniso: 4, anti: 0, cerca: .42, lejos: .5, L: 32, L2: 110, cantos: .8, lod: 30, lod2: 90, vegLejos: .7, humo: .8 }]; // el último es el de celular
 
 // ---------- relieve
 const TAB = new Float32Array(65536); { const r = azar(7); for (let i = 0; i < 65536; i++) TAB[i] = r(); }
@@ -379,7 +380,7 @@ void capa(float l,float esc,float w,float nf){if(w<.012)return;vec2 uv=gRot/esc,
   const ex = new V3().crossVectors(UP, SOL).normalize(), ey = new V3().crossVectors(SOL, ex), fr = new V3(), cen = new V3();
   function ajusta(n) { iN = n; N = NIVELES[n]; const s = sol.shadow, c = s.camera; if (s.mapSize.x !== N.sombra) { s.mapSize.set(N.sombra, N.sombra); s.map?.dispose(); s.map = null; } c.left = c.bottom = -N.radio; c.right = c.top = N.radio; c.near = 1; c.far = 260; c.updateProjectionMatrix(); s.normalBias = .02 + N.radio * 2 / N.sombra * .8;
     hCerca.g.instanceCount = floor(hCerca.g.userData.n * N.cerca * (N.L / 42) ** 2); hLejos.g.instanceCount = floor(hLejos.g.userData.n * N.lejos * (N.L2 / 140) ** 2); hCerca.u.uCen.value.z = N.L; hLejos.u.uCen.value.z = N.L2; hLejos.u.uDes.value.set(N.L * .55, N.L * .80);
-    piedrec.visible = n > 0; gPs.instanceCount = floor(gPs.userData.n * N.cantos ** 2); for (const m of suelos) m.geometry.setIndex(m.userData.ind[n ? 1 : 0]); for (const m of cantos) if (!m.userData.canto) m.castShadow = n > 1; for (const m of matas) m.castShadow = n > 0; part.geometry.instanceCount = NP + floor(NHU * N.humo); if (!!N.anti !== ('ANTI' in mSuelo.defines)) { if (N.anti) mSuelo.defines.ANTI = ''; else delete mSuelo.defines.ANTI; mSuelo.needsUpdate = true; } const an = min(maxA, N.aniso); for (const t of texs) if (t.anisotropy !== an) { t.anisotropy = an; t.needsUpdate = true; } lodX = 1e9; }
+    piedrec.visible = n > 0; gPs.instanceCount = floor(gPs.userData.n * N.cantos ** 2); for (const m of suelos) m.geometry.setIndex(m.userData.ind[n ? 1 : 0]); for (const m of cantos) if (!m.userData.canto) m.castShadow = n === 2 || n === 3; for (const m of matas) m.castShadow = n > 0; part.geometry.instanceCount = NP + floor(NHU * N.humo); if (!!N.anti !== ('ANTI' in mSuelo.defines)) { if (N.anti) mSuelo.defines.ANTI = ''; else delete mSuelo.defines.ANTI; mSuelo.needsUpdate = true; } const an = min(maxA, N.aniso); for (const t of texs) if (t.anisotropy !== an) { t.anisotropy = an; t.needsUpdate = true; } lodX = 1e9; }
   function actualiza(dt, t, { foco, camera: cam = camera } = {}) {
     uTiempo.value = t; const c = cam.matrixWorld.elements, X = c[12], Z = c[14]; fr.set(-c[8], 0, -c[10]); const l = fr.length() || 1; fr.x /= l; fr.z /= l; const f = foco || cen.set(X + fr.x * 4, 0, Z + fr.z * 4);
     if (foco) U.uPies.value[0].set(foco.x, foco.z, foco.y, .75);

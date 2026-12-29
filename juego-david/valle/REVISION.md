@@ -47,6 +47,16 @@ El robot conoce la solución: demuestra que la misión se puede terminar, no que
 
 **Desde ahora el juego entra siempre en ULTRA CINEMATOGRÁFICO y no hay selector.** Los otros niveles quedan para las pruebas y para un rescate de una sola visita si el equipo se queda sin memoria gráfica. Si el equipo va justo, ULTRA conserva los efectos y baja la resolución, hasta la mitad.
 
+**En el teléfono entra solo un cinematográfico propio para celular.** Tiene los mismos efectos que ULTRA (oclusión, enfoque, rayos de sol, resplandor) con personajes, texturas y ejército más ligeros:
+
+| | ULTRA en computadora | Celular |
+|---|---|---|
+| Texturas en memoria (estimación) | 480 MB | 257 MB |
+| Millones de triángulos | 5,7–7,5 | 2,5–3,4 |
+| Descarga | 38 MB | 27 MB |
+
+Apunta a 40 FPS y baja la resolución si hace falta. Se probó en un teléfono simulado (`pantallas.cjs celular`, 8 de 8, y la misión entera con el robot), no en uno real. Para abrirlo en el teléfono por el mismo wifi: `node juego-david/servir.js --wifi`. `pagina.mjs` arma la demostración sola para publicarla.
+
 Los objetivos de 60 y 30 FPS son la meta de la resolución dinámica, no un resultado.
 
 ## Lo que todavía falta o no llega a lo pedido
