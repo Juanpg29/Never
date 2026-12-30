@@ -2,7 +2,7 @@
 import { iniciar, THREE, lim, mez, sua, ac, ang, azar } from '../comun/kit.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CIELO } from '../../js/exterior.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = (u, s = 1) => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 8; if (s) t.colorSpace = 'srgb'; return t; };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = (u, s = 1) => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + (K.alta && /^(roble|nogal|piedra|porcelanato|tela|cuero|alfombra|fieltro|yeso)_/.test(u) ? 'alta/' : '') + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 16; if (s) t.colorSpace = 'srgb'; return t; };
 const tiempo = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 iniciar({
   id: 'asfalto', titulo: 'Asfalto vivo', color: '#e0633a', bloom: .28,

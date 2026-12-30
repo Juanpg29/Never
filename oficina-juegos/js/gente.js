@@ -1,11 +1,12 @@
 // Las veinticinco personas dentro del edificio: se sientan, caminan, gesticulan, te miran y hablan.
 import * as THREE from 'three';
+import { CL } from './clima.js';
 import { cargarHumanos, cargarVariante, prepararHumanos, estado as calidad } from './humanos/humano.js';
 import { Atleta, cargarMov } from './humanos/rig.js';
 import { agarre } from './humanos/cuerpo.js';
 import { EQUIPO, JUEGOS } from './equipo.js';
 import { estado, emocionDe } from './mente.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), ARR = V(0, 1, 0), ang = d => Math.atan2(Math.sin(d), Math.cos(d)), CERO = V(), piso = () => 0, HABLA = ['hablar1', 'hablar2', 'hablar3'];
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), ARR = V(0, 1, 0), ang = d => Math.atan2(Math.sin(d), Math.cos(d)), CERO = V(), HABLA = ['hablar1', 'hablar2', 'hablar3'];
 const SO = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(.5, 'rgba(0,0,0,.26)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 export const sombra = (e, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: SO, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.y = .012; m.renderOrder = 1; e.add(m); return m; };
 export class Gente {
@@ -17,7 +18,7 @@ export class Gente {
   }
   pone(p) {
     const a = new Atleta(this.escena, p.id, this.mov), S = this.O.salas[JUEGOS[p.juego].sala], q = S.puesto[p.k], A = { p, a, id: p.id, sala: JUEGOS[p.juego].sala, casa: { x: q.p[0], z: q.p[2], yaw: q.yaw }, modo: 'sienta', sitio: null, ruta: null, alLlegar: null, habla: 0, texto: '', pend: 0, tg: Math.random() * 6, mira: null, som: sombra(this.escena, .75, .75), env: null, vis: true, espera: 0 };
-    A.sitio = A.casa; a.pos.set(A.casa.x, 0, A.casa.z); a.yaw = A.casa.yaw; a.c.yaw = A.casa.yaw; a.c.sent = 1; a.c.humano.solFijo = 1; a.suelo = piso; a.alPisar = (p, i, v) => this.alPisar?.(A, p, v); this.l.push(A); this.por[p.id] = A; if (this.reunidos) this.asiento(A); return A;
+    A.sitio = A.casa; a.pos.set(A.casa.x, 0, A.casa.z); a.yaw = A.casa.yaw; a.c.yaw = A.casa.yaw; a.c.sent = 1; a.c.humano.solFijo = 1; a.suelo = this.O.piso; a.alPisar = (p, i, v) => this.alPisar?.(A, p, v); this.l.push(A); this.por[p.id] = A; if (this.reunidos) this.asiento(A); return A;
   }
   // cambio suave entre estar sentado y de pie
   cambia(A, modo) { if (A.modo === modo) return; const c = A.a.c; if ((A.modo === 'sienta') !== (modo === 'sienta')) { c.vP = c.P.map(p => p.clone()); c.vR = c.R.map(r => r.clone()); c.volver = 1; if (modo === 'sienta') { c.sent = 1; c.yaw = A.a.yaw; c.vel.set(0, 0, 0); } else { A.a.vel.set(0, 0, 0); A.a.lock.forEach(l => { l.on = false; l.o = null; }); A.a.dv.fill(0); A.a.dvv.fill(0); } } A.modo = modo; }
@@ -31,7 +32,12 @@ export class Gente {
   habla(A, texto, ritmo = 1, dur = 0) { const H = A.a.c.humano; let T = H.hablar(texto, dur ? 1 : ritmo); if (dur && T) { H.hablar(texto, T / dur); T = dur; } A.habla = T || dur || texto.length * .07; A.gesto = 0; }
   calla(A) { A.habla = 0; A.a.c.humano.cara.voz = null; A.a.clipFijo = null; }
   cercano(cam, dir, max = 3.2) { let m = null, mc = -1; for (const A of this.l) { const p = A.a.c.P[3], x = p.x - cam.x, z = p.z - cam.z, d = Math.hypot(x, z); if (d > max || this.O.salaDe(cam.x, cam.z) !== this.O.salaDe(A.a.pos.x, A.a.pos.z) && d > 1.8) continue; const c = (x * dir.x + z * dir.z) / (d || 1) / (Math.hypot(dir.x, dir.z) || 1), s = c - d * .12; if (c > .72 && s > mc) { mc = s; m = A; } } return m; }
-  paso(dt, cam, yo) {
+  /** sombra de contacto bajo cada pie, a la altura real del piso; se borra al levantarlo */
+  huella(c) { const I = (this.hu ||= (() => { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(.17, .36).rotateX(-Math.PI / 2).translate(0, 0, -.06), new THREE.MeshBasicMaterial({ map: SO, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), 60); m.frustumCulled = false; m.renderOrder = 2; m.count = 0; this.escena.add(m); return m; })()), m4 = this.hm ||= new THREE.Matrix4(), q = this.hq ||= Q(), f = this.hf ||= V(), e = this.he ||= V(), p = this.hp ||= V();
+    for (const i of [0, 1]) { if (I.count >= 60) return; const t = c.P[12 + i * 3]; f.set(0, 0, -1).applyQuaternion(c.R[12 + i * 3]); const g = this.O.piso(t.x, t.z), k = Math.max(0, 1 - Math.max(0, t.y - c.md.tob - g) / .11); if (k < .03) continue; q.setFromAxisAngle(ARR, Math.atan2(-f.x, -f.z)); m4.compose(p.set(t.x, g + .005, t.z), q, e.setScalar(.45 + .55 * k)); I.setMatrixAt(I.count++, m4); } I.instanceMatrix.needsUpdate = true; }
+  /** luz que llega a los ojos: ventana cercana según el clima, más las lámparas. La pupila se cierra o se abre con ella */
+  luzOjo(A, h) { const p = A.a.pos, c = this.O.salas[this.O.salaDe(p.x, p.z)]?.caja, d = c && Math.abs(p.z) > 2 ? 14 - Math.abs(p.z) : 12, v = Math.exp(-Math.max(0, d) / 4.5) * (1 - .72 * CL.nube.value), t = Math.min(1, .30 + .75 * v + .10 * CL.sol.value); return (A.luzO = A.luzO === undefined ? t : A.luzO + (t - A.luzO) * (1 - Math.exp(-2 * h))); }
+  paso(dt, cam, yo) { if (this.hu) this.hu.count = 0; if (this.yoC?.c) this.huella(this.yoC.c);
     this.t += dt; this.cuadro++; cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const sc = this.O.salaDe(cam.position.x, cam.position.z), lado = n => n === 'pasillo' || n === 'fuera' ? 0 : n[7] <= 3 && n.startsWith('estudio') ? 1 : 2, sf = new THREE.Sphere(V(), 1.1);
     // paseos: a ratos alguien se levanta por un café o a ver a un compañero
     if (!this.reunidos && (this.paseo -= dt) < 0) { this.paseo = 9 + Math.random() * 14; const L = this.l.filter(A => A.modo === 'sienta' && A.sitio === A.casa && !A.fija); if (L.length && this.l.filter(A => A.modo !== 'sienta').length < 4) { const A = L[Math.random() * L.length | 0]; if (Math.random() < .4) { const c = this.O.salas.pasillo.cafe[0]; this.ir(A, c.p[0] + Math.random() * .6, c.p[2] + 1, { yaw: c.yaw, fin: () => { A.espera = 7; } }); } else { const S = this.O.salas[A.sala], o = this.l.filter(B => B.sala === A.sala && B !== A && B.modo === 'sienta'); if (o.length) { const B = o[Math.random() * o.length | 0], v = S.visita[B.p.k]; this.ir(A, v.p[0], v.p[2], { yaw: v.yaw, fin: () => { A.espera = 9 + Math.random() * 8; A.charla = B; B.charla = A; } }); } } } }
@@ -46,7 +52,7 @@ export class Gente {
       if (A.modo === 'anda') this.anda(A, h, yo, oye); else if (A.modo === 'pie') { a.vel.multiplyScalar(Math.exp(-9 * h)); let y = A.yawPie ?? a.yaw; if (foco) y = Math.atan2(-(foco.x - a.pos.x), -(foco.z - a.pos.z)); const dy = ang(y - a.yaw); if (Math.abs(dy) > .5) A.gira = 1; if (Math.abs(dy) < .06) A.gira = 0; if (A.gira) a.yaw += dy * (1 - Math.exp(-4 * h)); if (A.espera > 0 && !oye && (A.espera -= h) <= 0) { if (A.charla) A.charla.charla = null; A.charla = null; this.casa(A); } }
       const emo = A.emo && A.emoT > this.t ? A.emo : emocionDe(e);
       if (A.modo === 'sienta') this.sentado(A, h, cam, foco, emo, e); else { a.mira = foco; a.clipFijo = A.modo === 'pie' ? A.habla > 0 ? A.clip : A.charla && Math.sin(this.t * .5 + a.H * 40) > 0 ? 'hablar2' : e.ira > .6 && oye ? 'quieto2' : null : null; if (vis || A.modo === 'anda') a.paso(h, { cam, emocion: emo }); }
-      const P = a.c.P[0]; A.som.position.x = P.x; A.som.position.z = P.z;
+      const P = a.c.P[0]; A.som.position.set(P.x, this.O.piso(P.x, P.z) + .008, P.z); if (A.vis) this.huella(a.c);
     }
   }
   anda(A, h, yo) {
@@ -66,6 +72,6 @@ export class Gente {
     const a = A.a, c = a.c, s = A.sitio, q = Q().setFromAxisAngle(ARR, s.yaw), t = (A.tg += h), at = foco ? 1 : 0; A.at = (A.at || 0) + (at - (A.at || 0)) * (1 - Math.exp(-4 * h)); let yaw = s.yaw, pitch = -.12 + .03 * Math.sin(t * .4); if (foco) { const f = c.P[3], x = foco.x - f.x, z = foco.z - f.z; yaw = s.yaw + Math.max(-1.2, Math.min(1.2, ang(Math.atan2(-x, -z) - s.yaw))); pitch = Math.max(-.4, Math.min(.5, Math.atan2(foco.y - f.y - .1, Math.hypot(x, z)))); } else yaw += Math.sin(t * .23) * .14; A.yS = A.yS == null ? yaw : A.yS + ang(yaw - A.yS) * (1 - Math.exp(-5 * h)); A.pS = (A.pS || 0) + (pitch - (A.pS || 0)) * (1 - Math.exp(-5 * h));
     // manos: teclean al trabajar, acompañan lo que dice o descansan
     const pos = V(s.x, 0, s.z), hb = A.habla > 0 ? 1 : 0; A.hb = (A.hb || 0) + (hb - (A.hb || 0)) * (1 - Math.exp(-5 * h)); const tec = !foco && !s.mesa; A.tec = (A.tec ?? 1) + ((tec ? 1 : 0) - (A.tec ?? 1)) * (1 - Math.exp(-4 * h)); const manos = () => [0, 1].map(i => { const g = i ? 1 : -1, k = A.tec, r = t * 9 + i * 2.1, tx = g * (.09 + .015 * Math.sin(r * .31)), ty = .80 + Math.max(0, Math.sin(r)) * .010, tz = -.50 + .01 * Math.sin(r * .5), dx = g * .17, dy = .775, dz = -.40, fase = t * (1.7 + i * .5) + i * 1.9, gx = g * (.20 + .06 * Math.sin(fase)), gy = .93 + .09 * Math.sin(fase * 1.3 + 1) * (A.mano > .5 === !!i ? 1.3 : .5), gz = -.38 - .08 * Math.sin(fase * .8), m = (u, v, w) => { const o = u * k + v * (1 - k); return o + (w - o) * A.hb; }; return agarre(i, [m(tx, dx, gx), m(ty, dy, gy), m(tz, dz, gz)], [-g * .22 * (1 - A.hb), -.12 + .35 * A.hb, -1], [-g * .75 * A.hb, -1 + .7 * A.hb, 0], q, pos, .32); });
-    c.posar({ pos, yaw: A.yS, pitch: A.pS, vel: CERO, cap: a.cap, sentado: 1, asiento: .46, armado: 0, aire: 0, suelo: piso, agarre: manos }, h); if (!A.vis) return; c.detalle(cam); c.humano.paso({ p: c.P[3], q: c.R[3], cam: cam.position, foco: foco || V(0, 1.12, -.75).applyQuaternion(q).add(pos), dolor: 0, esfuerzo: 0, fatiga: 1 - e.energia, emocion: foco ? emo : e.ira > .5 ? 'estres' : 'concentracion', fuerza: 1, luz: .8 }, h);
+    c.posar({ pos, yaw: A.yS, pitch: A.pS, vel: CERO, cap: a.cap, sentado: 1, asiento: .46, armado: 0, aire: 0, suelo: this.O.alfombra, agarre: manos }, h); if (!A.vis) return; c.detalle(cam); c.humano.paso({ p: c.P[3], q: c.R[3], cam: cam.position, foco: foco || V(0, 1.12, -.75).applyQuaternion(q).add(pos), dolor: 0, esfuerzo: 0, fatiga: 1 - e.energia, emocion: foco ? emo : e.ira > .5 ? 'estres' : 'concentracion', fuerza: 1, luz: this.luzOjo(A, h) }, h);
   }
 }

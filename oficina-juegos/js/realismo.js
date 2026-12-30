@@ -23,7 +23,7 @@ void main(){vec2 d=v-.5;float r=dot(d,d);vec2 ca=d*r*.0035;vec3 c=vec3(texture2D
     }
     if (this.nivel > 1) { this.es = new Reflector(new THREE.PlaneGeometry(60, 40), { textureWidth: 4, textureHeight: 4, clipBias: .003, multisample: 0 }); const t = this.es.getRenderTarget().texture; t.type = THREE.HalfFloatType; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; this.es.rotation.x = -Math.PI / 2; this.es.updateMatrixWorld(); this.neg = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.neg.needsUpdate = true; COMUN.tEsp.value = this.neg; }
   }
-  talla(w, h, pr) { this.w = w; this.h = h; this.pr = pr; if (this.C) { this.C.setPixelRatio(pr); this.C.setSize(w, h); this.fin.uniforms.px.value.set(1 / (w * pr), 1 / (h * pr)); } if (this.es) this.es.getRenderTarget().setSize(Math.max(4, w * pr * .5 | 0), Math.max(4, h * pr * .5 | 0)); }
+  talla(w, h, pr) { this.w = w; this.h = h; this.pr = pr; if (this.C) { this.C.setPixelRatio(pr); this.C.setSize(w, h); this.fin.uniforms.px.value.set(1 / (w * pr), 1 / (h * pr)); } if (this.es) this.es.getRenderTarget().setSize(Math.max(4, w * pr * .7 | 0), Math.max(4, h * pr * .7 | 0)); }
   baja() { if (this.nivel === 2) { this.nivel = 1; this.es?.dispose(); this.es = null; COMUN.uEsp.value = 0; COMUN.tEsp.value = this.neg; return true; } if (this.nivel === 1) { this.nivel = 0; this.C = null; return true; } return false; }
   pinta(dt = .016, meta = 1) {
     this.t += dt; this.expo += (meta - this.expo) * (1 - Math.exp(-1.6 * dt)); const ex = this.exp * this.expo, R = this.R;

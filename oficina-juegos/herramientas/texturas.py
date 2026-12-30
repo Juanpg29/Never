@@ -3,7 +3,7 @@ import sys, numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter as gf, map_coordinates
 from concurrent.futures import ProcessPoolExecutor
-O = sys.argv[1]; N = 1024
+O = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 1024
 def ru(f, s, asp=1.0, oct=5):
     r = np.random.default_rng(s); y, x = np.mgrid[0:N, 0:N] / N; o = np.zeros((N, N)); a = 1; t = 0
     for i in range(oct):
@@ -12,6 +12,7 @@ def ru(f, s, asp=1.0, oct=5):
     return o / t
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def sal(n, c, h, r, f=3., cal=86):
+    f = f * N / 1024
     c = np.clip(c, 0, 1); Image.fromarray((np.where(c < .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055) * 255).astype(np.uint8)).save(f'{O}/{n}_c.webp', quality=cal)
     dx = (np.roll(h, 1, 1) - np.roll(h, -1, 1)) * f; dy = (np.roll(h, 1, 0) - np.roll(h, -1, 0)) * f; l = 1 / np.sqrt(dx * dx + dy * dy + 1); Image.fromarray((np.stack([dx * l * .5 + .5, -dy * l * .5 + .5, np.clip(r, 0, 1)], -1) * 255).astype(np.uint8)).save(f'{O}/{n}_n.webp', quality=90)
 C = lambda *a: np.array(a)
@@ -36,7 +37,7 @@ def cuadros():
     for i in range(6):
         r = np.random.default_rng(100 + i); y, x = np.mgrid[0:N, 0:N] / N; pal = [[(.78, .72, .62), (.55, .22, .10), (.12, .16, .20), (.75, .50, .22)], [(.80, .78, .72), (.10, .22, .24), (.55, .60, .55), (.80, .42, .18)], [(.82, .76, .66), (.32, .10, .08), (.70, .42, .20), (.08, .08, .09)], [(.76, .77, .75), (.14, .20, .32), (.60, .64, .68), (.78, .58, .30)], [(.84, .80, .70), (.20, .26, .16), (.52, .55, .34), (.70, .34, .16)], [(.12, .13, .15), (.70, .50, .24), (.44, .20, .12), (.80, .76, .68)]][i]; c = np.ones((N, N, 3)) * pal[0]; h = np.zeros((N, N)); 
         for q in range(7): yy = r.uniform(.12, .95) + .16 * (ru(2, 200 + i * 9 + q, 1, 4) - .5) * (1 + q % 3); m = ss(0, .006, y - yy) * (1 - ss(0, .006, y - yy - r.uniform(.04, .2))); c = mezc(c, C(*pal[1 + q % 3]), m * .92); h += m * .3
-        cx, cy, ra = r.uniform(.3, .7), r.uniform(.2, .45), r.uniform(.08, .15); m = 1 - ss(ra, ra + .004, np.hypot(x - cx, y - cy)); c = mezc(c, C(*pal[3 if i != 5 else 1]), m); tx = ru(20, 300 + i, 4, 4); c *= (.86 + .28 * tx)[..., None]; Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).resize((512, 512)).save(f'{O}/cuadro{i}.webp', quality=84)
+        cx, cy, ra = r.uniform(.3, .7), r.uniform(.2, .45), r.uniform(.08, .15); m = 1 - ss(ra, ra + .004, np.hypot(x - cx, y - cy)); c = mezc(c, C(*pal[3 if i != 5 else 1]), m); tx = ru(20, 300 + i, 4, 4); c *= (.86 + .28 * tx)[..., None]; Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).resize((1024, 1024), 1).save(f'{O}/cuadro{i}.webp', quality=84)
 def corre(i): [porcelanato, alfombra, tela, yeso, piedra, cuero, fieltro, cuadros, lambda: madera('roble', (.62, .43, .26), (.36, .22, .12), 6, 3), lambda: madera('nogal', (.25, .135, .07), (.10, .05, .027), 5, 13)][i]()
 if __name__ == '__main__':
     with ProcessPoolExecutor(4) as p: list(p.map(corre, range(10)))

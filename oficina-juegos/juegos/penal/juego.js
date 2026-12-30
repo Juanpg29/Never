@@ -3,7 +3,7 @@ import { iniciar, THREE, lim, mez, sua, ac, ang, azar } from '../comun/kit.js';
 import { prepararHumanos, cargarHumanos, cargarVariante } from '../../js/humanos/humano.js';
 import { Atleta, cargarMov, accion } from '../../js/humanos/rig.js';
 import { CIELO } from '../../js/exterior.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = u => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 8; return t; };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = u => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + (K.alta && /^(roble|nogal|piedra|porcelanato|tela|cuero|alfombra|fieltro|yeso)_/.test(u) ? 'alta/' : '') + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 16; return t; };
 const GW = 7.32, GH = 2.44, PZ = 11, RB = .11; // portería en z=0 mirando a +z, balón en z=11
 const A = {
   patear: accion({ sale: 6, claves: [{ t: 0, cad: [0, .93, 0], pI: [-.1, .078, -.12], pD: [.12, .22, .42, -50], cu: [0, -16, 0], pe: [-12, -10, 0], mI: [-.5, -.2, -.5], mD: [.2, -.8, .4] }, { t: .10, cad: [-.03, .90, .04], cu: [-4, -26, 8], pe: [4, 16, 4], pI: [-.12, .078, -.22, 0, 6], pD: [.18, .52, .56, -78], kD: [.2, .3, -1], mI: [-.85, .15, -.25], mD: [.3, -.75, -.2] }, { t: .20, e: 'golpe', cad: [-.03, .92, -.04], cu: [6, 10, 10], pe: [-14, 6, 4], ca: [-10, 0, 0], pI: [-.12, .078, -.04], pD: [.02, .14, -.42, -34], mI: [-.6, -.3, .3], mD: [.5, -.6, -.1] }, { t: .34, e: 'out', cad: [-.02, .95, -.12], cu: [14, 30, 6], pe: [-20, -8, 2], ca: [2, 0, 0], pI: [-.12, .10, .12, -20], pD: [-.10, .84, -.80, 14], mI: [-.2, -.6, .2], mD: [.75, -.1, .3] }, { t: .60, cad: [0, .93, 0], pe: [-10, 0, 0], pD: [.05, .12, -.42], pI: [-.1, .12, .32, -40] }] }),

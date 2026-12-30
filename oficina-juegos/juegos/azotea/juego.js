@@ -4,7 +4,7 @@ import { prepararHumanos, cargarHumanos, cargarVariante } from '../../js/humanos
 import { Atleta, cargarMov } from '../../js/humanos/rig.js';
 import { ACC } from './acciones.js';
 import { CIELO } from '../../js/exterior.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = u => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 8; return t; };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = u => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + (K.alta && /^(roble|nogal|piedra|porcelanato|tela|cuero|alfombra|fieltro|yeso)_/.test(u) ? 'alta/' : '') + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 16; return t; };
 iniciar({
   id: 'azotea', titulo: 'Última azotea', color: '#3fae97', bloom: .3, raton: true,
   lema: 'Cruza la ciudad por los tejados hasta la antena. Corre, salta, trepa y pelea: si te detienes, te alcanzan.',

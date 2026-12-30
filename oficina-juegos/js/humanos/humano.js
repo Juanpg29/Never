@@ -19,7 +19,7 @@ async function caja(f) {
 const conLimite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('tiempo')), ms))]);
 async function tex(id, k, cal) {
   let t; try { if (formato === 'webp' || !ktx) throw 0; t = await conLimite(ktx.loadAsync(`${RAIZ}${id}_${k}_${cal}.ktx2`), 15000); formato = 'ktx2'; } catch { if (cal === 'alta') return null; formato = 'webp'; t = await new THREE.TextureLoader().loadAsync(`${RAIZ}${id}_${k}.webp`); t.flipY = false; }
-  t.colorSpace = k.endsWith('color') ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 6; t.needsUpdate = true; return t;
+  t.colorSpace = k.endsWith('color') ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 12; t.needsUpdate = true; return t;
 }
 const MAPAS = ['ropa_color', 'ropa_normal', 'ropa_orm', 'piel_color', 'piel_normal', 'piel_mapa'];
 let espera = null; // una sola carga aunque la pidan el menú, la partida y el laboratorio a la vez
@@ -98,6 +98,8 @@ function finos() {
 }
 
 // ---------- materiales
+// Interruptor global de la dispersión bajo la piel: 1 = la luz entra y sale, 0 = superficie opaca
+export const SSS = { value: 1 };
 const gancho = (m, f) => { const a = m.onBeforeCompile, k = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.customProgramCacheKey = () => k + f.toString(); return m; };
 const LUZ = (s, fn) => { s.fragmentShader = s.fragmentShader.replace('float mo=uMojado*(1.-dentro_);', 'float mo=0.;').replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${fn}`).replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=sol_;')); };
 const CAPAS = 'uniform float uSudor,uAgua,uBarro,uBarroAlto,uPolvo,uRubor,uMarca,uSuelo; uniform sampler2D uPoro;';
@@ -108,32 +110,46 @@ vec4 gotas_(vec3 p,float d){ vec2 q=vec2(atan(p.x,-p.z+.02)*9.,p.y*62.); vec4 r=
 function matPiel(d, u) {
   const m = mat({ map: d.mapas.piel_color, normalMap: d.mapas.piel_normal, roughness: 1, metalness: 0 }, {
     cabVert: 'attribute vec4 aux; varying vec4 vAx; varying vec3 vB,vNB;', vertice: 'vAx=vec4(aux.x/255.,aux.y,aux.z/127.,aux.w); vB=position*' + d.c.E.toFixed(4) + '; vNB=normal;',
-    cabFrag: `varying vec4 vAx; varying vec3 vB,vNB; uniform sampler2D uMapa; uniform sampler2D uManoC; uniform float uManoN; uniform vec3 uTez,uTezM; uniform float uSol,uBoca,uCab,uDet; ${CAPAS}\n${CAPAFN} float ba_,hu_,sol_=1.,tr_,re_; vec4 go_;`,
+    cabFrag: `varying vec4 vAx; varying vec3 vB,vNB; uniform sampler2D uMapa; uniform sampler2D uManoC; uniform float uManoN; uniform vec3 uTez,uTezM; uniform float uSol,uBoca,uCab,uDet,uSSS,uMun; uniform vec3 uYema[5]; ${CAPAS}\n${CAPAFN} float ba_,hu_,sol_=1.,tr_,re_,alto_=0.; vec4 go_;
+      // Dorso: venas que se ramifican hacia los nudillos. Palma y yemas: crestas de huella cada 0,47 mm, en remolino alrededor de cada yema
+      float vena_(vec3 p,vec3 n){ float a=abs(p.x)-uMun; vec2 q=vec2(a*1.5+step(0.,p.x)*.37,p.z*4.6+a*.5); q.y+=.10*(texture2D(uPoro,q*vec2(.8,.3)).b-.5); float v=abs(texture2D(uPoro,q).b-.5), w=abs(texture2D(uPoro,q*vec2(1.7,1.5)+.31).b-.5); return max(smoothstep(.050,.008,v),.55*smoothstep(.035,.004,w))*smoothstep(.30,.75,n.y)*smoothstep(-.09,-.03,a)*smoothstep(.115,.075,a); }
+      float huella_(vec3 p,vec3 n){ vec3 q=vec3(abs(p.x),p.yz); float d=1.; vec3 o=vec3(0.); for(int i=0;i<5;i++){ vec3 e=q-uYema[i]; float l=dot(e,e); if(l<d){ d=l; o=e; } } d=sqrt(d); vec4 r=texture2D(uPoro,q.xz*9.); float k_=6.2832/.00047,f1=sin((length(o*vec3(.72,1.,1.12))+.0011*(r.b-.5))*k_),f2=sin((q.x*.8+q.z*.35+.0045*r.b)*k_),t_=smoothstep(.011,.017,d),f=mix(f1,f2,t_)*(1.-1.1*t_*(1.-t_)); vec3 g=fwidth(p); float px=max(g.x,max(g.y,g.z)); return f*smoothstep(.00024,.00010,px)*smoothstep(.35,-.15,n.y); }`,
     color: `re_=floor(vAx.y+.5); sol_=uSol*(1.-.7*smoothstep(uCab+.185,uCab+.225,vB.y)*step(re_,3.)); vec4 mp_=texture2D(uMapa,vMapUv); tr_=re_>2.5?0.:mp_.g; float den_=step(4.5,re_)*step(re_,5.5), enc_=step(3.5,re_)*step(re_,4.5), pie_=1.-step(1.5,re_)*step(re_,5.5);
       vec3 vb_=vB-vec3(0.,uCab,0.); float meji_=exp(-dot((vec3(abs(vb_.x),vb_.y,vb_.z)-vec3(.045,.085,-.075))*vec3(26.,30.,16.),(vec3(abs(vb_.x),vb_.y,vb_.z)-vec3(.045,.085,-.075))*vec3(26.,30.,16.)))+.7*exp(-dot((vb_-vec3(0.,.088,-.115))*46.,(vb_-vec3(0.,.088,-.115))*46.));
-      if(re_>5.5){ diffuseColor.rgb=texture2D(uManoC,vMapUv).rgb*uTezM; mp_=vec4(.55,0.,0.,0.); } else diffuseColor.rgb*=mix(vec3(1.),uTez,pie_); diffuseColor.rgb*=mix(vec3(1.),vec3(1.10,.80,.78),clamp(uRubor*pie_*(re_<1.5?meji_*1.1+.12:.15),0.,1.));
+      if(re_>5.5){ vec3 hm_=texture2D(uManoC,vMapUv).rgb; hm_=mix(hm_,dot(hm_,vec3(.3,.55,.15))*vec3(1.44,.89,.66),.90); diffuseColor.rgb=hm_*uTezM; mp_=vec4(.55,0.,0.,0.); } else diffuseColor.rgb*=mix(vec3(1.),uTez,pie_); { // la sangre absorbe verde y azul: más en mejillas, nariz, orejas, nudillos y yemas; las venas se ven menos con más melanina
+        float ma_=re_>5.5?abs(vB.x)-uMun:0.; float sg_=re_>5.5?.20+.30*smoothstep(.085,.16,ma_)+.22*exp(-pow((ma_-.075)*55.,2.))*step(.2,vNB.y):re_<1.5?.17+.30*meji_+.34*tr_:0.; sg_*=(re_>5.5?1.:.8+.5*ruidoT(vB,vNB,6.).b)*smoothstep(.03,.34,dot(diffuseColor.rgb,vec3(.3,.5,.2)))*(re_>5.5?.42:1.); diffuseColor.rgb*=exp(-sg_*vec3(.03,.36,.32))*(1.+.10*sg_); { float lu_=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(vec3(lu_),diffuseColor.rgb,mix(.70,re_>5.5?.72:.90,smoothstep(.04,.30,lu_)))*mix(1.22,1.04,smoothstep(.05,.30,lu_)); }
+        if(re_>5.5){ float cl_=smoothstep(.10,.36,dot(uTezM,vec3(.33))*.36), v_=vena_(vB,vNB); diffuseColor.rgb*=mix(vec3(1.),vec3(.70,.86,.93),v_*.85*cl_); float h_=huella_(vB,vNB); diffuseColor.rgb*=1.+.055*h_; alto_=v_*.00035+h_*.000028; } }
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.10,.80,.78),clamp(uRubor*pie_*(re_<1.5?meji_*1.1+.12:.15),0.,1.));
       { float mk_=uMarca*pie_*smoothstep(.60,.72,ruidoT(vB,vNB,7.).b+.12*ruidoT(vB,vNB,31.).a); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.36,.36),mk_*.8); }
       ba_=pie_*barro_(vMundo,normalize(vNB))*(re_>5.5?1.:.9); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.092,.064,.042)*(.75+.5*ruidoT(vB,vNB,19.).a),ba_*.93);
       float po_=pie_*uPolvo*(.25+.5*max(0.,vNB.y))*smoothstep(.35,.7,ruidoT(vB,vNB,9.).b); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.33,.25),po_*.5);
       hu_=pie_*max(uAgua,uSudor*.8); go_=pie_>.5?gotas_(vb_,(uAgua*.34+uSudor*.2)*smoothstep(1.6,.4,-0.+length(vViewPosition))):vec4(0.); diffuseColor.rgb*=1.-.10*hu_;
       float osc_=re_>1.5&&re_<5.5?mix(.16,.95,smoothstep(.0,.55,uBoca))*mix(.16,1.,smoothstep(-.062,-.100,vb_.z)):1.; if(re_>1.5&&re_<5.5) osc_*=mix(1.,.12,smoothstep(.013,.022,abs(vb_.x))); if(re_>1.5&&re_<2.5) osc_*=.8; diffuseColor.rgb*=osc_;`,
     rug: `roughnessFactor=re_>1.5&&re_<5.5?(den_>.5?.22:.3):mp_.r; roughnessFactor=mix(roughnessFactor,.24,hu_*.62*(.55+.9*ruidoT(vB,vNB,5.).b)); roughnessFactor=mix(roughnessFactor,mix(.92,.42,uAgua),ba_); if(go_.a>.5) roughnessFactor=.08; roughnessFactor=clamp(roughnessFactor,.08,1.);` });
-  m.userData.uniformes = { ...u, uMapa: { value: d.mapas.piel_mapa }, uManoN: { value: d.tinte ? 0.15 : 1 }, uManoC: { value: d.manoMapa ? d.manoMapa() : d.mapas.piel_color }, uTezM: { value: V(...(d.tinte?.tezM || [1, 1, 1])) }, uTez: { value: V(...(d.tinte?.tez || [1, 1, 1])) }, uPoro: FINO.uPoro, uCab: { value: d.P[3].y } };
+  m.userData.uniformes = { ...u, uMapa: { value: d.mapas.piel_mapa }, uManoN: { value: d.tinte ? 0.15 : 1 }, uManoC: { value: d.manoMapa ? d.manoMapa() : d.mapas.piel_color }, uTezM: { value: V(...(d.tinte?.tezM || [1, 1, 1])) }, uTez: { value: V(...(d.tinte?.tez || [1, 1, 1])) }, uPoro: FINO.uPoro, uCab: { value: d.P[3].y }, uSSS: SSS, uMun: { value: Math.abs(d.P[6].x) }, uYema: { value: d.P.length > 45 ? [33, 36, 39, 42, 45].map((i, j) => V(Math.abs(d.P[i].x) + (j ? .011 : .008), d.P[i].y - (j ? .009 : .006), d.P[i].z - (j ? 0 : .012))) : [0, 1, 2, 3, 4].map(() => V()) } };
   return gancho(m, (s) => { LUZ(s, `vec3 nGeo_;
     void RE_Piel(const in IncidentLight L,const in vec3 pos,const in vec3 N,const in vec3 V_,const in vec3 cN,const in PhysicalMaterial material,inout ReflectedLight r){
       // Dispersión: el rojo viaja más lejos bajo la piel, así que ve un relieve más suave y cruza el borde de sombra
-      vec3 nr=normalize(mix(N,nGeo_,.72)), ng=normalize(mix(N,nGeo_,.34)); vec3 nl=vec3(dot(nr,L.direction),dot(ng,L.direction),dot(N,L.direction)); float cu=re_>1.5&&re_<5.5?.25:1.; vec3 w=vec3(.34,.13,.075)*cu*(1.-ba_); vec3 df=clamp((nl+w)/((1.+w)*(1.+w)),0.,1.);
+      vec3 nr=normalize(mix(N,nGeo_,.72*uSSS)), ng=normalize(mix(N,nGeo_,.34*uSSS)); vec3 nl=vec3(dot(nr,L.direction),dot(ng,L.direction),dot(N,L.direction)); float cu=re_>1.5&&re_<5.5?.25:1.; vec3 w=(re_>5.5?vec3(.17,.11,.085):vec3(.27,.13,.08))*uSSS*cu*(1.-ba_); vec3 df=clamp((nl+w)/((1.+w)*(1.+w)),0.,1.);
       r.directDiffuse+=df*L.color*BRDF_Lambert(material.diffuseColor);
       // Orejas y aletas de la nariz dejan pasar la luz
-      float at=pow(clamp(dot(V_,-normalize(L.direction+N*.35)),0.,1.),3.)*tr_; r.directDiffuse+=at*L.color*vec3(.55,.10,.045)*RECIPROCAL_PI*(1.-ba_);
+      float at=pow(clamp(dot(V_,-normalize(L.direction+N*.35)),0.,1.),3.)*tr_*uSSS; r.directDiffuse+=at*L.color*vec3(.95,.17,.06)*RECIPROCAL_PI*(1.-ba_);
       float n0=clamp(dot(N,L.direction),0.,1.); if(n0>0.){ vec3 H=normalize(L.direction+V_); float nv=clamp(dot(N,V_),0.,1.),nh=clamp(dot(N,H),0.,1.),vh=clamp(dot(V_,H),0.,1.); float a1=material.roughness*material.roughness,a2=a1*.42; float F=(.028+.972*pow(1.-vh,5.))*(1.-.85*smoothstep(.72,.9,texture2D(uMapa,vMapUv).r)*step(re_,1.5));
         r.directSpecular+=L.color*n0*F*(.82*V_GGX_SmithCorrelated(a1,n0,nv)*D_GGX(a1,nh)+.18*V_GGX_SmithCorrelated(a2,n0,nv)*D_GGX(a2,nh)); } }
     #undef RE_Direct
     #define RE_Direct RE_Piel`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `nGeo_=nonPerturbedNormal; vec2 ns_=normalScale;
       #ifdef USE_NORMALMAP_TANGENTSPACE
-      { vec3 mn=texture2D(normalMap,vNormalMapUv).xyz*2.-1.; float ar_=1.+1.5*max(0.,vAx.z); mn.xy*=ns_*ar_*(re_>5.5?uManoN:1.); float ce_=uDet*smoothstep(1.5,.35,length(vViewPosition)); if(ce_>.01&&(re_<1.5||re_>5.5)) mn.xy+=((texture2D(uPoro,vNormalMapUv*21.).rg-.5)*.95+(texture2D(uPoro,vNormalMapUv*47.).rg-.5)*.45)*ce_; mn.xy*=1.-.5*ba_; if(go_.a>.5) mn.xy=mn.xy*.2+go_.xy*.55; normal=normalize(tbn*mn); }
-      #endif`).replace('#include <aomap_fragment>', `{ vec3 ao_=pow(vec3(clamp(vAx.x*(1.-.35*max(0.,vAx.z)),0.,1.)),vec3(.62,.86,.95)); reflectedLight.indirectDiffuse*=ao_; reflectedLight.indirectSpecular*=ao_.g*ao_.g; }`).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor=vec3(.028*(1.-.85*smoothstep(.72,.9,mp_.r)*step(re_,1.5)));'); });
+      { vec3 mn=texture2D(normalMap,vNormalMapUv).xyz*2.-1.; float ar_=1.+1.5*max(0.,vAx.z); mn.xy*=ns_*ar_*(re_>5.5?uManoN:1.); float ce_=uDet*smoothstep(1.5,.35,length(vViewPosition)); if(ce_>.01&&(re_<1.5||re_>5.5)) mn.xy+=((texture2D(uPoro,vNormalMapUv*21.).rg-.5)*.95+(texture2D(uPoro,vNormalMapUv*47.).rg-.5)*.45)*ce_; mn.xy*=1.-.5*ba_; if(go_.a>.5) mn.xy=mn.xy*.2+go_.xy*.55; normal=normalize(tbn*mn);
+        if(re_>5.5){ vec3 px_=dFdx(-vViewPosition),py_=dFdy(-vViewPosition),r1_=cross(py_,normal),r2_=cross(normal,px_); float de_=dot(px_,r1_); normal=normalize(abs(de_)*normal-sign(de_)*(dFdx(alto_)*r1_+dFdy(alto_)*r2_)); } }
+      #endif`).replace('#include <aomap_fragment>', `{ vec3 ao_=pow(vec3(clamp(vAx.x*(1.-.35*max(0.,vAx.z)),0.,1.)),vec3(.62,.86,.95)); if(re_<1.5){ float ab_=smoothstep(.15,-.85,inverseTransformDirection(normal,viewMatrix).y)*smoothstep(.12,.02,vB.y-uCab); ao_*=mix(vec3(1.),vec3(.50,.38,.35),ab_); } reflectedLight.indirectDiffuse*=ao_; reflectedLight.indirectSpecular*=ao_.g*ao_.g; }`).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor=vec3(.028*(1.-.85*smoothstep(.72,.9,mp_.r)*step(re_,1.5)));')
+      // La luz de la sala también se mezcla bajo la piel: el rojo llega de más lejos, y en orejas y aletas cruza desde atrás
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+      if(uSSS>.01){ vec3 a_=getIBLIrradiance(nGeo_), v_=getIBLIrradiance(normalize(nGeo_*.35+geometryViewDir)); iblIrradiance=mix(iblIrradiance,vec3(mix(a_.r,v_.r,.22),mix(iblIrradiance.g,a_.g,.5),mix(iblIrradiance.b,a_.b,.3)),uSSS); if(tr_>.02) iblIrradiance+=getIBLIrradiance(-nGeo_)*tr_*vec3(.32,.07,.03)*uSSS; }
+      #endif`)
+      // Borde de sombra teñido: donde la luz se apaga, el rojo se apaga el último
+      .replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/, 'if(directLight.visible&&receiveShadow){ float sh_=$1; directLight.color*=mix(vec3(sh_),pow(vec3(sh_),vec3(.66,.88,.95)),uSSS); }'); });
 }
 export const BANDA = { alfa: [0.012, 0.42, 0.36], rival: [0.55, 0.035, 0.02] };
 const brazos = (P) => (P[4].x < 0 ? [P[4], P[5], P[7], P[8]] : [P[7], P[8], P[4], P[5]]);
@@ -218,7 +234,7 @@ export class Humano {
   hablar(texto, ritmo) { return this.cara.hablar(texto, ritmo); }
   texturas() { const M = this.d.mapas; this.mp.map = M.piel_color; this.mp.normalMap = M.piel_normal; this.mp.userData.uniformes.uMapa.value = M.piel_mapa; this.mp.userData.uniformes.uManoC.value = this.d.manoMapa ? this.d.manoMapa() : M.piel_color; this.mr.map = M.ropa_color; this.mr.normalMap = M.ropa_normal; this.mr.userData.uniformes.uOrm.value = M.ropa_orm; }
   detalle(cam) {
-    const d = (this.dist = cam.position.distanceTo(vb.setFromMatrixPosition(this.piel.skeleton.bones[3].matrixWorld)) * (Math.tan((cam.fov * Math.PI) / 360) / 0.7)); if (this.propio) return; let k = 0; while (k < 3 && d > NIVEL[k] * (this.nivel === k ? 1.1 : 1)) k++; if (k !== this.nivel) { this.nivel = k; this.piel.geometry = this.pielG[k]; this.ropa.geometry = this.d.ropaG[k]; this.pelo.geometry = this.peloG[k]; this.pelo.castShadow = k < 2; this.act[0] = -1; } this.mp.userData.uniformes.uDet.value = k ? 0 : 1; if (d < 2.4 && this.fino !== false) afinarHumano(this.id);
+    const d = (this.dist = cam.position.distanceTo(vb.setFromMatrixPosition(this.piel.skeleton.bones[3].matrixWorld)) * (Math.tan((cam.fov * Math.PI) / 360) / 0.7)); if (this.propio) return; let k = 0; while (k < 3 && d > NIVEL[k] * (this.nivel === k ? 1.1 : 1)) k++; if (k !== this.nivel) { this.nivel = k; this.piel.geometry = this.pielG[k]; this.ropa.geometry = this.d.ropaG[k]; this.pelo.geometry = this.peloG[k]; this.pelo.castShadow = k < 2; this.piel.receiveShadow = k === 0; this.act[0] = -1; } this.mp.userData.uniformes.uDet.value = k ? 0 : 1; if (d < 4 && this.fino !== false) afinarHumano(this.id);
   }
   // e: { p, q (cabeza), cam, foco, dolor, esfuerzo, fatiga, caido, fuera, alerta, alSol, emocion, fuerza, luz, resp }
   paso(e, dt) {

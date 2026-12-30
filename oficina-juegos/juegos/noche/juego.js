@@ -3,7 +3,7 @@ import { iniciar, THREE, lim, mez, sua, ac, ang, azar } from '../comun/kit.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepararHumanos, cargarHumanos, cargarVariante } from '../../js/humanos/humano.js';
 import { Atleta, cargarMov } from '../../js/humanos/rig.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = (u, s = 1) => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 8; if (s) t.colorSpace = 'srgb'; return t; };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TX = (u, s = 1) => { const t = new THREE.TextureLoader().load('../../recursos/texturas/' + (K.alta && /^(roble|nogal|piedra|porcelanato|tela|cuero|alfombra|fieltro|yeso)_/.test(u) ? 'alta/' : '') + u); t.wrapS = t.wrapT = 1000; t.anisotropy = 16; if (s) t.colorSpace = 'srgb'; return t; };
 const MAPA = ['11102222033333', '11102222033333', '11102222033333', '00000000000000', '44405555506660', '44405555506660', '44405555506660', '00000000000000', '77770888099999', '77770888099999', '77770888099999'].map(f => [...f].map(Number)), CX = 14, CZ = 11, L = 2, ALTO = 2.9, OX = -CX, OZ = -CZ;
 // puertas: celda y lado (d = hacia +x, b = hacia +z)
 const PUERTAS = [[2, 1, 'd'], [1, 2, 'b'], [5, 2, 'b'], [7, 1, 'd'], [9, 2, 'b'], [12, 2, 'b'], [2, 5, 'd'], [1, 3, 'b'], [3, 4, 'd'], [8, 5, 'd'], [6, 6, 'b'], [9, 5, 'd'], [11, 6, 'b'], [2, 7, 'b'], [3, 9, 'd'], [6, 7, 'b'], [7, 9, 'd'], [8, 9, 'd'], [12, 7, 'b']];
