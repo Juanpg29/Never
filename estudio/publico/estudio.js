@@ -5,6 +5,8 @@ const crear = (t, p = {}, ...h) => { const e = Object.assign(document.createElem
 const W = 1920, H = 1080, LETRA = "system-ui, 'Segoe UI', sans-serif";
 // Un celular no comparte pantalla ni abre una segunda, y dibuja a 720p para no calentarse.
 const MOVIL = matchMedia('(pointer: coarse)').matches && !navigator.mediaDevices?.getDisplayMedia || /Android|iPhone|iPad/.test(navigator.userAgent);
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+const NAVEGADOR = IOS ? 'Safari' : 'Google Chrome';
 const avisar = t => { $('aviso').textContent = t || ''; };
 
 // ---- Lo que se recuerda en esta computadora ----
@@ -28,7 +30,7 @@ const entrada = Object.assign(nuevoVideo(), { loop: true, src: '/entrada.mp4' })
 entrada.play().catch(() => {});
 const fuentes = { cam1: nuevoVideo(), cam2: nuevoVideo(), cam3: nuevoVideo(), pantalla: nuevoVideo() };
 // En iPhone un video que no está en la página puede quedarse congelado.
-for (const v of [entrada, ...Object.values(fuentes)]) { v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none'; document.body.append(v); }
+for (const v of [entrada, ...Object.values(fuentes)]) { v.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:.01;pointer-events:none'; document.body.append(v); }
 let foto = null;
 const viva = v => v.srcObject?.active && v.readyState > 1 && v.videoWidth > 0;
 
@@ -147,11 +149,15 @@ new Worker('/reloj.js').onmessage = () => {
 // ---- Sonido ----
 let audio, ganancia, analizador, mezcla, muestras, entradaMic = null, entradaPantalla = null, silenciado = false, pico = -60;
 function prepararAudio() {
-  if (audio) return audio.resume();
+  // En iPhone, tras una llamada, puede quedar esperando: no se deja colgado el botón.
+  if (audio) return Promise.race([audio.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))]);
   audio = new AudioContext({ latencyHint: 'interactive' });
   ganancia = audio.createGain(); analizador = audio.createAnalyser(); mezcla = audio.createMediaStreamDestination();
   analizador.fftSize = 2048; muestras = new Float32Array(2048);
   ganancia.connect(analizador); ganancia.connect(mezcla); ajustarVolumen();
+  if (IOS) { const mudo = audio.createGain(); mudo.gain.value = 0; analizador.connect(mudo); mudo.connect(audio.destination); } // Safari puede no mover el sonido si nada llega a la salida
+  audio.onstatechange = () => { if (audio.state !== 'running' && !document.hidden) audio.resume().catch(() => {}); };
+  audio.resume().catch(() => {});
 }
 function ajustarVolumen() {
   $('porciento').textContent = ajustes.volumen + ' %';
@@ -170,11 +176,11 @@ function medir() {
 }
 
 // ---- Cámaras y micrófono ----
-const MOTIVOS = { NotAllowedError: 'El navegador no tiene permiso. Actívelo en el icono junto a la dirección de la página.', NotFoundError: 'No se encontró ese equipo. ¿Está conectado?', NotReadableError: 'Otro programa la está usando (quizás OBS o Zoom). Ciérrelo e inténtelo de nuevo.', OverconstrainedError: 'Ese equipo ya no está conectado.' };
+const MOTIVOS = { NotAllowedError: IOS ? 'Falta el permiso. Recargue la página y toque «Permitir»; si no pregunta, abra Ajustes, busque Safari y permita Cámara y Micrófono.' : 'El navegador no tiene permiso. Actívelo en el icono junto a la dirección de la página.', NotFoundError: 'No se encontró ese equipo. ¿Está conectado?', NotReadableError: MOVIL ? 'Otra app la está usando. Ciérrela e inténtelo de nuevo.' : 'Otro programa la está usando (quizás OBS o Zoom). Ciérrelo e inténtelo de nuevo.', OverconstrainedError: 'Ese equipo ya no está conectado.' };
 const motivo = e => MOTIVOS[e.name] || 'No se pudo conectar (' + e.name + ').';
 const soltar = s => s?.getTracks().forEach(t => t.stop());
 const pedidos = {};
-let lado = null;
+let lado = MOVIL ? 'environment' : null; // en el celular se empieza por la cámara de atrás
 async function abrirCamara(cual) {
   const v = fuentes[cual], id = ajustes[cual], turno = pedidos[cual] = {};
   if (cual === 'cam2' && remotas[2]) { if (id === 'no') return; quitar(2); }
@@ -220,13 +226,16 @@ for (const cual of ['mic', 'cam1', 'cam2']) $(cual).onchange = async () => {
   ajustes[cual] = $(cual).value; ajustes[cual + '-equipo'] = $(cual).selectedOptions[0].text; guardar(); avisar('');
   await (cual === 'mic' ? abrirMic() : abrirCamara(cual));
 };
+let conectando = false; // mientras tanto, los avisos de equipos nuevos no abren la cámara otra vez
 $('conectar').onclick = async () => {
-  if (!navigator.mediaDevices) return avisar('Este navegador no puede usar la cámara. Abra la página en Google Chrome.');
-  $('conectar').disabled = true; avisar(''); await prepararAudio();
+  if (!navigator.mediaDevices) return avisar('Este navegador no puede usar la cámara. Abra la página en ' + NAVEGADOR + '.');
+  $('conectar').disabled = conectando = true; avisar(''); await prepararAudio();
   let hay = await navigator.mediaDevices.enumerateDevices();
   // Hasta tener permiso, Chrome no dice qué equipos hay.
   if (hay.some(x => x.kind !== 'audiooutput' && !x.label)) {
-    for (const pide of [{ video: true }, { audio: true }]) await navigator.mediaDevices.getUserMedia(pide).then(soltar, () => {});
+    // Todo en una sola pregunta; si falta uno de los dos, por separado.
+    const juntos = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(s => { soltar(s); return true; }, () => false);
+    if (!juntos) for (const pide of [{ video: true }, { audio: true }]) await navigator.mediaDevices.getUserMedia(pide).then(soltar, () => {});
     hay = await navigator.mediaDevices.enumerateDevices();
   }
   // Chrome puede cambiarles el número: entonces se buscan por su nombre.
@@ -236,11 +245,11 @@ $('conectar').onclick = async () => {
     ajustes[k] = suyos.find(x => x.label && x.label === ajustes[k + '-equipo'])?.deviceId ?? NORMAL[k];
   }
   const bien = [await abrirCamara('cam1'), await abrirMic()]; await abrirCamara('cam2');
-  await listar(); $('conectar').disabled = false;
-  if (bien.some(Boolean)) { $('inicio').hidden = true; if (MOVIL && bien[0]) poner('cam1'); despertar(); }
+  await listar(); $('conectar').disabled = conectando = false;
+  if (bien.some(Boolean)) { $('inicio').hidden = true; if (MOVIL && bien[0]) poner('cam1'); despertar(); if (IOS) probarGrabacion(); }
 };
 navigator.mediaDevices?.addEventListener('devicechange', async () => {
-  if (!audio) return;
+  if (!audio || conectando) return;
   const d = await listar();
   // Si vuelve un equipo que se había soltado, se recupera solo.
   for (const k of ['cam1', 'cam2']) if (!fuentes[k].srcObject?.active && d.some(x => x.deviceId === ajustes[k]) && await abrirCamara(k)) avisar('');
@@ -268,6 +277,7 @@ $('compartir').onclick = async () => {
 if (MOVIL) {
   document.documentElement.classList.add('movil');
   $('salida').hidden = $('compartir').hidden = true; $('con-foto').hidden = false;
+  if (IOS) { $('con-cam2').hidden = true; ajustes.cam2 = 'no'; } // un iPhone abre una sola cámara a la vez
   $('barra').append($('grabar'), $('silencio')); $('barra').hidden = false;
 }
 $('voltear').onclick = async () => {
@@ -283,8 +293,10 @@ $('foto').onchange = async () => {
 // La pantalla no se apaga mientras se usa; al volver de otra app, todo se retoma.
 let despierto = null;
 async function despertar() { if (document.hidden || !audio) return; audio.resume(); for (const v of [entrada, ...Object.values(fuentes)]) if (v.srcObject || v.src) v.play().catch(() => {}); try { if (!despierto || despierto.released) despierto = await navigator.wakeLock?.request('screen'); } catch { /* no todos dejan */ } }
+document.addEventListener('click', despertar); // Safari solo deja mantener la pantalla encendida tras un toque
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) return; await despertar();
+  if (document.hidden || conectando) return; await despertar();
+  if (grabadora && MOVIL) avisar('Al salir de la página la grabación puede quedar cortada. No cambie de app mientras graba.');
   if (audio && ajustes.cam1 !== 'no' && !fuentes.cam1.srcObject?.active) abrirCamara('cam1');
   if (audio && ajustes.mic !== 'no' && !entradaMic?.mediaStream.active) abrirMic();
 });
@@ -380,15 +392,34 @@ function entregar(f) {
   };
   $('cerrar').onclick = () => { if (porGuardar && !confirm('El video no se ha guardado. ¿Cerrarlo y perderlo?')) return; porGuardar = false; $('ver').pause(); $('hecha').hidden = true; };
 }
-const FORMATOS = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+const FORMATOS = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', ...(IOS ? ['video/mp4'] : []), 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 const reloj = ms => { const s = Math.floor(ms / 1000), d = n => String(n).padStart(2, '0'); return `${d(Math.floor(s / 3600))}:${d(Math.floor(s / 60) % 60)}:${d(s % 60)}`; };
+const tipoGrabacion = () => window.MediaRecorder && FORMATOS.find(f => MediaRecorder.isTypeSupported(f));
+const lineas = () => new MediaStream([...$('lienzo').captureStream(30).getVideoTracks(), ...mezcla.stream.getAudioTracks()]);
+/** ¿El video tiene imagen? null si no se pudo saber. */
+const tieneImagen = blob => new Promise(listo => {
+  const v = nuevoVideo(), url = URL.createObjectURL(blob), fin = r => { clearTimeout(plazo); v.removeAttribute('src'); URL.revokeObjectURL(url); listo(r); };
+  const plazo = setTimeout(() => fin(null), 6000);
+  v.onloadedmetadata = () => fin(v.videoWidth > 0); v.onerror = () => fin(false); v.src = url;
+});
+// Algunas versiones de Safari graban sin imagen: se prueba 2 segundos al conectar y no al final de un culto.
+const SIN_IMAGEN = 'Este iPhone no graba bien la imagen. Actualice iOS, o use otro teléfono como principal y este como cámara.';
+async function probarGrabacion() {
+  const tipo = tipoGrabacion(); if (!tipo || grabadora) return;
+  const m = lineas(), partes = [];
+  try {
+    const g = new MediaRecorder(m, { mimeType: tipo }); g.ondataavailable = e => partes.push(e.data);
+    await new Promise((bien, mal) => { g.onstop = bien; g.onerror = mal; g.start(500); setTimeout(() => { g.stop(); setTimeout(bien, 4000); }, 2000); });
+    if (await tieneImagen(new Blob(partes, { type: tipo.split(';')[0] })) === false && !grabadora) avisar(SIN_IMAGEN);
+  } catch { avisar(SIN_IMAGEN); } finally { m.getVideoTracks().forEach(t => t.stop()); }
+}
 $('grabar').onclick = async () => {
-  if (grabadora) { grabadora.stop(); $('grabar').disabled = true; return; }
+  if (grabadora) { const g = grabadora; g.stop(); $('grabar').disabled = true; setTimeout(() => g.onstop?.(), 8000); return; } // hay iPhones que no avisan al terminar
   if (porGuardar && !confirm('El video anterior no se ha guardado. ¿Grabar otro y perderlo?')) return;
   porGuardar = false;
-  const tipo = window.MediaRecorder && FORMATOS.find(f => MediaRecorder.isTypeSupported(f));
+  const tipo = tipoGrabacion();
   $('hecha').hidden = true; $('ver').pause();
-  if (!tipo) return avisar('Este navegador no puede grabar. Abra la página en Google Chrome.');
+  if (!tipo) return avisar('Este navegador no puede grabar. Abra la página en ' + NAVEGADOR + (IOS ? ' y tenga el iPhone actualizado.' : '.'));
   const ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm', f = new Date(), d = n => String(n).padStart(2, '0');
   const nombre = `culto-${f.getFullYear()}-${d(f.getMonth() + 1)}-${d(f.getDate())}-${d(f.getHours())}${d(f.getMinutes())}.${ext}`;
   let archivo = null, partes = [], cola = Promise.resolve(), fallo = null;
@@ -406,11 +437,12 @@ $('grabar').onclick = async () => {
     };
     g.onerror = e => { fallo ||= e.error || e; if (g.state !== 'inactive') g.stop(); };
     g.onstop = async () => {
-      grabadora = null; soltar(video); await cola;
+      g.onstop = null; grabadora = null; soltar(video); await cola;
       try { if (archivo) await archivo.close(); } catch (x) { fallo ||= x; }
       if (!archivo && MOVIL) entregar(new File(partes, nombre, { type: tipo.split(';')[0] }));
       else if (!archivo) { const url = URL.createObjectURL(new Blob(partes, { type: tipo })); crear('a', { href: url, download: nombre }).click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); }
       avisar(fallo ? 'La grabación se detuvo por un error. Revise que haya espacio en el disco.' : MOVIL ? 'Listo. Toque «Guardar video».' : 'Grabación guardada: ' + nombre);
+      if (IOS && !fallo) tieneImagen(new Blob(partes, { type: tipo.split(';')[0] })).then(si => { if (si === false) avisar('Atención: el video salió sin imagen. ' + SIN_IMAGEN); });
       $('grabar').textContent = 'Grabar'; $('grabar').setAttribute('aria-pressed', 'false'); $('grabar').disabled = false; $('tiempo').hidden = true;
     };
     g.start(1000); grabadora = g; empezo = Date.now();

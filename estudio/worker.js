@@ -15,7 +15,13 @@ export default {
     }
     if (!Object.hasOwn(ARCHIVOS, url.pathname)) return new Response('No existe.', { status: 404 });
     const [tipo, texto] = ARCHIVOS[url.pathname];
-    return new Response(Uint8Array.from(atob(texto), c => c.charCodeAt(0)), { headers: { ...CABECERAS(url.host), 'content-type': tipo } });
+    const datos = Uint8Array.from(atob(texto), c => c.charCodeAt(0)), headers = { ...CABECERAS(url.host), 'content-type': tipo, 'accept-ranges': 'bytes' };
+    // Safari solo reproduce un video si se le puede pedir por partes.
+    const r = req.headers.get('range')?.match(/^bytes=(\d*)-(\d*)$/);
+    if (!r || !r[1] && !r[2]) return new Response(datos, { headers });
+    const n = datos.length, desde = r[1] ? +r[1] : Math.max(0, n - r[2]), hasta = r[1] && r[2] ? Math.min(+r[2], n - 1) : n - 1;
+    if (desde > hasta) return new Response(null, { status: 416, headers: { ...headers, 'content-range': `bytes */${n}` } });
+    return new Response(datos.subarray(desde, hasta + 1), { status: 206, headers: { ...headers, 'content-range': `bytes ${desde}-${hasta}/${n}` } });
   },
 };
 const PUESTOS = [2, 3]; // Cámara 2 y Cámara 3
