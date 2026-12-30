@@ -22,7 +22,14 @@
   #referencia { font: 700 3.4vh/1.2 system-ui, sans-serif; color: var(--realce) }
   #texto { font: 400 4.6vh/1.3 var(--letra); margin-top: 1vh; text-wrap: pretty }
   #texto sup { font-size: .55em; color: var(--realce); margin-right: .25em; line-height: 0 }
-  #logo { float: right; max-height: 7vh; max-width: 14vw; margin: 0 0 1vh 2vw }
+  /* El logo va siempre en la esquina, haya o no versículo. La entrada ya lo lleva en el video. */
+  #logo { position: fixed; right: 3vw; bottom: 4vh; max-height: 11vh; max-width: 16vw; filter: drop-shadow(0 0 .2vh rgb(4 15 38 / .85)) drop-shadow(0 0 1.1vh rgb(4 15 38 / .75)); transition: opacity .5s, bottom .5s }
+  [data-escena=entrada] #logo { opacity: 0 }
+  [data-escena=banner]:not([data-verso=si]) #logo { max-height: 8.6vh; bottom: 1.6vh; filter: none }
+  [data-obslugar=completa][data-verso=si] #logo { filter: none }
+  [data-logo=si][data-obslugar=franja] main { right: 21vw }
+  [data-logo=si] #banner { padding-right: 21vw }
+  [data-logo=si] #banner img { display: none }
   #caja { display: contents }
   /* Pantalla completa: solo el versículo, la cita y el logo, sobre el fondo elegido. */
   [data-obslugar=completa] { --fondo: #081d44; --tinta: #fff; --realce: #f2c66d }
@@ -35,7 +42,6 @@
   [data-obslugar=completa] #texto { width: 100%; margin: 0; line-height: 1.28 }
   [data-obslugar=completa] #referencia { order: 2; font-size: 6vh; padding: 3vh 18vw 0 0 }
   [data-obslugar=completa][data-alinear=centro] #referencia { padding-left: 18vw }
-  [data-obslugar=completa] #logo { position: absolute; right: 3vw; bottom: 4vh; margin: 0; max-height: 11vh; max-width: 16vw }
   /* Entrada: el video del logo cubre todo mientras empieza la transmisión. */
   #entrada { position: fixed; inset: 0; background: #050e20; opacity: 0; transition: opacity .7s }
   [data-escena=entrada] #entrada { opacity: 1 }
@@ -57,13 +63,14 @@
   <img src="/emblema.png" alt=""><div><p id="nombre"></p><p id="linea"></p></div>
 </section>
 <section id="entrada"><video id="video" muted loop playsinline></video><p id="mensaje"></p></section>
-<main id="marco"><img id="logo" alt="" hidden><p id="referencia"></p><div id="caja"><p id="texto"></p></div></main>
+<main id="marco"><p id="referencia"></p><div id="caja"><p id="texto"></p></div></main>
+<img id="logo" alt="" hidden>
 <script type="module">
   import { conectar } from '/conexion.js';
   import { aplicar, encajar, escribirVersos, sobreBlanco } from '/estilo.js';
   const $ = id => document.getElementById(id), sala = location.hash.slice(1);
   const raiz = document.documentElement, VIDEO = '/entrada.mp4';
-  let lineas = [], turno = 0;
+  let lineas = [], turno = 0, apariencia;
   // El video se baja entero antes: así el bucle no depende de la conexión.
   fetch(VIDEO).then(r => r.blob()).then(b => { $('video').src = URL.createObjectURL(b); mover(); }).catch(() => {});
   const mover = () => { if (raiz.dataset.escena === 'entrada') $('video').play().catch(() => {}); };
@@ -84,10 +91,10 @@
     if (raiz.dataset.obslugar === 'completa') return encajar($('texto'), $('caja'), innerHeight * .2);
     const lado = /izquierda|derecha/.test(document.documentElement.dataset.obslugar);
     let t = { grande: 5.6, pequena: 3.8 }[document.documentElement.dataset.letra] || 4.6;
-    do { $('texto').style.fontSize = t + 'vh'; t -= .2; } while ($('marco').offsetHeight > innerHeight * (lado ? .86 : .4) && t > 2.2);
+    do { $('texto').style.fontSize = t + 'vh'; t -= .2; } while ($('marco').offsetHeight > innerHeight * (lado ? .68 : .4) && t > 2.2);
   }
   conectar(sala, 'pantalla', { alRecibir({ estilo, directo, estado: e }) {
-    if (estilo) aplicar(sala, estilo, x => x.obsLugar === 'completa' ? sobreBlanco(x) : x.obsPanel === 'claro');
+    if (estilo) apariencia = estilo;
     if (directo) escena(directo);
     if (e) {
       raiz.dataset.verso = e.visible ? 'si' : 'no';
@@ -97,9 +104,10 @@
         if (e.externo) $('texto').textContent = e.referencia; else escribirVersos($('texto'), e.versos);
       }
     }
+    // En azul marino solo si detrás hay un versículo sobre blanco.
+    if (apariencia) aplicar(sala, apariencia, x => x.obsLugar === 'completa' && raiz.dataset.verso === 'si' && sobreBlanco(x));
     ajustar();
   } });
-  $('logo').onload = ajustar;
   addEventListener('resize', ajustar);
 </script>
 </html>

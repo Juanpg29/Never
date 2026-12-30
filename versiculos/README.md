@@ -9,7 +9,7 @@ Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la igl
   - *Banner*: el nombre de la iglesia abajo, con líneas que van rotando. Se aparta mientras hay un versículo.
   - *Solo cámara*: nada encima, salvo los versículos.
 
-  El versículo sale a pantalla completa, solo con la cita y el logo, sobre un fondo azul con el río del logo (`fondo.svg`). En *Apariencia* se puede cambiar el fondo o ponerlo en un recuadro sobre la cámara.
+  El logo queda siempre en la esquina inferior derecha, también con la pantalla limpia. El versículo sale a pantalla completa, solo con la cita y el logo, sobre un fondo azul con el río del logo (`fondo.svg`). En *Apariencia* se puede cambiar el fondo o ponerlo en un recuadro sobre la cámara.
 
 ## Qué entiende
 

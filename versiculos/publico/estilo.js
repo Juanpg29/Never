@@ -41,7 +41,9 @@ export function aplicar(sala, estilo, claro) {
   const logo = document.getElementById('logo');
   // Sin logo propio va el de la iglesia, en blanco o azul marino según el fondo.
   logo.hidden = !e.logo && e.marca === 'no';
-  if (!logo.hidden) logo.src = e.logo ? rutaImagen(sala, 'logo', e.logo) : claro(e) ? '/logo-azul.png' : '/logo-blanco.png';
+  raiz.dataset.logo = logo.hidden ? 'no' : 'si';
+  const src = e.logo ? rutaImagen(sala, 'logo', e.logo) : claro(e) ? '/logo-azul.png' : '/logo-blanco.png';
+  if (!logo.hidden && logo.getAttribute('src') !== src) logo.src = src;
 }
 
 /** Si el logo va sobre blanco en una pantalla completa. */
