@@ -35,7 +35,7 @@ export function leer(crudo) {
     try { o = JSON.parse(crudo.slice(a, b + 1)); } catch { return { respuesta: a < 0 && crudo.trim() ? crudo.trim() : 'No pude armar la respuesta. Inténtalo otra vez.', estrategia: null }; }
   }
   // El modelo gratuito a veces cuela una palabra en inglés al empezar.
-  let respuesta = String(o?.respuesta || '').trim().replace(/^(our|weeks|when|the|we|this)\s+(\p{L})/iu, (_, x, l) => l.toUpperCase()), estrategia = null;
+  let respuesta = String(o?.respuesta || '').trim().replace(/^when\s+/i, 'Cuando ').replace(/^(our|weeks|the|we|this)\s+(\p{L})/iu, (_, x, l) => l.toUpperCase()), estrategia = null;
   if (o?.estrategia) {
     // Un número que falta o no tiene sentido se cambia por el habitual, y se dice.
     const limpia = { ...o.estrategia };
