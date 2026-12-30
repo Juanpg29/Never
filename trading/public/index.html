@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Jazon, IA de trading</title>
+<meta name="claude:search" content="Asistente de trading con inteligencia artificial, en español. Muestra velas de divisas, cripto y oro, conversa sobre el gráfico, convierte ideas en estrategias, las prueba con precios pasados y las sigue con dinero simulado. Pantalla oscura con acentos dorados, parecida a TradingView con un chat al lado.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101113'/%3E%3Cpath d='M20 8v11a6 6 0 0 1-12 0' fill='none' stroke='%23e2b866' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <div class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 6v14a7 7 0 0 1-14 0"/><circle cx="27" cy="6.5" r="2.6"/></svg><b>Jazon</b></div>
+  <label><span class="oculto">Mercado</span><select id="par"></select></label>
+  <div id="marcos" role="group" aria-label="Duración de cada vela"></div>
+  <claude-share></claude-share>
+</header>
+<main>
+  <section id="grafico" aria-label="Gráfico de precios">
+    <div id="cabeza"><strong id="precio">…</strong><span id="cambio"></span><span id="fuente"></span></div>
+    <div id="lienzo"><canvas id="velas" role="img" aria-label="Velas del mercado elegido"></canvas>
+      <div id="zoom"><button id="menos" aria-label="Alejar">−</button><button id="mas" aria-label="Acercar">+</button><button id="fin" aria-label="Ir a la última vela">›|</button></div>
+      <p id="aviso" role="status" hidden></p></div>
+  </section>
+  <section id="panel">
+    <nav role="tablist" aria-label="Secciones">
+      <button role="tab" id="t-chat" data-v="chat" aria-controls="v-chat">Conversar</button>
+      <button role="tab" id="t-estr" data-v="estr" aria-controls="v-estr">Estrategia</button>
+      <button role="tab" id="t-papel" data-v="papel" aria-controls="v-papel">En papel</button>
+    </nav>
+    <div id="v-chat" role="tabpanel" aria-labelledby="t-chat">
+      <div id="mensajes" aria-live="polite"></div>
+      <div id="ideas"></div>
+      <form id="pregunta"><textarea id="texto" rows="1" maxlength="1200" placeholder="Pregunta o describe una estrategia" aria-label="Mensaje para Jazon"></textarea><button id="enviar" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+    </div>
+    <div id="v-estr" role="tabpanel" aria-labelledby="t-estr" hidden></div>
+    <div id="v-papel" role="tabpanel" aria-labelledby="t-papel" hidden></div>
+    <p id="pie">Dinero simulado. No es asesoría financiera; operar divisas y cripto puede hacerte perder todo lo invertido.</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
