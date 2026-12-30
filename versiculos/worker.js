@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import ARCHIVOS from './archivos.js';
-import { completar } from './publico/estilo.js';
+import { completar, completarDirecto } from './publico/estilo.js';
 import { ES_CLAVE, ES_SALA, salaDe } from './publico/sala.js';
 
 const ESTADO_MAXIMO = 60_000, VERSOS_MAXIMO = 500, LISTA_MAXIMO = 100, CUERPO_MAXIMO = 900_000, IMAGEN_MAXIMO = 1_500_000, CONEXIONES_MAXIMO = 60;
@@ -12,10 +12,10 @@ const texto = (t, maximo) => typeof t === 'string' && t.length > 0 && t.length <
 
 const CABECERAS = {
   'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; media-src 'self' blob:",
 };
 
-/** Comprueba {guardar, borrar, lista, estilo}; devuelve lo válido o null. */
+/** Comprueba {guardar, borrar, lista, estilo, directo}; devuelve lo válido o null. */
 function revisar(d) {
   if (!d || typeof d !== 'object') return null;
   const r = {};
@@ -32,6 +32,7 @@ function revisar(d) {
     r.lista = d.lista;
   }
   if (d.estilo !== undefined) r.estilo = completar(d.estilo);
+  if (d.directo !== undefined) r.directo = completarDirecto(d.directo);
   return r;
 }
 
@@ -39,8 +40,9 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (Object.hasOwn(ARCHIVOS, url.pathname)) {
-      const [tipo, cuerpo] = ARCHIVOS[url.pathname];
-      const guardar = url.pathname.endsWith('.json') ? { 'cache-control': 'public, max-age=604800' } : {};
+      const [tipo, texto, binario] = ARCHIVOS[url.pathname];
+      const cuerpo = binario ? Uint8Array.from(atob(texto), c => c.charCodeAt(0)) : texto;
+      const guardar = binario || url.pathname.endsWith('.json') ? { 'cache-control': 'public, max-age=604800' } : {};
       return new Response(cuerpo, { headers: { ...CABECERAS, 'content-type': tipo, ...guardar } });
     }
     const [, sala, ruta, cual] = /^\/api\/([^/]+)\/(vivo|datos|imagen)(?:\/(fondo|logo))?$/.exec(url.pathname) || [];
@@ -89,10 +91,10 @@ export class Sala extends DurableObject {
   }
 
   async leer() {
-    const d = await this.ctx.storage.get(['versos', 'lista', 'estilo']);
-    return { versos: d.get('versos') || {}, lista: d.get('lista') || [], estilo: completar(d.get('estilo')) };
+    const d = await this.ctx.storage.get(['versos', 'lista', 'estilo', 'directo']);
+    return { versos: d.get('versos') || {}, lista: d.get('lista') || [], estilo: completar(d.get('estilo')), directo: completarDirecto(d.get('directo')) };
   }
-  async cambiar({ guardar, borrar, lista, estilo }) {
+  async cambiar({ guardar, borrar, lista, estilo, directo }) {
     const antes = await this.leer(), nuevo = {};
     if (guardar || borrar) {
       const versos = { ...antes.versos };
@@ -103,6 +105,7 @@ export class Sala extends DurableObject {
       nuevo.versos = versos;
     }
     if (lista) nuevo.lista = lista;
+    if (directo) nuevo.directo = directo;
     // Las imágenes solo cambian al subirlas o quitarlas.
     if (estilo) nuevo.estilo = { ...estilo, fondo: antes.estilo.fondo, logo: antes.estilo.logo };
     return this.asentar(antes, nuevo);
@@ -111,6 +114,7 @@ export class Sala extends DurableObject {
     await this.ctx.storage.put(nuevo);
     const datos = { ...antes, ...nuevo };
     if (nuevo.estilo) this.repartir({ estilo: nuevo.estilo }, this.ctx.getWebSockets('pantalla'));
+    if (nuevo.directo) this.repartir({ directo: nuevo.directo }, this.ctx.getWebSockets('pantalla'));
     this.repartir({ datos }, this.ctx.getWebSockets('control'));
     return { hecho: true, datos };
   }
@@ -131,8 +135,8 @@ export class Sala extends DurableObject {
     const tipo = new URL(req.url).searchParams.get('tipo') === 'control' ? 'control' : 'pantalla';
     const { 0: cliente, 1: servidor } = new WebSocketPair();
     this.ctx.acceptWebSocket(servidor, [tipo]);
-    const { estilo } = await this.leer();
-    servidor.send(JSON.stringify({ estilo, estado: await this.ctx.storage.get('estado') || { visible: false } }));
+    const { estilo, directo } = await this.leer();
+    servidor.send(JSON.stringify({ estilo, directo, estado: await this.ctx.storage.get('estado') || { visible: false } }));
     this.contar();
     return new Response(null, { status: 101, webSocket: cliente });
   }

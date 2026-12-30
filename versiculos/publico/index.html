@@ -3,18 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Versículos en pantalla</title>
+<title>En vivo y versículos · ICM Rivieras de Cupey</title>
 <link rel="icon" href="/icono.svg">
 <link rel="stylesheet" href="/estilos.css">
 </head>
 <body>
 <header>
-  <h1>Versículos en pantalla</h1>
+  <img src="/emblema.png" alt="" width="40" height="40">
+  <h1>ICM Rivieras de Cupey</h1>
   <span id="cuenta" role="status">Conectando…</span>
   <button id="abrir">Abrir pantalla</button>
 </header>
 <main>
   <div class="vivo">
+    <section>
+      <h2>En vivo (OBS)</h2>
+      <div class="fila tres" id="escenas" role="group" aria-label="Qué se ve en OBS">
+        <button data-escena="entrada" aria-pressed="false">Entrada</button>
+        <button data-escena="banner" aria-pressed="false">Banner</button>
+        <button data-escena="camara" aria-pressed="false">Solo cámara</button>
+      </div>
+      <p id="notaescena" class="nota" role="status"></p>
+    </section>
+
     <section class="hablar">
       <button id="micro" aria-pressed="false">Encender micrófono</button>
       <p id="oido">Diga, por ejemplo, «Juan tres dieciséis».</p>
@@ -58,6 +69,21 @@
       <button id="siguientelista" hidden>Siguiente de la lista</button>
     </section>
 
+    <details id="d-directo">
+      <summary>Textos del en vivo</summary>
+      <form id="directo">
+        <label for="d-nombre">Nombre en el banner</label>
+        <div class="linea"><input id="d-nombre" maxlength="60" autocomplete="off"></div>
+        <label for="d-lineas">Debajo del nombre (una por línea; van rotando)</label>
+        <textarea id="d-lineas" rows="4" placeholder="Predica: …&#10;Domingos 10:00 a. m.&#10;Síganos en Facebook"></textarea>
+        <label for="d-entrada">Mensaje de la entrada</label>
+        <div class="linea"><input id="d-entrada" maxlength="80" autocomplete="off"></div>
+        <button>Guardar textos</button>
+        <p id="estadodirecto" role="status"></p>
+      </form>
+      <a href="/entrada.mp4" download="entrada-rivieras.mp4">Descargar el video de entrada</a>
+    </details>
+
     <details id="d-guardados">
       <summary>Versículos en RV1960 <span id="total"></span></summary>
       <p class="nota">Toda la Biblia sale en Reina-Valera 1909. Los que guarde aquí salen en Reina-Valera 1960.</p>
@@ -84,10 +110,11 @@
         <label>Lugar en OBS<select name="obsLugar"><option value="abajo">Abajo</option><option value="arriba">Arriba</option><option value="izquierda">Izquierda</option><option value="derecha">Derecha</option></select></label>
         <label>Recuadro en OBS<select name="obsPanel"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="sin">Sin recuadro</option></select></label>
         <label>Ortografía de la RV1909<select name="ortografia"><option value="actual">Actual (a los que, fue)</option><option value="antigua">Original (á los que, fué)</option></select></label>
+        <label>Logo en las pantallas<select name="marca"><option value="si">Sí</option><option value="no">No</option></select></label>
       </div>
       <div class="rejilla">
         <div><label for="i-fondo">Foto de fondo</label><input id="i-fondo" type="file" accept="image/*" data-imagen="fondo"><button data-quitar="fondo" hidden>Quitar foto</button></div>
-        <div><label for="i-logo">Logo de la iglesia</label><input id="i-logo" type="file" accept="image/*" data-imagen="logo"><button data-quitar="logo" hidden>Quitar logo</button></div>
+        <div><label for="i-logo">Usar otro logo</label><input id="i-logo" type="file" accept="image/*" data-imagen="logo"><button data-quitar="logo" hidden>Volver al de la iglesia</button></div>
       </div>
       <p id="estadoestilo" role="status" class="nota">Los cambios se ven enseguida en todas las pantallas.</p>
     </details>

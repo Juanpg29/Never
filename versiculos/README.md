@@ -4,7 +4,10 @@ Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la igl
 
 - **Control** (`/`): micrófono, citas escritas, lista del culto, versículos guardados, apariencia y enlaces. La primera visita crea una clave privada, que queda en ese navegador. El enlace de control la lleva a otro equipo; quien lo tenga puede cambiar las pantallas. Si se pierde, los datos guardados no se recuperan. «Cambiar todos los enlaces» crea una clave nueva, copia los datos y borra la sala anterior.
 - **Pantalla** (`/pantalla#sala`): a tamaño completo, para proyector o televisor.
-- **OBS** (`/obs#sala`): fuente *Navegador* de 1920 × 1080, con fondo transparente.
+- **OBS** (`/obs#sala`): fuente *Navegador* de 1920 × 1080, con fondo transparente, encima de la cámara. Desde el control se elige qué se ve:
+  - *Entrada*: el logo en movimiento, en bucle, con un mensaje. Es para antes de empezar.
+  - *Banner*: el nombre de la iglesia abajo, con líneas que van rotando. Se aparta mientras hay un versículo.
+  - *Solo cámara*: nada encima, salvo los versículos.
 
 ## Qué entiende
 
@@ -21,6 +24,10 @@ Teclado: flechas para pasar, Esc para limpiar, Enter para aceptar la sugerencia.
 - **Reina-Valera 1960.** Tiene derechos de autor, por eso no viene completa. Los versículos que guarda la iglesia (hasta 500, lo que la editorial permite citar sin permiso escrito) tienen prioridad.
 
 La pantalla dice siempre qué versión es. Quien prefiera RV1960 para lo no guardado puede elegir que el proyector abra la página de Bible Gateway.
+
+## Imagen de la iglesia
+
+`logo-blanco.png`, `logo-azul.png` y `emblema.png` salen del logo oficial. `entrada.mp4` se generó una vez con Higgsfield a partir del logo; usar la aplicación no gasta créditos.
 
 ## Cómo está hecha
 

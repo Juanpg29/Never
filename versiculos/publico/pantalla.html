@@ -59,7 +59,7 @@
     $('credito').textContent = e.credito || '';
     ajustar();
   }
-  conectar(sala, 'pantalla', { alRecibir(m) { if (m.estilo) aplicar(sala, m.estilo); if (m.estado) pintar(m.estado); else ajustar(); } });
+  conectar(sala, 'pantalla', { alRecibir(m) { if (m.estilo) aplicar(sala, m.estilo, e => e.tema === 'blanco' && !e.fondo); if (m.estado) pintar(m.estado); else ajustar(); } });
   addEventListener('resize', ajustar);
   const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
   addEventListener('click', () => {

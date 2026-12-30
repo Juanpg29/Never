@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<title>Versículo para OBS</title>
+<title>En vivo para OBS</title>
 <link rel="icon" href="/icono.svg">
 <style>
   /* Fondo transparente: OBS lo pone encima de la cámara. Medidas relativas al tamaño de la fuente en OBS. */
@@ -14,6 +14,7 @@
   html, body { height: 100%; background: transparent; overflow: hidden }
   main { position: fixed; left: 5vw; right: 5vw; bottom: 6vh; padding: 2.6vh 2.4vw 2vh; background: var(--panel); color: var(--tinta); border-radius: 1.2vh; opacity: 0; transition: opacity .35s }
   main.visible { opacity: 1 }
+  [data-escena=entrada] main { opacity: 0 }
   [data-obslugar=arriba] main { top: 6vh; bottom: auto }
   [data-obslugar=izquierda] main { right: auto; width: 36vw; bottom: auto; top: 50%; transform: translateY(-50%) }
   [data-obslugar=derecha] main { left: auto; width: 36vw; bottom: auto; top: 50%; transform: translateY(-50%) }
@@ -23,22 +24,60 @@
   #texto sup { font-size: .55em; color: var(--realce); margin-right: .25em; line-height: 0 }
   #credito { font: 400 1.5vh/1.3 system-ui, sans-serif; color: var(--suave); margin-top: 1vh }
   #logo { float: right; max-height: 7vh; max-width: 14vw; margin: 0 0 1vh 2vw }
+  /* Entrada: el video del logo cubre todo mientras empieza la transmisión. */
+  #entrada { position: fixed; inset: 0; background: #050e20; opacity: 0; transition: opacity .7s }
+  [data-escena=entrada] #entrada { opacity: 1 }
+  #entrada video { width: 100%; height: 100%; object-fit: cover; display: block }
+  #mensaje { position: absolute; inset: auto 6vw 9vh; text-align: center; color: #fff; font: 500 4.4vh/1.3 system-ui, 'Segoe UI', sans-serif; text-shadow: 0 0 1.5vh #050e20 }
+  /* Banner de la iglesia, abajo. Se aparta mientras hay un versículo. */
+  #banner { position: fixed; inset: auto 0 0; height: 11.5vh; display: flex; align-items: center; gap: 1.6vw; padding: 0 4vw .8vh; background: #071630; color: #fff; transform: translateY(150%); transition: transform .6s cubic-bezier(.2, .8, .2, 1) }
+  [data-escena=banner]:not([data-verso=si]) #banner { transform: none }
+  #banner > svg { position: absolute; left: 0; top: -4.9vh; width: 200%; height: 5vh; animation: rio 9s linear infinite }
+  @keyframes rio { to { transform: translateX(-50%) } }
+  #banner img { height: 8.4vh; flex: none }
+  #banner div { min-width: 0; flex: 1 }
+  #nombre { font: 700 3.9vh/1.2 system-ui, 'Segoe UI', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #linea { font: 400 2.7vh/1.35 system-ui, 'Segoe UI', sans-serif; color: #8fd0ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .4s }
   p:empty, [hidden] { display: none }
 </style>
+<section id="banner">
+  <svg viewBox="0 0 2400 60" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke-linecap="round"><path fill="#071630" d="M0 30C100 6 200 6 300 30S500 54 600 30 800 6 900 30 1100 54 1200 30 1400 6 1500 30 1700 54 1800 30 2000 6 2100 30 2300 54 2400 30V60H0Z"/><path stroke="#0a9cff" stroke-width="7" d="M0 30C100 6 200 6 300 30S500 54 600 30 800 6 900 30 1100 54 1200 30 1400 6 1500 30 1700 54 1800 30 2000 6 2100 30 2300 54 2400 30"/><path stroke="#1c62d6" stroke-width="5" d="M0 42C100 18 200 18 300 42S500 66 600 42 800 18 900 42 1100 66 1200 42 1400 18 1500 42 1700 66 1800 42 2000 18 2100 42 2300 66 2400 42"/></svg>
+  <img src="/emblema.png" alt=""><div><p id="nombre"></p><p id="linea"></p></div>
+</section>
+<section id="entrada"><video id="video" muted loop playsinline></video><p id="mensaje"></p></section>
 <main id="marco"><img id="logo" alt="" hidden><p id="referencia"></p><p id="texto"></p><p id="credito"></p></main>
 <script type="module">
   import { conectar } from '/conexion.js';
   import { aplicar, escribirVersos } from '/estilo.js';
   const $ = id => document.getElementById(id), sala = location.hash.slice(1);
+  const raiz = document.documentElement, VIDEO = '/entrada.mp4';
+  let lineas = [], turno = 0;
+  // El video se baja entero antes: así el bucle no depende de la conexión.
+  fetch(VIDEO).then(r => r.blob()).then(b => { $('video').src = URL.createObjectURL(b); mover(); }).catch(() => {});
+  const mover = () => { if (raiz.dataset.escena === 'entrada') $('video').play().catch(() => {}); };
+  function escena(d) {
+    raiz.dataset.escena = d.escena;
+    $('mensaje').textContent = d.entrada;
+    $('nombre').textContent = d.nombre;
+    if (lineas.join('\n') !== d.lineas.join('\n')) { lineas = d.lineas; turno = 0; $('linea').textContent = lineas[0] || ''; $('linea').style.opacity = 1; }
+    if (d.escena === 'entrada') mover(); else setTimeout(() => { if (raiz.dataset.escena !== 'entrada') $('video').pause(); }, 800);
+  }
+  setInterval(() => {
+    if (lineas.length < 2) return;
+    $('linea').style.opacity = 0;
+    setTimeout(() => { $('linea').textContent = lineas[turno = (turno + 1) % lineas.length] || ''; $('linea').style.opacity = 1; }, 400);
+  }, 7000);
   // Los pasajes largos bajan de letra para no tapar demasiado video.
   function ajustar() {
     const lado = /izquierda|derecha/.test(document.documentElement.dataset.obslugar);
     let t = { grande: 5.6, pequena: 3.8 }[document.documentElement.dataset.letra] || 4.6;
     do { $('texto').style.fontSize = t + 'vh'; t -= .2; } while ($('marco').offsetHeight > innerHeight * (lado ? .86 : .4) && t > 2.2);
   }
-  conectar(sala, 'pantalla', { alRecibir({ estilo, estado: e }) {
-    if (estilo) aplicar(sala, estilo);
+  conectar(sala, 'pantalla', { alRecibir({ estilo, directo, estado: e }) {
+    if (estilo) aplicar(sala, estilo, x => x.obsPanel === 'claro');
+    if (directo) escena(directo);
     if (e) {
+      raiz.dataset.verso = e.visible ? 'si' : 'no';
       $('marco').classList.toggle('visible', e.visible);
       if (e.visible) {
         $('referencia').textContent = `${e.referencia} · ${e.version}`;

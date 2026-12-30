@@ -2,7 +2,7 @@ import { crearProyector } from './proyector.js';
 import { leerVerso, separarPasaje } from './biblia.js';
 import { LIBROS, esContinuacion, interpretar, leerCita } from './citas.js';
 import { conectar } from './conexion.js';
-import { completar, letrasPorParte } from './estilo.js';
+import { completar, completarDirecto, letrasPorParte } from './estilo.js';
 import { LARGOS } from './largos.js';
 import { ES_CLAVE, nuevaClave, salaDe } from './sala.js';
 
@@ -37,7 +37,7 @@ async function cambiar(dato) {
 }
 
 // ---- Lo que se muestra ----
-let datos = { versos: {}, lista: [], estilo: completar() };
+let datos = { versos: {}, lista: [], estilo: completar(), directo: completarDirecto() };
 let biblia = null, ultimo = null, recientes = [], sugeridas = [], puesto = -1;
 let ventana = null, fuera = false; // la del proyector, abierta desde aquí
 const abierta = () => ventana && !ventana.closed;
@@ -175,6 +175,30 @@ $('micro').onclick = () => {
   escuchando = true; avisar(''); despierta();
   $('micro').textContent = 'Escuchando. Toque para apagar'; $('micro').setAttribute('aria-pressed', 'true');
   escuchar();
+};
+
+// ---- En vivo ----
+const NOTAS = {
+  entrada: 'Se ve el video del logo. Los versículos no salen en OBS hasta que cambie.',
+  banner: 'Se ve el banner abajo. Al mostrar un versículo se aparta y luego vuelve.',
+  camara: 'Solo se ve la cámara, y los versículos cuando los muestre.',
+};
+function pintarDirecto() {
+  const d = datos.directo;
+  for (const b of document.querySelectorAll('[data-escena]')) b.setAttribute('aria-pressed', String(b.dataset.escena === d.escena));
+  $('notaescena').textContent = NOTAS[d.escena];
+  // No se pisa lo que alguien está escribiendo.
+  if ($('directo').contains(document.activeElement)) return;
+  $('d-nombre').value = d.nombre; $('d-lineas').value = d.lineas.join('\n'); $('d-entrada').value = d.entrada;
+}
+for (const b of document.querySelectorAll('[data-escena]')) b.onclick = async () => {
+  const r = await cambiar({ directo: { ...datos.directo, escena: b.dataset.escena } });
+  avisar(r.hecho ? '' : r.aviso);
+};
+$('directo').onsubmit = async e => {
+  e.preventDefault();
+  const r = await cambiar({ directo: { escena: datos.directo.escena, nombre: $('d-nombre').value, lineas: $('d-lineas').value.split('\n'), entrada: $('d-entrada').value } });
+  $('estadodirecto').textContent = r.hecho ? 'Guardado. Ya se ve en OBS.' : r.aviso;
 };
 
 // ---- Lista del culto ----
@@ -329,7 +353,7 @@ $('cambiar').onclick = async () => {
   const falla = t => { $('cambiar').disabled = false; avisar(`No se cambiaron los enlaces. ${t}`); };
   const d = await pedir('datos');
   if (!d.versos) return falla(d.aviso);
-  const r = await pedir('datos', { method: 'POST', body: JSON.stringify({ guardar: d.versos, lista: d.lista, estilo: d.estilo }) }, otra, salaNueva);
+  const r = await pedir('datos', { method: 'POST', body: JSON.stringify({ guardar: d.versos, lista: d.lista, estilo: d.estilo, directo: d.directo }) }, otra, salaNueva);
   if (!r.hecho) return falla(r.aviso);
   for (const cual of ['fondo', 'logo']) if (d.estilo[cual]) {
     try {
@@ -347,8 +371,8 @@ $('cambiar').onclick = async () => {
 
 // ---- Arranque ----
 function recibirDatos(d) {
-  datos = { versos: d.versos, lista: d.lista, estilo: completar(d.estilo) };
-  pintarLista(); pintarGuardados(); pintarEstilo();
+  datos = { versos: d.versos, lista: d.lista, estilo: completar(d.estilo), directo: completarDirecto(d.directo) };
+  pintarDirecto(); pintarLista(); pintarGuardados(); pintarEstilo();
 }
 async function cargar(tarea) { while (!await tarea().catch(() => false)) await new Promise(f => setTimeout(f, 3000)); if (ultimo) proyector.adoptar(ultimo); }
 cargar(async () => { const d = await pedir('datos'); if (!d.versos) return false; recibirDatos(d); return true; });
