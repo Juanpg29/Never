@@ -1,0 +1,5 @@
+# Fotos personales: nunca al repositorio
+recursos/fotos/
+# pesos de voz (100 MB) y grabaciones: viven en el artefacto privado, no en el repositorio público
+recursos/habla/*.bin
+recursos/voces/

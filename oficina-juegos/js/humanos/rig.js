@@ -50,6 +50,7 @@ export class Atleta {
   hacer(A, { vi = 14, desde = 0, vel = 1 } = {}) { this.acc = A; this.at = desde; this.av = vel; this.aw = 1; claves(A, desde, this.T); this.inerte(this.T, vi); this.lock[0].on = this.lock[1].on = false; return A; }
   parar(vi = 10) { if (!this.acc) return; this.acc = null; this._loco(0, hypot(this.vel.x, this.vel.z), true); this.inerte(this.T, vi); }
   _loco(dt, v, forzar) {
+    if (this.clipFijo && v < .15 && !forzar) { const f = this.m.clips[this.clipFijo]; if (this.clip !== f) { this.clip = f; this.ct = 0; muestra(f, 0, this.T); this.inerte(this.T, 6); } else { this.ct += dt; muestra(f, this.ct, this.T); } return; }
     const c = this.clip, rel = v / (this.H / .94); this.busca -= dt; const paso = c.v ? lim(rel / c.v, .55, 1.35) : 1; this.ct += dt * paso;
     if (forzar || this.busca <= 0) { // búsqueda del cuadro que mejor sigue la postura y la velocidad pedida
       this.busca = .13; const i0 = c.bucle ? Math.floor(((this.ct * c.fps) % (c.n - 1) + c.n - 1) % (c.n - 1)) : 0, q = rasgos(c, i0); q[12] = rel * .55; let m = null, mc = 1e9; const quieto = rel < .25;

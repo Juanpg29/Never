@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Oficina de juegos</title>
+<meta name="claude:search" content="Oficina virtual 3D en primera persona con 25 agentes que hablan por voz, cinco juegos en three.js, sala de reuniones, chimenea y las perras Lana y Prada">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="oficina.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" tabindex="0" aria-label="Oficina en 3D"></canvas><div id="quemado"></div><div id="mira"></div><div id="nombre"></div>
+<nav id="barra"><button id="bIr">Ir a</button><button id="bTareas">Tareas</button><button id="bReunion">Reunión</button><button id="bSon" aria-pressed="true">Sonido: sí</button></nav>
+<div id="aviso" role="status"></div><div id="accion"></div>
+<section id="charla" hidden><header><b id="cN"></b><span id="cR"></span><i id="cA"></i><button id="cX">Cerrar</button></header><div id="cT" aria-live="polite"></div><div id="cH"></div>
+<form id="cF"><button type="button" id="mic" aria-label="Hablar"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0M12 17.5V21m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="micT">Hablar</span></button><input id="cI" autocomplete="off" placeholder="O escribe aquí" aria-label="Escribe tu mensaje"><button>Enviar</button></form></section>
+<div id="joy"><i></i></div><aside id="panel" hidden><header><h2 id="pT"></h2><button id="pX">Cerrar</button></header><div id="pC"></div></aside>
+<div id="juego" hidden><header><b id="jN"></b><button id="jX">Volver a la oficina</button></header><div id="jM"></div></div><div id="robot" hidden><span></span><div></div></div>
+<div id="inicio"><div><h1>Oficina de juegos</h1><p>Camina por tu estudio, habla con tu equipo por voz y prueba los cinco juegos.</p><dl id="ayuda"></dl><button id="entrar" disabled>Cargando…</button> <button id="oir" hidden>Probar sonido</button><div class="b"><i id="prog"></i></div><p id="nota"></p></div></div>
+<script type="module" src="js/main.js"></script></body></html>

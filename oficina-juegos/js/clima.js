@@ -1,0 +1,20 @@
+// Clima: despejado, nublado o lluvia. Cambia la luz, el cielo, el viento, los rayos de sol, las gotas en los vidrios y el sonido.
+import * as THREE from 'three';
+import { COMUN, LLU } from './oficina.js';
+export const CL = { t: { value: 0 }, viento: { value: .35 }, luzF: { value: new THREE.Color(1, 1, 1) }, nube: { value: 0 }, lluvia: { value: 0 }, sol: { value: 1 } };
+const TIPO = { despejado: { nube: 0, lluvia: 0, viento: .35, sol: 1 }, nublado: { nube: .75, lluvia: 0, viento: .8, sol: .12 }, lluvia: { nube: 1, lluvia: 1, viento: 1.15, sol: 0 } };
+export class Clima {
+  constructor(escena, { movil }) {
+    this.tipo = 'despejado'; this.v = { ...TIPO.despejado }; this.reloj = 240 + Math.random() * 180; const n = movil ? 1400 : 4200, p = new Float32Array(n * 6), a = new Float32Array(n * 2); let k = 0;
+    while (k < n) { const x = (Math.random() - .5) * 74, z = (Math.random() - .5) * 54, y = Math.random() * 9; if (Math.abs(x) < 24.6 && Math.abs(z) < 14.6) continue; p.set([x, y, z, x, y, z], k * 6); a.set([0, 1], k * 2); k++; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(a, 1));
+    this.ll = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: CL.t, v: CL.viento, l: CL.lluvia }, vertexShader: 'attribute float e;uniform float t,v;varying float a;void main(){vec3 p=position;float s=8.2+fract(p.x*7.3)*1.6;p.y=mod(p.y-t*s,9.);vec3 d=vec3(v*.09,1.,.04*v);p+=d*e*.30;p.xz+=d.xz*p.y;vec4 m=modelViewMatrix*vec4(p,1.);a=.34*exp(m.z*.035)*(1.-e*.6);gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform float l;varying float a;void main(){gl_FragColor=vec4(vec3(.80,.87,.95)*1.3,a*l);}' })); this.ll.frustumCulled = false; this.ll.visible = false; this.ll.renderOrder = 4; escena.add(this.ll);
+    // polvo que solo se ve cuando cruza un rayo de sol
+    const N = movil ? 260 : 900, q = new Float32Array(N * 3); for (let i = 0; i < N; i++) q.set([-24 + Math.random() * 48, Math.random() * 2.9, 4 + Math.random() * 10], i * 3); const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(q, 3));
+    this.po = new THREE.Points(h, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: CL.t, s: CL.sol, alto: { value: 800 } }, vertexShader: 'uniform float t,s,alto;varying float a;void main(){vec3 p=position;p+=vec3(sin(t*.11+p.y*5.),sin(t*.07+p.x*3.)*.6,cos(t*.09+p.x*4.))*.35;vec3 S=normalize(vec3(.38,.52,.78));float k=(14.-p.z)/S.z;vec2 w=p.xy+S.xy*k;float m=abs(fract((w.x+24.)*.5)-.5)*2.;a=smoothstep(.46,.60,w.y)*smoothstep(2.74,2.6,w.y)*smoothstep(1.,.9,m)*s;vec4 q=modelViewMatrix*vec4(p,1.);float d=-q.z;a*=smoothstep(.25,.8,d)*smoothstep(9.,3.,d)*(.5+.5*sin(t*1.7+position.x*40.));gl_Position=projectionMatrix*q;gl_PointSize=clamp(alto*.0042/d,1.,4.);}', fragmentShader: 'varying float a;void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(vec3(1.,.90,.72)*1.5,a*.55*smoothstep(.5,.1,length(p)));}' })); this.po.frustumCulled = false; this.po.renderOrder = 6; escena.add(this.po);
+  }
+  pon(t) { this.tipo = t; this.reloj = 300 + Math.random() * 300; }
+  paso(dt) {
+    if ((this.reloj -= dt) < 0) { const L = Object.keys(TIPO).filter(k => k !== this.tipo); this.pon(this.tipo === 'lluvia' ? (Math.random() < .5 ? 'nublado' : 'despejado') : L[Math.random() * L.length | 0]); }
+    const T = TIPO[this.tipo], v = this.v, k = 1 - Math.exp(-dt / 5); for (const q in T) v[q] += (T[q] - v[q]) * (q === 'lluvia' && T.lluvia && v.nube < .6 ? 0 : k); CL.t.value += dt; const r = .75 + .25 * Math.sin(CL.t.value * .37) + .2 * Math.sin(CL.t.value * 1.1); CL.viento.value = v.viento * r; CL.nube.value = v.nube; CL.lluvia.value = v.lluvia; CL.sol.value = v.sol; LLU.l.value = v.lluvia; LLU.t.value = CL.t.value; CL.luzF.value.setRGB(1 - .50 * v.nube, 1 - .45 * v.nube, 1 - .36 * v.nube); COMUN.uDia.value = 1 - .10 * v.nube; COMUN.uNub.value = v.nube; this.ll.visible = v.lluvia > .02; this.po.visible = v.sol > .05;
+  }
+}

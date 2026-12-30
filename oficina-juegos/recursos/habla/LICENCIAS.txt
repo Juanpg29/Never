@@ -1,0 +1,6 @@
+Voz local (se genera en el dispositivo):
+- es: Piper es_ES sharvard (medium). Datos: Sharvard Corpus, Universidad de Edimburgo, https://datashare.ed.ac.uk/handle/10283/574, CC BY 3.0. Pesos guardados en media precisión.
+- ald: Piper es_MX ald (medium). Unlicense.
+- mx: Piper es_MX claude (high). Apache 2.0.
+Motor: ONNX Runtime Web, MIT. Oclusión ambiental: N8AO, CC0.
+Frases fijas en recursos/voces: grabadas una sola vez con Higgsfield.
