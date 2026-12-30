@@ -35,8 +35,20 @@ textarea { resize: vertical }
 .fila { display: flex; align-items: center; gap: 10px }
 .fila input { flex: 1; min-width: 0; accent-color: var(--azul) }
 output { min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums }
+#hecha { display: grid; gap: 10px } #ver { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px } #hecha button { flex: 1 }
+/* Celular: la imagen y las escenas siempre a la vista, y los controles al alcance del pulgar. */
+#barra { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--borde) }
+#barra button { min-height: 54px; padding: 6px; white-space: normal; line-height: 1.2; background: #24314c } #barra #grabar { background: var(--rojo); border-color: var(--rojo) } #barra #silencio[aria-pressed=true] { background: var(--rojo) }
+.movil body { padding-bottom: calc(84px + env(safe-area-inset-bottom)) } .movil #inicio .nota { display: none }
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 14px } #programa { max-width: none }
   header { flex-wrap: wrap } #aviso { order: 9; flex-basis: 100% } #aviso:empty { display: none } h1 { flex: 1 }
   #escenas { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+/* Celular acostado: los controles pasan a la derecha y la imagen se ve entera. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .movil body { padding: 0 calc(112px + env(safe-area-inset-right)) 0 env(safe-area-inset-left) }
+  .movil header { padding: 0 14px; border: 0 } .movil header > :is(img, h1) { display: none } .movil main { padding: 8px 12px }
+  .movil #programa { min-width: 0; max-width: calc((100vh - 16px) * 16 / 9); max-width: calc((100dvh - 16px) * 16 / 9) }
+  .movil #barra { inset: 0 0 0 auto; width: calc(112px + env(safe-area-inset-right)); grid-template-columns: 1fr; padding: 10px calc(10px + env(safe-area-inset-right)) 10px 10px; border-top: 0; border-left: 1px solid var(--borde) }
 }

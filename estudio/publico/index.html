@@ -19,9 +19,13 @@
       <div id="inicio">
         <p>Conecte la cámara y el micrófono para empezar.</p>
         <button id="conectar" class="fuerte">Conectar</button>
-        <p class="nota">La imagen y el sonido se quedan en esta computadora.</p>
+        <p class="nota">La imagen y el sonido se quedan en su equipo.</p>
       </div>
       <p id="tiempo" hidden></p>
+    </div>
+    <div id="hecha" hidden>
+      <video id="ver" controls playsinline></video>
+      <div class="fila"><button id="guardar" class="fuerte">Guardar video</button><button id="cerrar">Cerrar</button></div>
     </div>
     <div id="escenas" role="group" aria-label="Escenas"></div>
   </section>
@@ -37,6 +41,7 @@
       <label>Cámara 1<select id="cam1"></select></label>
       <label>Cámara 2<select id="cam2"></select></label>
       <button id="compartir">Compartir una pantalla</button>
+      <label id="con-foto" hidden>Foto para la escena «Foto»<input id="foto" type="file" accept="image/*"></label>
     </section>
     <section>
       <h2>Encima de la imagen</h2>
@@ -54,5 +59,6 @@
     </section>
   </aside>
 </main>
+<nav id="barra" aria-label="Controles" hidden><button id="voltear">Girar cámara</button></nav>
 <script type="module" src="/estudio.js"></script>
 </html>
