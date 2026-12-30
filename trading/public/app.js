@@ -1,5 +1,6 @@
 import { PARES, MARCOS, serie, simular, unir, validar, veredicto, lectura, enPalabras } from './motor.js';
 import { sistema, leer } from './ia.js';
+import { EXPERTOS, REGIMENES, OPERA, aprender } from './cerebro.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -14,7 +15,7 @@ const PLANTILLAS = [
   { nombre: 'Rebote con RSI', compra: [{ a: 'rsi14', op: 'cruza_arriba', b: 30 }], venta: [{ a: 'rsi14', op: 'cruza_abajo', b: 70 }], stopATR: 1.5, objetivoR: 1.5, riesgoPct: 1 },
   { nombre: 'Retroceso en tendencia', compra: [{ a: 'ema20', op: 'mayor', b: 'ema100' }, { a: 'rsi14', op: 'cruza_arriba', b: 45 }], venta: [{ a: 'ema20', op: 'menor', b: 'ema100' }, { a: 'rsi14', op: 'cruza_abajo', b: 55 }], stopATR: 1.5, objetivoR: 2, riesgoPct: 1 },
 ];
-const IDEAS = ['¿Qué ves en este gráfico?', 'Crea una estrategia de tendencia', '¿Esta estrategia sirve?', 'Compra cuando el RSI baje de 30'];
+const IDEAS = ['¿Qué ves en este gráfico?', '¿Qué opina tu cerebro?', 'Crea una estrategia de tendencia', '¿Esta estrategia sirve?', 'Compra cuando el RSI baje de 30'];
 
 const base = { par: 'EURUSD', tf: 60, vista: 'chat', mensajes: [], estrategia: PLANTILLAS[0], papel: [], borrador: '' };
 let E = { ...base };
@@ -23,7 +24,7 @@ if (!Object.hasOwn(PARES, E.par)) E.par = base.par;
 if (!Object.hasOwn(MARCOS, E.tf)) E.tf = base.tf;
 const guardar = () => { try { localStorage.setItem('jazon', JSON.stringify({ ...E, mensajes: E.mensajes.slice(-40) })); } catch { /* sin almacenamiento */ } };
 
-let velas = [], res = null, tomada = null;
+let velas = [], res = null, tomada = null, mente = null;
 
 /* ---------- precios ---------- */
 let muestra;
@@ -40,7 +41,7 @@ async function traer(par, tf) {
 let turno = 0;
 async function cargar(limpio) {
   const mio = ++turno, { par, tf } = E;
-  if (limpio) { velas = []; res = null; $('precio').textContent = '…'; $('cambio').textContent = $('fuente').textContent = ''; avisar('Cargando precios…'); }
+  if (limpio) { velas = []; res = null; mente = null; $('precio').textContent = '…'; $('cambio').textContent = $('fuente').textContent = ''; avisar('Cargando precios…'); }
   try {
     const d = await traer(par, tf);
     if (mio !== turno) return;
@@ -58,6 +59,7 @@ async function cargar(limpio) {
 function avisar(t) { $('aviso').hidden = !t; $('aviso').textContent = t || ''; }
 function probar(todo = true) {
   res = velas.length ? simular(velas, E.estrategia, { par: E.par }) : null;
+  pensar();
   cabeza(); dibujar();
   // En cada actualización de precios no se rehace un panel que se está usando.
   if (todo || !$('v-estr').contains(document.activeElement)) verEstrategia();
@@ -202,6 +204,7 @@ $('ideas').onclick = (e) => { if (e.target.tagName === 'BUTTON') preguntar(e.tar
 
 const contexto = () => ({
   mercado: PARES[E.par].nombre, vela: MARCOS[E.tf], ...lectura(velas, E.par), estrategiaActual: E.estrategia,
+  cerebro: mente?.clave === `${E.par}-${E.tf}` ? { opera: mente.opera, postura: postura(mente.posicion), mercado: REGIMENES[mente.regimen], examen: mente.examen, masConfiables: mente.confianza.slice(0, -1).map((w, k) => [w, k]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, k]) => EXPERTOS[k].nombre), ultimasOperaciones: mente.estado.diario.slice(-3).map((d) => ({ resultado: d.neto, lado: d.lado > 0 ? 'compra' : 'venta', culpableOMerito: EXPERTOS[d.quien].nombre })) } : 'no opina en este marco',
   resultado: { operaciones: res.total, aciertoPct: res.acierto, factorGanancia: res.factor, retornoPct: res.retorno, caidaMaximaPct: res.caida, veredicto: veredicto(res, velas).texto },
 });
 async function consultar() {
@@ -277,6 +280,50 @@ $('v-estr').onclick = (ev) => {
   ver('papel');
 };
 
+/* ---------- cerebro: retoma su memoria y aprende de cada vela que cierra ---------- */
+const memoria = fetch('memoria.json').then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+memoria.catch(() => {});
+let recuerdos = {};
+try { recuerdos = JSON.parse(localStorage.getItem('jazon-cerebro') || '{}'); } catch { /* empieza de la memoria entrenada */ }
+async function pensar() {
+  const clave = `${E.par}-${E.tf}`, cerradas = velas.slice(0, -1), t = cerradas.at(-1)?.t;
+  if (!(E.tf in OPERA) || !t || mente?.sello === clave + t) return;
+  let m; try { m = await memoria; } catch { return; }
+  if (clave !== `${E.par}-${E.tf}` || mente?.sello === clave + t) return;
+  const base = recuerdos[clave]?.t > m.estados[clave].t ? recuerdos[clave] : m.estados[clave];
+  // Si la app estuvo cerrada más que el historial, aprende de lo que hay y no inventa el resto.
+  const q = aprender(cerradas, base, E.par);
+  mente = { sello: clave + t, clave, ...q.ahora, estado: q.estado, examen: m.examen[clave], opera: OPERA[E.tf] };
+  recuerdos[clave] = q.estado;
+  try { localStorage.setItem('jazon-cerebro', JSON.stringify(recuerdos)); } catch { /* sin almacenamiento */ }
+  if (E.vista === 'cerebro') verCerebro();
+}
+const postura = (p) => (Math.abs(p) < 0.05 ? 'No operar' : `${p > 0 ? 'Compra' : 'Venta'} ${Math.abs(p) < 0.25 ? 'leve' : Math.abs(p) < 0.5 ? 'moderada' : 'fuerte'}`);
+const rumbo = (s) => (Math.abs(s) < 0.1 ? '<span>espera</span>' : s > 0 ? '<span class="sube">compra</span>' : '<span class="baja">vende</span>');
+function verCerebro() {
+  if (!(E.tf in OPERA)) { $('v-cerebro').innerHTML = '<h2>El cerebro no estudia 15m</h2><p>Elige 5m, 1h, 4h o 1D para ver su opinión.</p><div class="fila"><button class="boton oro" data-dia>Ver velas diarias</button></div>'; return; }
+  if (!mente) { $('v-cerebro').innerHTML = '<p class="nota">Recordando lo aprendido…</p>'; return; }
+  const { confianza: w, senales: s, posicion: p, regimen, estado: e, examen: x } = mente, n = w.length - 1;
+  const orden = w.map((_, k) => k).filter((k) => k < n).sort((a, b) => w[b] - w[a]), mx = Math.max(...w);
+  const fila = (k) => `<div class="voto"><span>${k === n ? 'No operar' : EXPERTOS[k].nombre}</span>${k === n ? '<span></span>' : rumbo(s[k])}<span>${num(w[k] * 100)} %</span><i style="--w:${w[k] / mx * 100}%"></i>${k === n ? '' : `<small>${EXPERTOS[k].idea}</small>`}</div>`;
+  const juicio = +E.tf === 5 ? ['mal', 'En 5m perdió en los seis mercados al examinarlo con precios que no conocía: el costo se come más de la mitad de lo que se mueve una vela típica. Úsalo para practicar con dinero simulado, no con dinero real.']
+    : !mente.opera ? ['mal', `En ${MARCOS[E.tf]} no superó los costos de forma fiable al examinarlo con precios que no conocía. Aquí solo ensaya y aprende: no le hagas caso para operar.`]
+    : x.prob >= 0.95 ? ['bien', `En ${PARES[E.par].nombre} diario ganó en el examen con precios que no conocía (2020 a 2026), y es poco probable que fuera solo suerte.`]
+      : ['duda', `En ${PARES[E.par].nombre} diario el examen (2020 a 2026) no permite distinguir su resultado de la suerte. Tómalo como una opinión débil.`];
+  $('v-cerebro').innerHTML = `<h2>${mente.opera ? postura(p) : `Ensaya: ${postura(p).toLowerCase()}`}</h2>
+  <p class="nota">Mercado ${REGIMENES[regimen]}, según la última vela cerrada de ${MARCOS[E.tf]}</p>
+  <p class="fallo ${juicio[0]}">${juicio[1]}</p>
+  ${cifras([['Velas de entrenamiento', num(x.velas, 0)], ['Velas nuevas desde entonces', num(e.n, 0)], ['Sharpe en el examen', num(x.sharpe, 2)]])}
+  ${e.n ? `<h3>Marcador con precios nuevos</h3>${cifras([['Acumulado', signo(e.suma, 1), e.suma >= 0 ? 'sube' : 'baja'], ['Ganadas', e.gan], ['Perdidas', e.per]])}` : ''}
+  <h3>En quién confía ahora</h3>${[...orden.slice(0, 5), n].map(fila).join('')}
+  <details><summary>Ver las otras ${n - 5}</summary>${orden.slice(5).map(fila).join('')}</details>
+  <h3>Lo que aprendió de sus últimas operaciones</h3>
+  <ul class="diario">${e.diario.slice(-8).reverse().map((d) => `<li><b class="${d.neto > 0 ? 'sube' : 'baja'}">${d.neto > 0 ? 'Acertó' : 'Falló'}</b> una ${d.lado > 0 ? 'compra' : 'venta'} ${E.tf >= 1440 ? `del ${dia(d.t)} al ${dia(d.fin)}` : `del ${fecha(d.t)} al ${fecha(d.fin)}`} (${signo(d.neto, 2)}). ${d.neto > 0 ? 'Quien más ayudó' : 'Quien más pesó en contra'}: ${EXPERTOS[d.quien].nombre}, con el mercado ${REGIMENES[d.reg]}. Su confianza pasó de ${num(d.antes * 100)} % a ${num(d.despues * 100)} %.</li>`).join('')}</ul>
+  <p class="nota">Resultados simulados, con costos, en movimientos típicos de una vela. No incluyen el interés que cobran los brókers por mantener posiciones. El Sharpe compara ganancia con riesgo: 0 es nada y 1 es bueno.</p>`;
+}
+const dia = (t) => new Date(t * 1000).toLocaleDateString('es-PR', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+$('v-cerebro').onclick = (e) => { if ('dia' in e.target.dataset) document.querySelector('[data-tf="1440"]').click(); };
+
 /* ---------- en papel: precios nuevos, dinero simulado ---------- */
 async function seguir() {
   for (const p of [...E.papel]) {
@@ -314,7 +361,7 @@ $('v-papel').onclick = (e) => {
 function ver(v) {
   E.vista = v; guardar();
   for (const b of document.querySelectorAll('[role=tab]')) { const si = b.dataset.v === v; b.setAttribute('aria-selected', si); $(`v-${b.dataset.v}`).hidden = !si; }
-  if (v === 'chat') { verChat(); crecer(); } else if (v === 'papel') verPapel(); else verEstrategia();
+  if (v === 'chat') { verChat(); crecer(); } else if (v === 'cerebro') verCerebro(); else if (v === 'papel') verPapel(); else verEstrategia();
 }
 document.querySelector('nav').onclick = (e) => { if (e.target.dataset.v) ver(e.target.dataset.v); };
 $('par').innerHTML = Object.entries(PARES).map(([k, p]) => `<option value="${k}">${p.nombre}</option>`).join('');
@@ -322,7 +369,7 @@ $('par').value = E.par;
 $('par').onchange = async () => { E.par = $('par').value; guardar(); await cargar(true); verChat(); };
 const marcos = () => { $('marcos').innerHTML = Object.entries(MARCOS).map(([k, n]) => `<button data-tf="${k}" aria-pressed="${+k === +E.tf}">${n}</button>`).join(''); };
 $('marcos').onclick = async (e) => { if (!e.target.dataset.tf) return; E.tf = +e.target.dataset.tf; guardar(); marcos(); await cargar(true); verChat(); };
-marcos(); ver(['chat', 'estr', 'papel'].includes(E.vista) ? E.vista : 'chat');
+marcos(); ver(['chat', 'estr', 'cerebro', 'papel'].includes(E.vista) ? E.vista : 'chat');
 await cargar(true); verChat();
 if (!DEMO) {
   seguir();
