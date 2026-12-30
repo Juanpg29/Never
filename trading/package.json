@@ -1,1 +1,1 @@
-{ "name": "jazon", "private": true, "type": "module", "scripts": { "test": "node --test", "dev": "npx wrangler dev", "publicar": "npx wrangler deploy" } }
+{ "name": "jazon", "private": true, "type": "module", "scripts": { "pretest": "node empacar.js", "test": "node --test", "dev": "npx wrangler dev", "publicar": "npx wrangler deploy" } }

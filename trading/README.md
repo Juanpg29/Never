@@ -23,4 +23,4 @@ Se ajustó con datos anteriores al período de examen (diario: 2020 a 2026; 1h y
 
 Ideas usadas: momento de series temporales (Moskowitz, Ooi y Pedersen), reversión Ornstein-Uhlenbeck y razón de varianzas (Chan; Lo y MacKinlay), filtro de Kalman, canales de ruptura, reparto de confianza con pesos multiplicativos (Herbster y Warmuth) y Sharpe deflactado (Bailey y López de Prado).
 
-Límites: el historial son unas 720 velas por marco; el seguimiento en papel se guarda en el navegador y se pone al día al abrir la app; si pasa cerrada más tiempo que ese historial, puede faltar alguna operación. `/api/ia` no pide cuenta: quien tenga la dirección gasta la cuota diaria de Workers AI.
+Límites: el historial son unas 720 velas por marco; el seguimiento en papel se guarda en el navegador y se pone al día al abrir la app; si pasa cerrada más tiempo que ese historial, puede faltar alguna operación. Toda la app pide la clave guardada en el secreto `CLAVE` del Worker (`npx wrangler secret put CLAVE`); cambiarla cierra todas las sesiones.

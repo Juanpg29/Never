@@ -76,17 +76,31 @@ test('lee la respuesta de la IA aunque venga adornada o rota', () => {
   assert.equal(mala.estrategia, null);
   assert.match(mala.respuesta, /no quedó bien/);
   assert.match(leer('{roto').respuesta, /otra vez/);
+  assert.equal(leer({ respuesta: 'Our estrategia busca' }).respuesta, 'Estrategia busca');
+  assert.equal(leer({ respuesta: 'Va', estrategia: { ...sube, objetivoR: 0 } }).estrategia.objetivoR, 2);
+  assert.match(leer({ respuesta: 'Va', estrategia: { ...sube, objetivoR: 0 } }).respuesta, /objetivo de 2/);
 });
 
 test('servidor: velas, límites y origen', async () => {
   assert.deepEqual(deKraken({ error: [], result: { ZEURZUSD: [[1, '1.1', '1.2', '1.0', '1.15', '0', '0', 3]], last: 1 } }), [{ t: 1, o: 1.1, h: 1.2, l: 1, c: 1.15 }]);
-  const pide = (ruta, op) => worker.fetch(new Request('https://v.test' + ruta, op), { AI: { run: async () => ({ response: '{"respuesta":"ok"}' }) } });
-  assert.equal((await pide('/api/velas?par=toString&tf=5')).status, 400);
+  const env = { CLAVE: 'secreta-1', AI: { run: async () => ({ response: '{"respuesta":"ok"}' }) } };
+  const pide = (ruta, { headers, ...op } = {}, e = env) => worker.fetch(new Request('https://v.test' + ruta, { ...op, headers }), e);
+  const forma = (clave) => ({ method: 'POST', body: new URLSearchParams({ clave }) });
+  assert.equal((await pide('/', {}, { ...env, CLAVE: undefined })).status, 503);
+  for (const r of ['/', '/app.js', '/memoria.json', '/api/velas?par=EURUSD&tf=5']) assert.equal((await pide(r)).status, 401);
+  assert.equal((await pide('/entrar', forma('otra'))).status, 401);
+  assert.equal((await pide('/', { headers: { Cookie: `jazon=${'0'.repeat(64)}` } })).status, 401);
+  const abre = await pide('/entrar', forma('secreta-1'));
+  assert.equal(abre.status, 303);
+  const Cookie = abre.headers.get('Set-Cookie').split(';')[0], Origin = 'https://v.test';
+  assert.match(await (await pide('/', { headers: { Cookie } })).text(), /app\.js/);
+  assert.equal((await pide('/worker.js', { headers: { Cookie } })).status, 404);
+  assert.equal((await pide('/api/velas?par=toString&tf=5', { headers: { Cookie } })).status, 400);
   const body = JSON.stringify({ mensajes: [{ role: 'user', content: 'hola' }], contexto: {} });
-  assert.equal((await pide('/api/ia', { method: 'POST', body })).status, 403);
-  const bien = await pide('/api/ia', { method: 'POST', body, headers: { Origin: 'https://v.test' } });
+  assert.equal((await pide('/api/ia', { method: 'POST', body, headers: { Cookie } })).status, 403);
+  const bien = await pide('/api/ia', { method: 'POST', body, headers: { Cookie, Origin } });
   assert.equal((await bien.json()).respuesta, 'ok');
-  assert.equal((await pide('/api/ia', { method: 'POST', body: '{"mensajes":[{"role":"system","content":"x"}]}', headers: { Origin: 'https://v.test' } })).status, 400);
+  assert.equal((await pide('/api/ia', { method: 'POST', body: '{"mensajes":[{"role":"system","content":"x"}]}', headers: { Cookie, Origin } })).status, 400);
 });
 
 test('la vela en vivo reemplaza la actual, abre la siguiente e ignora las viejas', () => {

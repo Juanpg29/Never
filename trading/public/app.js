@@ -36,6 +36,7 @@ async function traer(par, tf) {
     return { velas: x.map(([t, o, h, l, c]) => ({ t, o, h, l, c })), tomada: m.tomada };
   }
   const r = await fetch(`/api/velas?par=${par}&tf=${tf}`);
+  if (r.status === 401) location.reload(); // la clave cambió o venció
   if (!r.ok) throw new Error();
   return r.json();
 }
