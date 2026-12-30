@@ -1,11 +1,14 @@
-import { ICE, sala } from '/enlace.js';
+import { ICE, azar, sala } from '/enlace.js';
 const $ = id => document.getElementById(id), clave = location.hash.slice(1);
-let camara = null, lado = 'environment', linea = null, pc = null, turno = 0, hayEstudio = false, reemplazado = false, aire = false, espera = null, abriendo = false;
+let camara = null, lado = 'environment', linea = null, pc = null, turno = 0, hayEstudio = false, reemplazado = '', puesto = 0, aire = false, espera = null, abriendo = false;
 const decir = (t, rojo = false) => { $('estado').textContent = t; $('estado').className = rojo ? 'aire' : ''; };
+// Cada teléfono recuerda quién es: al recargar vuelve a su mismo puesto.
+let yo; try { yo = sessionStorage.getItem('yo') || azar(12); sessionStorage.setItem('yo', yo); puesto = Number(sessionStorage.getItem('puesto')) || 0; } catch { yo ||= azar(12); }
+function terminar(por) { reemplazado = por; clearTimeout(espera); pc?.close(); pc = null; camara?.getTracks().forEach(t => t.stop()); $('voltear').hidden = true; pintar(); }
 const pintar = () => {
-  if (reemplazado) return decir('Otro teléfono ocupó este lugar. Cierre esta página.');
-  if (pc?.connectionState === 'connected') return decir(aire ? 'AL AIRE' : 'Conectado al estudio', aire);
-  decir(hayEstudio ? 'Conectando… Los dos teléfonos deben estar en el mismo wifi.' : 'Esperando al estudio…');
+  if (reemplazado) return decir(reemplazado);
+  if (pc?.connectionState === 'connected') return decir(aire ? 'AL AIRE' : `Conectado: Cámara ${puesto}`, aire);
+  decir(hayEstudio ? 'Conectando… Todos los teléfonos deben estar en el mismo wifi.' : 'Esperando al estudio…');
 };
 async function abrir() {
   if (abriendo) return; abriendo = true;
@@ -34,6 +37,8 @@ async function llamar() {
   espera = setTimeout(() => { if (p === pc && p.connectionState !== 'connected') llamar(); }, 15_000);
 }
 async function llegar(d) {
+  if (d.p) { puesto = d.p; try { sessionStorage.setItem('puesto', d.p); } catch { /* igual */ } }
+  if (d.fuera) { linea.cerrar(); return terminar('El estudio quitó este teléfono. Para volver, abra otra vez el enlace.'); }
   if ('esta' in d) { hayEstudio = d.esta; aire = false; return void (hayEstudio ? pc?.connectionState === 'connected' ? linea.mandar({ sigo: turno }) : llamar() : pintar()); }
   if ('aire' in d) { aire = d.aire; return pintar(); }
   if (d.repetir) return llamar();
@@ -48,7 +53,7 @@ $('usar').onclick = async () => {
   if (!navigator.mediaDevices) { decir('Abra este enlace en Chrome o Safari, no dentro de otra app.'); $('usar').disabled = false; return; }
   if (!await abrir()) { $('usar').disabled = false; return; }
   $('empezar').hidden = true; $('voltear').hidden = false; despertar();
-  linea = sala(clave, 'camara', d => llegar(d).catch(() => {}), (si, otro) => { reemplazado = !!otro; if (otro) { pc?.close(); pc = null; camara?.getTracks().forEach(t => t.stop()); $('voltear').hidden = true; } else if (!si) hayEstudio = false; pintar(); });
+  linea = sala(clave, 'camara', d => llegar(d).catch(() => {}), (si, fin) => { if (fin) return terminar(fin === 4002 ? 'Ya hay dos teléfonos conectados. Quite uno en el estudio y recargue esta página.' : 'Este lugar se ocupó desde otra ventana. Cierre esta página.'); if (!si) hayEstudio = false; pintar(); }, () => `&yo=${yo}&puesto=${puesto}`);
 };
 $('voltear').onclick = async () => { $('voltear').disabled = true; lado = lado === 'user' ? 'environment' : 'user'; if (await abrir()) pintar(); $('voltear').disabled = false; };
 document.addEventListener('visibilitychange', async () => { if (document.hidden || !camara || reemplazado) return; despertar(); if (camara.getVideoTracks()[0].readyState === 'ended') await abrir(); $('yo').play().catch(() => {}); });

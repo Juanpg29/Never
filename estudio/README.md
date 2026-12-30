@@ -6,7 +6,7 @@ La imagen, el sonido y las grabaciones no salen del equipo. `worker.js` solo sir
 
 En el celular sale una versión adaptada: girar cámara, foto en vez de pantalla compartida, y guardar o compartir el video al terminar.
 
-**Otro teléfono:** «Añadir otro teléfono» enseña un código QR; el segundo teléfono entra como Cámara 2, sin sonido. La imagen va directa entre los dos (WebRTC, cifrada); `worker.js` solo los presenta y no guarda nada. Sin servidor de reenvío (TURN): conviene el mismo wifi. `publico/qr.js` es qrcode-generator 2.0.4 (MIT).
+**Otros teléfonos:** «Añadir teléfonos» enseña un código QR que sirve para dos; entran como Cámara 2 y Cámara 3, sin sonido. La imagen va directa al principal (WebRTC, cifrada); `worker.js` solo los presenta y no guarda nada. Sin servidor de reenvío (TURN): conviene el mismo wifi. `publico/qr.js` es qrcode-generator 2.0.4 (MIT).
 
 - Probar aquí: `../versiculos/node_modules/.bin/wrangler dev`
 - Publicar: `../versiculos/node_modules/.bin/wrangler deploy`

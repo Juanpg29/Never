@@ -28,7 +28,7 @@
       <div class="fila"><button id="guardar" class="fuerte">Guardar video</button><button id="cerrar">Cerrar</button></div>
     </div>
     <div id="escenas" role="group" aria-label="Escenas"></div>
-    <button id="anadir">Añadir otro teléfono</button>
+    <button id="anadir">Añadir teléfonos</button>
   </section>
   <aside>
     <section>
@@ -61,12 +61,13 @@
   </aside>
 </main>
 <dialog id="otro" aria-labelledby="otro-t">
-  <h2 id="otro-t">Añadir otro teléfono</h2>
-  <p>Ponga los dos en el mismo wifi. Con el otro teléfono, escanee este código o abra el enlace.</p>
-  <canvas id="qr" role="img" aria-label="Código para el otro teléfono"></canvas>
+  <h2 id="otro-t">Añadir teléfonos</h2>
+  <p>Hasta dos, en el mismo wifi que este. El mismo código sirve para los dos.</p>
+  <canvas id="qr" role="img" aria-label="Código para los otros teléfonos"></canvas>
   <p id="otro-estado" role="status"></p>
   <button id="enviar" class="fuerte">Enviar enlace</button>
-  <div class="fila"><button id="quitar" hidden>Quitar teléfono</button><button id="listo">Cerrar</button></div>
+  <div class="fila"><button id="quitar2" hidden>Quitar Cámara 2</button><button id="quitar3" hidden>Quitar Cámara 3</button></div>
+  <button id="listo">Cerrar</button>
 </dialog>
 <nav id="barra" aria-label="Controles" hidden><button id="voltear">Girar cámara</button></nav>
 <script type="module" src="/estudio.js"></script>

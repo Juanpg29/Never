@@ -1,4 +1,4 @@
-// Sirve la página y presenta a los dos teléfonos. La imagen va directa de uno a otro: aquí no llega ni se guarda.
+// Sirve la página y presenta a los teléfonos. La imagen va directa de uno a otro: aquí no llega ni se guarda.
 import { DurableObject } from 'cloudflare:workers';
 import ARCHIVOS from './archivos.js';
 const CABECERAS = host => ({
@@ -10,7 +10,7 @@ export default {
   fetch(req, env) {
     const url = new URL(req.url), sala = url.pathname.match(/^\/sala\/([a-z2-7]{20})$/)?.[1];
     if (sala) {
-      if (req.headers.get('upgrade') !== 'websocket' || req.headers.get('origin') !== url.origin || !['estudio', 'camara'].includes(url.searchParams.get('papel'))) return new Response('No permitido.', { status: 403 });
+      if (req.headers.get('upgrade') !== 'websocket' || req.headers.get('origin') !== url.origin || !(url.searchParams.get('papel') === 'estudio' || url.searchParams.get('papel') === 'camara' && /^[a-z2-7]{12}$/.test(url.searchParams.get('yo')))) return new Response('No permitido.', { status: 403 });
       return env.SALAS.get(env.SALAS.idFromName(sala)).fetch(req);
     }
     if (!Object.hasOwn(ARCHIVOS, url.pathname)) return new Response('No existe.', { status: 404 });
@@ -18,28 +18,48 @@ export default {
     return new Response(Uint8Array.from(atob(texto), c => c.charCodeAt(0)), { headers: { ...CABECERAS(url.host), 'content-type': tipo } });
   },
 };
-/** Un estudio y un teléfono. Solo pasa mensajes del uno al otro. */
+const PUESTOS = [2, 3]; // Cámara 2 y Cámara 3
+/** Un estudio y hasta dos teléfonos. Solo pasa mensajes del estudio a cada teléfono y al revés. */
 export class Sala extends DurableObject {
   constructor(ctx, env) { super(ctx, env); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('hola', 'aqui')); }
-  otro(papel) { return this.ctx.getWebSockets(papel === 'estudio' ? 'camara' : 'estudio').filter(w => w.readyState === 1); }
+  hay(etiqueta) { return this.ctx.getWebSockets(etiqueta).filter(w => w.readyState === 1); }
   mandar(ws, d) { for (const w of ws) try { w.send(JSON.stringify(d)); } catch { /* ya se fue */ } }
+  puesto(ws) { return Number(this.ctx.getTags(ws).find(t => t.startsWith('puesto:'))?.slice(7)); }
+  cerrar(ws, codigo) { try { ws.close(codigo); } catch { /* ya cerrado */ } }
+  /** El mismo teléfono recupera su puesto; uno que lleva 30 s sin dar señales lo deja libre. */
+  buscarPuesto(yo, queria) {
+    const antes = this.hay('yo:' + yo)[0]; if (antes) return this.puesto(antes);
+    const mudo = w => { const t = this.ctx.getWebSocketAutoResponseTimestamp(w) ?? new Date(w.deserializeAttachment() ?? 0); return Date.now() - t > 30_000; };
+    const libre = p => this.hay('puesto:' + p).every(mudo);
+    return [queria, ...PUESTOS].find(p => PUESTOS.includes(p) && libre(p));
+  }
   fetch(req) {
-    const papel = new URL(req.url).searchParams.get('papel'), [suyo, mio] = Object.values(new WebSocketPair());
-    // El que llega ocupa el lugar del anterior: así un teléfono que se quedó colgado no impide volver.
-    for (const w of this.ctx.getWebSockets(papel)) try { w.close(4001, 'reemplazado'); } catch { /* ya cerrado */ }
-    this.ctx.acceptWebSocket(mio, [papel]);
-    const hay = this.otro(papel);
-    this.mandar([mio], { esta: hay.length > 0 }); this.mandar(hay, { esta: true });
+    const q = new URL(req.url).searchParams, [suyo, mio] = Object.values(new WebSocketPair());
+    if (q.get('papel') === 'estudio') {
+      for (const w of this.ctx.getWebSockets('estudio')) this.cerrar(w, 4001);
+      this.ctx.acceptWebSocket(mio, ['estudio']);
+      for (const p of PUESTOS) { const w = this.hay('puesto:' + p); this.mandar([mio], { p, esta: w.length > 0 }); this.mandar(w, { p, esta: true }); }
+    } else {
+      const yo = q.get('yo'), p = this.buscarPuesto(yo, Number(q.get('puesto')));
+      if (!p) { mio.accept(); mio.close(4002, 'lleno'); return new Response(null, { status: 101, webSocket: suyo }); }
+      for (const w of this.ctx.getWebSockets('puesto:' + p)) this.cerrar(w, 4001);
+      this.ctx.acceptWebSocket(mio, ['camara', 'puesto:' + p, 'yo:' + yo]); mio.serializeAttachment(Date.now());
+      const e = this.hay('estudio'); this.mandar([mio], { p, esta: e.length > 0 }); this.mandar(e, { p, esta: true });
+    }
     return new Response(null, { status: 101, webSocket: suyo });
   }
   webSocketMessage(ws, m) {
     if (typeof m !== 'string' || m.length > 60_000) return ws.close(1009, 'demasiado grande');
-    for (const w of this.otro(this.ctx.getTags(ws)[0])) w.send(m);
+    let d; try { d = JSON.parse(m); } catch { return; }
+    if (!d || typeof d !== 'object') return;
+    if (this.ctx.getTags(ws).includes('estudio')) { if (PUESTOS.includes(d.p)) this.mandar(this.hay('puesto:' + d.p), d); }
+    else this.mandar(this.hay('estudio'), { ...d, p: this.puesto(ws) });
   }
   webSocketClose(ws, codigo) { if (codigo !== 4001) this.irse(ws); }
   webSocketError(ws) { this.irse(ws); }
   irse(ws) {
-    const papel = this.ctx.getTags(ws)[0];
-    if (!this.ctx.getWebSockets(papel).some(w => w !== ws && w.readyState === 1)) this.mandar(this.otro(papel), { esta: false });
+    const p = this.puesto(ws), quedan = t => this.hay(t).some(w => w !== ws);
+    if (p) { if (!quedan('puesto:' + p)) this.mandar(this.hay('estudio'), { p, esta: false }); }
+    else if (!quedan('estudio')) this.mandar(this.hay('camara'), { esta: false });
   }
 }
