@@ -6,6 +6,7 @@ IA de trading en español: gráfico en vivo, conversación sobre lo que se ve, e
 - `public/cerebro.js`: comité de 16 estrategias. Tras cada vela cerrada sube la confianza de las que acertaron y baja la de las que fallaron, por tipo de mercado, y guarda un diario. «No operar» es un experto más.
 - `public/memoria.json`: lo aprendido con precios de Yahoo Finance hasta diciembre de 2026 y el resultado del examen. El oro se entrenó con futuros (GC) y se sigue con PAXG.
 - `public/ia.js`: instrucciones de la IA y validación de su respuesta.
+- `public/pine.js`: pasa una estrategia a Pine Script v6 para TradingView. Los resultados pueden diferir algo por el historial disponible.
 - `public/app.js`: pantalla. Los precios llegan por WebSocket desde Kraken.
 - `worker.js`: Cloudflare Worker con el historial de velas (Kraken) y la IA (Workers AI).
 

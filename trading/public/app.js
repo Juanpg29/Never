@@ -1,5 +1,6 @@
 import { PARES, MARCOS, serie, simular, unir, validar, veredicto, lectura, enPalabras } from './motor.js';
 import { sistema, leer } from './ia.js';
+import { aPine, enlace } from './pine.js';
 import { EXPERTOS, REGIMENES, OPERA, aprender } from './cerebro.js';
 
 const $ = (id) => document.getElementById(id);
@@ -198,7 +199,7 @@ function verChat() {
   $('mensajes').innerHTML = [saludo(), ...E.mensajes].map((m, i) => `<div class="${m.de === 'yo' ? 'yo' : 'ella'}">${esc(m.texto)}${m.nota ? `<small>${esc(m.nota)}</small>` : ''}${m.estrategia ? `<button class="boton" data-ver="${i - 1}">Ver «${esc(m.estrategia.nombre)}» y su resultado</button>` : ''}</div>`).join('') + (pensando ? '<div class="ella pensando">Mirando el gráfico…</div>' : '');
   $('mensajes').scrollTop = 1e9; $('enviar').disabled = pensando || !velas.length;
 }
-$('mensajes').onclick = (e) => { const b = e.target.closest('[data-ver]'); if (b) { E.estrategia = validar(E.mensajes[b.dataset.ver].estrategia); guardar(); probar(); ver('estr'); } };
+$('mensajes').onclick = (e) => { const b = e.target.closest('[data-ver]'); if (b) { tvAbierto = false; E.estrategia = validar(E.mensajes[b.dataset.ver].estrategia); guardar(); probar(); ver('estr'); } };
 $('ideas').innerHTML = IDEAS.map((t) => `<button>${t}</button>`).join('');
 $('ideas').onclick = (e) => { if (e.target.tagName === 'BUTTON') preguntar(e.target.textContent); };
 
@@ -233,7 +234,7 @@ async function preguntar(q) {
   E.mensajes.push({ de: 'yo', texto: q }); pensando = true; $('texto').value = E.borrador = ''; crecer(); guardar(); verChat();
   let r; try { r = await consultar(); } catch (e) { console.warn(e); r = sinIA(q); }
   E.mensajes.push({ de: 'ella', texto: r.respuesta, estrategia: r.estrategia || undefined, nota: r.nota });
-  if (r.estrategia) { E.estrategia = validar(r.estrategia); probar(); }
+  if (r.estrategia) { tvAbierto = false; E.estrategia = validar(r.estrategia); probar(); }
   pensando = false; guardar(); verChat();
 }
 const crecer = () => { const t = $('texto'); t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
@@ -260,21 +261,35 @@ function resultado() {
   <p class="nota">Probada en ${dias} días de ${PARES[E.par].nombre} a ${MARCOS[E.tf]}, con costos incluidos. R es lo que arriesgas en cada operación; el tramo reciente es el promedio del último 30 % del período.</p>
   ${res.ops.length ? `<h3>Últimas operaciones</h3>${tabla(res.ops)}` : ''}`;
 }
+let tvAbierto = false, tvAviso = '';
+const pasosTV = () => (!tvAbierto ? '' : `<p class="fallo bien" role="status">${tvAviso}</p><ol>
+  <li><a href="${enlace(E.par, E.tf)}" target="_blank" rel="noopener">Abre ${PARES[E.par].nombre} a ${MARCOS[E.tf]} en TradingView</a>, mejor desde una computadora.</li>
+  <li>Abajo, entra en Pine Editor, borra lo que haya y pega el código.</li>
+  <li>Pulsa «Añadir al gráfico». Verás las entradas y el informe de la estrategia.</li>
+  <li>Para recibir avisos, crea una alerta y elige esta estrategia. Llegan al teléfono con la app de TradingView.</li></ol>
+  <label for="pine">Código</label><textarea id="pine" readonly rows="6" spellcheck="false">${esc(aPine(E.estrategia, E.par))}</textarea>`);
+async function llevarTV() {
+  tvAbierto = true;
+  try { await navigator.clipboard.writeText(aPine(E.estrategia, E.par)); tvAviso = 'Código copiado.'; } catch { tvAviso = 'No pude copiarlo solo: mantén pulsado el código de abajo y cópialo.'; }
+  $('tv-pasos').innerHTML = pasosTV();
+}
 function verEstrategia() {
   const e = E.estrategia, k = PLANTILLAS.findIndex((p) => p.nombre === e.nombre);
   $('v-estr').innerHTML = `<h2>${esc(e.nombre)}</h2>${reglas(e)}
   ${AJUSTES.map(([c, n, a, b, s, f]) => `<label class="ajuste" for="a-${c}"><span>${n}</span><output id="o-${c}">${f(e[c])}</output><input type="range" id="a-${c}" data-c="${c}" min="${Math.min(a, e[c])}" max="${Math.max(b, e[c])}" step="${s}" value="${e[c]}"></label>`).join('')}
-  <div class="fila"><button class="boton oro" id="activar">Ponerla en papel</button></div>
+  <div class="fila"><button class="boton oro" id="activar">Ponerla en papel</button><button class="boton" id="tv">Llevar a TradingView</button></div>
+  <div id="tv-pasos">${pasosTV()}</div>
   <div id="res">${resultado()}</div>
   <h3><label for="plantilla">Empezar desde otra</label></h3><select id="plantilla"><option value="">Elige una plantilla</option>${PLANTILLAS.map((p, i) => `<option value="${i}"${i === k ? ' disabled' : ''}>${p.nombre}</option>`).join('')}</select>
   <p class="nota">Para cambiar las reglas, pídeselo a Jazon en Conversar.</p>`;
 }
 $('v-estr').oninput = (ev) => {
   const c = ev.target.dataset.c;
-  if (c) { E.estrategia = { ...E.estrategia, [c]: +ev.target.value }; $(`o-${c}`).textContent = AJUSTES.find((a) => a[0] === c)[5](+ev.target.value); res = velas.length ? simular(velas, E.estrategia, { par: E.par }) : null; $('res').innerHTML = resultado(); dibujar(); guardar(); }
+  if (c) { E.estrategia = { ...E.estrategia, [c]: +ev.target.value }; $(`o-${c}`).textContent = AJUSTES.find((a) => a[0] === c)[5](+ev.target.value); res = velas.length ? simular(velas, E.estrategia, { par: E.par }) : null; $('res').innerHTML = resultado(); if (tvAbierto) { tvAbierto = false; $('tv-pasos').innerHTML = ''; } dibujar(); guardar(); }
 };
-$('v-estr').onchange = (ev) => { if (ev.target.id === 'plantilla' && ev.target.value) { E.estrategia = validar(PLANTILLAS[ev.target.value]); guardar(); probar(); $('v-estr').scrollTop = 0; } };
+$('v-estr').onchange = (ev) => { if (ev.target.id === 'plantilla' && ev.target.value) { E.estrategia = validar(PLANTILLAS[ev.target.value]); tvAbierto = false; guardar(); probar(); $('v-estr').scrollTop = 0; } };
 $('v-estr').onclick = (ev) => {
+  if (ev.target.id === 'tv') return llevarTV();
   if (ev.target.id !== 'activar') return;
   if (!DEMO) { E.papel.push({ id: Date.now(), par: E.par, tf: E.tf, estrategia: E.estrategia, desde: Math.floor(Date.now() / 1000), ops: [], abierta: null }); guardar(); seguir(); }
   ver('papel');
