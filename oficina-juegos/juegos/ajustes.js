@@ -1,0 +1,10 @@
+// Ajustes que el equipo puede cambiar desde la oficina. min/max protegen el juego: nunca sale de lo probado.
+const a = (k, nombre, def, min, max, que) => ({ k, nombre, def, min, max, que });
+export const AJUSTES = {
+  noche: [a('velMonstruo', 'Velocidad de la criatura', 1, .6, 1.5, 'multiplica su paso'), a('oido', 'Oído de la criatura', 1, .4, 1.8, 'a qué distancia oye pasos'), a('bateria', 'Duración de la linterna', 1, .5, 2.5, 'más alto dura más'), a('oscuridad', 'Oscuridad', 1, .5, 1.4, 'más alto es más negro'), a('fusibles', 'Fusibles que hay que reunir', 5, 3, 7, 'entero')],
+  asfalto: [a('agarre', 'Agarre', 1, .7, 1.4, 'más alto derrapa menos'), a('potencia', 'Potencia', 1, .7, 1.4, 'empuje del motor'), a('rivales', 'Nivel de los rivales', 1, .7, 1.25, 'qué tan rápido corren'), a('vueltas', 'Vueltas', 3, 1, 5, 'entero'), a('turbo', 'Fuerza del turbo', 1, .4, 1.8, 'empuje del turbo')],
+  orbita: [a('empuje', 'Empuje de la nave', 1, .6, 1.6, 'aceleración'), a('inercia', 'Inercia', 1, .4, 1.6, 'más alto frena menos'), a('drones', 'Cantidad de drones', 1, 0, 2, 'por oleada'), a('escudo', 'Resistencia del escudo', 1, .5, 2, ''), a('oxigeno', 'Tiempo de oxígeno', 1, .6, 2, '')],
+  azotea: [a('velocidad', 'Velocidad de carrera', 1, .8, 1.3, ''), a('salto', 'Altura del salto', 1, .85, 1.3, ''), a('gravedad', 'Gravedad', 1, .75, 1.3, 'más baja, más tiempo en el aire'), a('enemigos', 'Fuerza de los rivales', 1, .4, 1.8, 'daño y rapidez'), a('ritmoPelea', 'Ritmo de los golpes', 1, .75, 1.35, '')],
+  penal: [a('portero', 'Reflejos del portero', 1, .5, 1.5, ''), a('efecto', 'Efecto del balón', 1, 0, 2, 'curva'), a('potencia', 'Potencia máxima', 1, .8, 1.25, ''), a('viento', 'Viento', .3, 0, 1.5, ''), a('disparos', 'Penales por tanda', 5, 3, 7, 'entero')]
+};
+export const valores = (id, v = {}) => Object.fromEntries(AJUSTES[id].map(d => { const x = Number(v[d.k]); let y = Number.isFinite(x) && v[d.k] != null ? Math.min(d.max, Math.max(d.min, x)) : d.def; if (d.que === 'entero') y = Math.round(y); return [d.k, y]; }));
