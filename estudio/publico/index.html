@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio en vivo</title>
+<link rel="icon" href="/emblema.png">
+<link rel="stylesheet" href="/estilos.css">
+<header>
+  <img src="/emblema.png" alt="" width="36" height="36">
+  <h1>Estudio en vivo</h1>
+  <p id="aviso" role="status"></p>
+  <button id="salida">Abrir segunda pantalla</button>
+  <button id="grabar" aria-pressed="false">Grabar</button>
+</header>
+<main>
+  <section id="programa" aria-label="Lo que sale">
+    <div id="marco">
+      <canvas id="lienzo" width="1920" height="1080"></canvas>
+      <div id="inicio">
+        <p>Conecte la cámara y el micrófono para empezar.</p>
+        <button id="conectar" class="fuerte">Conectar</button>
+        <p class="nota">La imagen y el sonido se quedan en esta computadora.</p>
+      </div>
+      <p id="tiempo" hidden></p>
+    </div>
+    <div id="escenas" role="group" aria-label="Escenas"></div>
+  </section>
+  <aside>
+    <section>
+      <h2>Sonido</h2>
+      <label>Micrófono<select id="mic"></select></label>
+      <canvas id="medidor" width="600" height="28" role="img" aria-label="Nivel del micrófono"></canvas>
+      <div class="fila"><input id="volumen" type="range" min="0" max="200" value="100" aria-label="Volumen del micrófono"><output id="porciento">100 %</output><button id="silencio" aria-pressed="false">Silenciar</button></div>
+    </section>
+    <section>
+      <h2>Cámaras</h2>
+      <label>Cámara 1<select id="cam1"></select></label>
+      <label>Cámara 2<select id="cam2"></select></label>
+      <button id="compartir">Compartir una pantalla</button>
+    </section>
+    <section>
+      <h2>Encima de la imagen</h2>
+      <label class="marca"><input id="banner" type="checkbox"> Banner</label>
+      <label class="marca"><input id="logo" type="checkbox" checked> Logo en la esquina</label>
+      <label>Cambio de escena<select id="cambio"><option value="600">Suave</option><option value="0">Directo</option></select></label>
+    </section>
+    <section>
+      <h2>Textos</h2>
+      <label>Nombre en el banner<input id="t-nombre" maxlength="60"></label>
+      <label>Debajo del nombre<input id="t-linea" maxlength="90"></label>
+      <label>Mensaje de entrada<input id="t-entrada" maxlength="80"></label>
+      <label>Escena de texto<textarea id="t-texto" rows="3" maxlength="400"></textarea></label>
+      <label>Mensaje de despedida<input id="t-despedida" maxlength="80"></label>
+    </section>
+  </aside>
+</main>
+<script type="module" src="/estudio.js"></script>
+</html>

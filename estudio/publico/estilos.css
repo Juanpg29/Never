@@ -1,0 +1,42 @@
+:root { color-scheme: dark; --fondo: #0b1220; --panel: #131c2e; --borde: #2a3750; --tinta: #eef2f8; --suave: #a3b0c6; --azul: #1f6fe0; --rojo: #d92d3a }
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+body { background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, 'Segoe UI', sans-serif; min-height: 100vh }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--borde) }
+h1 { font-size: 1.15rem } h2 { font-size: 1rem }
+#aviso { flex: 1; color: var(--suave); min-width: 0 }
+button, select, input:not([type=checkbox], [type=range]), textarea { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 9px 14px; min-height: 44px }
+button { cursor: pointer; font-weight: 600; white-space: nowrap }
+button:hover { border-color: #56698f }
+:focus-visible { outline: 3px solid #7db4ff; outline-offset: 2px }
+.fuerte { background: var(--azul); border-color: var(--azul); padding-inline: 28px }
+#grabar[aria-pressed=true] { background: var(--rojo); border-color: var(--rojo) }
+#silencio[aria-pressed=true] { background: var(--rojo); border-color: var(--rojo) }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; padding: 20px }
+#programa { display: grid; gap: 16px; align-content: start; max-width: calc((100vh - 270px) * 16 / 9); min-width: min(100%, 480px); width: 100%; margin-inline: auto }
+#marco { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden }
+#lienzo { width: 100%; height: 100%; display: block }
+#inicio { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 16px; background: rgb(5 10 22 / .82) }
+.nota { color: var(--suave); font-size: .9rem }
+#tiempo { position: absolute; top: 12px; right: 12px; background: var(--rojo); border-radius: 6px; padding: 3px 10px; font-weight: 600; font-variant-numeric: tabular-nums }
+#escenas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px }
+#escenas button { padding: 0; overflow: hidden; display: grid; border-width: 2px; background: var(--panel) }
+#escenas canvas { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000 }
+#escenas span { padding: 7px 4px; font-size: .92rem; overflow: hidden; text-overflow: ellipsis }
+#escenas [aria-pressed=true] { border-color: var(--rojo); background: var(--rojo) }
+aside { display: grid; gap: 22px; align-content: start }
+aside section { display: grid; gap: 10px }
+label { display: grid; gap: 4px; color: var(--suave); font-size: .92rem }
+label > :is(input, select, textarea) { color: var(--tinta); font-size: 1rem; width: 100%; min-width: 0 }
+textarea { resize: vertical }
+.marca { grid-template-columns: auto 1fr; align-items: center; gap: 10px; color: var(--tinta); font-size: 1rem; min-height: 32px }
+.marca input { width: 20px; height: 20px; accent-color: var(--azul) }
+#medidor { width: 100%; height: 14px; border-radius: 4px; background: #060b15 }
+.fila { display: flex; align-items: center; gap: 10px }
+.fila input { flex: 1; min-width: 0; accent-color: var(--azul) }
+output { min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums }
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 14px } #programa { max-width: none }
+  header { flex-wrap: wrap } #aviso { order: 9; flex-basis: 100% } #aviso:empty { display: none } h1 { flex: 1 }
+  #escenas { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
