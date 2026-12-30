@@ -1,3 +1,5 @@
+import qrcode from '/qr.js';
+import { ICE, sala } from '/enlace.js';
 const $ = id => document.getElementById(id);
 const crear = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h); return e; };
 const W = 1920, H = 1080, LETRA = "system-ui, 'Segoe UI', sans-serif";
@@ -77,7 +79,7 @@ const ESCENAS = {
     escribir(c, ajustes['t-despedida'], 760, 160, 64);
   } },
 };
-let actual = 'entrada', previa = null, desde = 0, subida = 0, brilloLogo = 0;
+let telefono = null, remota = null, actual = 'entrada', previa = null, desde = 0, subida = 0, brilloLogo = 0;
 if (MOVIL) Object.assign($('lienzo'), { width: 1280, height: 720 });
 const c = $('lienzo').getContext('2d', { alpha: false });
 c.setTransform($('lienzo').width / W, 0, 0, $('lienzo').height / H, 0, 0);
@@ -124,6 +126,7 @@ $('escenas').append(...botones.map(x => x.b));
 function poner(id) {
   if (id !== actual) { previa = actual; actual = id; desde = performance.now(); if (id === 'entrada') entrada.currentTime = 0; }
   for (const x of botones) x.b.setAttribute('aria-pressed', String(x.id === id));
+  telefono?.mandar({ aire: id === 'cam2' });
 }
 poner(actual);
 addEventListener('keydown', e => {
@@ -170,6 +173,7 @@ const pedidos = {};
 let lado = null;
 async function abrirCamara(cual) {
   const v = fuentes[cual], id = ajustes[cual], turno = pedidos[cual] = {};
+  if (cual === 'cam2' && remota) { if (id === 'no') return; telefono?.cerrar(); telefono = null; colgar(); estadoOtro(''); try { localStorage.removeItem('sala'); } catch { /* igual */ } }
   soltar(v.srcObject); v.srcObject = null;
   if (id === 'no') return;
   try {
@@ -280,6 +284,55 @@ document.addEventListener('visibilitychange', async () => {
   if (audio && ajustes.cam1 !== 'no' && !fuentes.cam1.srcObject?.active) abrirCamara('cam1');
   if (audio && ajustes.mic !== 'no' && !entradaMic?.mediaStream.active) abrirMic();
 });
+
+// ---- Otro teléfono, como Cámara 2 ----
+const estadoOtro = t => { $('otro-estado').textContent = t; $('quitar').hidden = !remota; $('anadir').textContent = remota ? 'Otro teléfono: conectado' : 'Añadir otro teléfono'; };
+function colgar() { const r = remota; remota = null; if (!r) return; r.pc.close(); if (fuentes.cam2.srcObject === r.imagen) fuentes.cam2.srcObject = null; }
+function claveSala(nueva) {
+  let k = null; try { k = localStorage.getItem('sala'); } catch { /* sin memoria */ }
+  if (nueva || !/^[a-z2-7]{20}$/.test(k || '')) { k = Array.from(crypto.getRandomValues(new Uint8Array(20)), n => 'abcdefghijklmnopqrstuvwxyz234567'[n & 31]).join(''); try { localStorage.setItem('sala', k); } catch { /* igual sirve hoy */ } }
+  return k;
+}
+let entrante = null, clave = null;
+async function recibir(d) {
+  if ('esta' in d) { if (!d.esta) { if (remota?.pc.connectionState !== 'connected') colgar(); } else telefono.mandar({ aire: actual === 'cam2' }); if (!remota) estadoOtro(d.esta ? 'Teléfono encontrado. Conectando…' : 'Esperando al otro teléfono…'); return; }
+  if ('sigo' in d) { if (remota?.n !== d.sigo || remota.pc.connectionState !== 'connected') telefono.mandar({ repetir: true }); else telefono.mandar({ aire: actual === 'cam2' }); return; }
+  if (d.sdp) {
+    entrante?.pc.close();
+    const e = entrante = { pc: new RTCPeerConnection(ICE), n: d.n, hielo: [], imagen: null };
+    e.pc.onicecandidate = x => { if (x.candidate) telefono?.mandar({ n: e.n, ice: x.candidate }); };
+    e.pc.ontrack = x => { e.imagen = x.streams[0] || new MediaStream([x.track]); };
+    e.pc.onconnectionstatechange = () => {
+      const s = e.pc.connectionState;
+      if (s === 'connected' && remota !== e) {
+        colgar(); remota = e; entrante = null; pedidos.cam2 = {}; ajustes.cam2 = 'no'; guardar(); $('cam2').value = 'no';
+        soltar(fuentes.cam2.srcObject); fuentes.cam2.srcObject = e.imagen; fuentes.cam2.play().catch(() => {});
+        telefono?.mandar({ aire: actual === 'cam2' }); estadoOtro('Conectado. Es la Cámara 2.'); avisar('El otro teléfono está conectado: es la Cámara 2.');
+      } else if (remota === e && (s === 'failed' || s === 'closed')) { colgar(); estadoOtro('Se perdió el otro teléfono. Vuelve solo si sigue abierto.'); avisar('Se perdió el otro teléfono.'); }
+      else if (remota === e && s === 'disconnected') setTimeout(() => { if (remota === e && e.pc.connectionState === 'disconnected') { colgar(); estadoOtro('Se perdió el otro teléfono. Vuelve solo si sigue abierto.'); avisar('Se perdió el otro teléfono.'); } }, 2500);
+    };
+    await e.pc.setRemoteDescription(d.sdp); for (const i of e.hielo.splice(0)) e.pc.addIceCandidate(i).catch(() => {});
+    await e.pc.setLocalDescription(); telefono?.mandar({ n: e.n, sdp: e.pc.localDescription });
+  } else if (d.ice) { const e = entrante?.n === d.n ? entrante : remota?.n === d.n ? remota : null; if (e) e.pc.remoteDescription ? e.pc.addIceCandidate(d.ice).catch(() => {}) : e.hielo.push(d.ice); }
+}
+const enlaceOtro = () => `${location.origin}/telefono.html#${clave}`;
+function unir(nueva = false) {
+  telefono?.cerrar(); clave = claveSala(nueva);
+  const q = qrcode(0, 'M'); q.addData(enlaceOtro()); q.make();
+  const n = q.getModuleCount(), l = $('qr'), x = Object.assign(l, { width: (n + 8) * 6, height: (n + 8) * 6 }).getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, l.width, l.height); x.fillStyle = '#000';
+  for (let f = 0; f < n; f++) for (let k = 0; k < n; k++) if (q.isDark(f, k)) x.fillRect((k + 4) * 6, (f + 4) * 6, 6, 6);
+  telefono = sala(clave, 'estudio', d => recibir(d).catch(() => {}), (si, otro) => { if (otro) { telefono = null; estadoOtro('El estudio se abrió en otra ventana. Cierre esta o vuelva a tocar «Añadir otro teléfono».'); } else if (!si && !remota) estadoOtro('Sin internet. Reintentando…'); });
+}
+$('anadir').onclick = () => { if (!telefono) { estadoOtro('Esperando al otro teléfono…'); unir(); } $('otro').showModal(); };
+$('listo').onclick = () => $('otro').close();
+$('quitar').onclick = () => { colgar(); unir(true); estadoOtro('Teléfono quitado. El código de antes ya no sirve.'); };
+$('enviar').onclick = async () => {
+  if (navigator.share) { try { return await navigator.share({ title: 'Cámara del estudio', url: enlaceOtro() }); } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(enlaceOtro()); estadoOtro('Enlace copiado. Péguelo en un mensaje al otro teléfono.'); } catch { estadoOtro(enlaceOtro()); }
+};
+// Si ya se había unido un teléfono antes, vuelve solo al abrir el estudio.
+try { if (localStorage.getItem('sala')) { estadoOtro('Esperando al otro teléfono…'); unir(); } } catch { /* sin memoria */ }
 
 // ---- Segunda pantalla ----
 let otra = null;

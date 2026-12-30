@@ -36,6 +36,9 @@ textarea { resize: vertical }
 .fila input { flex: 1; min-width: 0; accent-color: var(--azul) }
 output { min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums }
 #hecha { display: grid; gap: 10px } #ver { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px } #hecha button { flex: 1 }
+#otro { margin: auto; width: min(92vw, 380px); max-height: 94dvh; overflow: auto; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--tinta); padding: 20px } #otro::backdrop { background: rgb(0 0 0 / .7) }
+#otro[open] { display: grid; gap: 14px; text-align: center } #otro button { flex: 1; background-color: #24314c } #otro .fuerte { background-color: var(--azul) }
+#qr { width: min(100%, 230px); margin: auto; border-radius: 8px; image-rendering: pixelated } #otro-estado { color: #9ec9ff; min-height: 1.45em }
 /* Celular: la imagen y las escenas siempre a la vista, y los controles al alcance del pulgar. */
 #barra { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--borde) }
 #barra button { min-height: 54px; padding: 6px; white-space: normal; line-height: 1.2; background: #24314c } #barra #grabar { background: var(--rojo); border-color: var(--rojo) } #barra #silencio[aria-pressed=true] { background: var(--rojo) }
