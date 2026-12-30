@@ -5,48 +5,38 @@
 <title>Pantalla</title>
 <link rel="icon" href="/icono.svg">
 <style>
-  :root { --fondo: #000; --tinta: #fff; --realce: #f2c66d; --suave: #a8a8a8; --letra: Georgia, 'Times New Roman', serif }
-  [data-tema=azul] { --fondo: #0b1d3a }
-  [data-tema=blanco] { --fondo: #fff; --tinta: #14181f; --realce: #1c4f9c; --suave: #5c6470 }
+  :root { --fondo: #000; --tinta: #fff; --realce: #f2c66d; --letra: Georgia, 'Times New Roman', serif }
+  :is([data-tema=azul], [data-tema=rio]) { --fondo: #081d44 }
+  [data-tema=blanco] { --fondo: #fff; --tinta: #14181f; --realce: #1c4f9c }
   [data-tipo=sans] { --letra: system-ui, 'Segoe UI', Arial, sans-serif }
   /* Sobre una foto siempre va texto claro con un velo oscuro. */
-  [data-imagen=si] { --fondo: #000; --tinta: #fff; --realce: #f2c66d; --suave: #d0d0d0 }
+  [data-imagen=si] { --velo: rgb(0 0 0 / .55); --fondo: #000; --tinta: #fff; --realce: #f2c66d }
   * { box-sizing: border-box; margin: 0 }
   html, body { height: 100%; background: var(--fondo); color: var(--tinta); overflow: hidden; cursor: none }
-  body::before { content: ''; position: fixed; inset: 0; background: linear-gradient(rgb(0 0 0 / .55), rgb(0 0 0 / .55)), var(--imagen) center / cover; display: none }
-  [data-imagen=si] body::before { display: block }
+  body::before { content: ''; position: fixed; inset: 0; background: linear-gradient(var(--velo, transparent) 0 0), var(--imagen) center / cover; display: none }
+  :is([data-imagen=si], [data-tema=rio]) body::before { display: block }
   #logo { position: fixed; right: 3vw; bottom: 4vh; max-height: 11vh; max-width: 16vw }
-  main { position: relative; height: 100%; padding: 5vh 6vw 4vh; display: grid; grid-template-rows: 1fr auto auto; opacity: 0; transition: opacity .35s }
+  main { position: relative; height: 100%; padding: 5vh 6vw 4vh; display: grid; grid-template-rows: 1fr auto; opacity: 0; transition: opacity .35s }
   main.visible { opacity: 1 }
   #caja { min-height: 0; display: flex; align-items: center; overflow: hidden }
   #texto { width: 100%; font: 400 40px/1.28 var(--letra); text-wrap: pretty }
   #texto sup { font-size: .5em; color: var(--realce); margin-right: .25em; line-height: 0 }
   #referencia { font: 700 max(28px, 6vh)/1.2 system-ui, sans-serif; color: var(--realce); padding-top: 3vh }
-  #credito { font: 400 max(10px, 1.5vh)/1.4 system-ui, sans-serif; color: var(--suave); padding-top: 1.2vh }
-  #referencia, #credito { padding-right: 18vw }
+  #referencia { padding-right: 18vw }
   [data-alinear=centro] main { text-align: center }
-  [data-alinear=centro] :is(#referencia, #credito) { padding-inline: 18vw }
+  [data-alinear=centro] #referencia { padding-inline: 18vw }
   #inicio { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; font: 400 24px/1.5 system-ui, sans-serif; background: #000; cursor: pointer; border: 0; color: #fff; width: 100% }
   [hidden] { display: none !important }
   @media (prefers-reduced-motion: reduce) { main { transition: none } }
 </style>
-<main id="marco"><div id="caja"><p id="texto"></p></div><p id="referencia"></p><p id="credito"></p></main>
+<main id="marco"><div id="caja"><p id="texto"></p></div><p id="referencia"></p></main>
 <img id="logo" alt="" hidden>
 <button id="inicio">Pantalla lista.<br>Toque o haga clic para verla completa.</button>
 <script type="module">
   import { conectar } from '/conexion.js';
-  import { aplicar, escribirVersos } from '/estilo.js';
+  import { aplicar, encajar, escribirVersos, sobreBlanco } from '/estilo.js';
   const $ = id => document.getElementById(id), sala = location.hash.slice(1);
-  // La letra más grande que cabe.
-  function ajustar() {
-    let a = 16, b = Math.round(innerHeight * .2);
-    while (a < b) {
-      const m = Math.ceil((a + b) / 2);
-      $('texto').style.fontSize = m + 'px';
-      if ($('texto').offsetHeight <= $('caja').clientHeight && $('texto').scrollWidth <= $('caja').clientWidth) a = m; else b = m - 1;
-    }
-    $('texto').style.fontSize = a + 'px';
-  }
+  const ajustar = () => encajar($('texto'), $('caja'), innerHeight * .2);
   const lista = () => { $('inicio').hidden = true; sessionStorage.setItem('lista', '1'); };
   if (window.obsstudio || sessionStorage.getItem('lista')) lista(); // en OBS no se puede hacer clic
   function pintar(e) {
@@ -56,10 +46,9 @@
     // Sin texto propio, al menos la cita en grande para buscarla en la Biblia.
     if (e.externo) $('texto').textContent = e.referencia; else escribirVersos($('texto'), e.versos);
     $('referencia').textContent = e.externo ? '' : `${e.referencia} · ${e.version}`;
-    $('credito').textContent = e.credito || '';
     ajustar();
   }
-  conectar(sala, 'pantalla', { alRecibir(m) { if (m.estilo) aplicar(sala, m.estilo, e => e.tema === 'blanco' && !e.fondo); if (m.estado) pintar(m.estado); else ajustar(); } });
+  conectar(sala, 'pantalla', { alRecibir(m) { if (m.estilo) aplicar(sala, m.estilo, sobreBlanco); if (m.estado) pintar(m.estado); else ajustar(); } });
   addEventListener('resize', ajustar);
   const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
   addEventListener('click', () => {

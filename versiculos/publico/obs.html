@@ -5,8 +5,8 @@
 <link rel="icon" href="/icono.svg">
 <style>
   /* Fondo transparente: OBS lo pone encima de la cámara. Medidas relativas al tamaño de la fuente en OBS. */
-  :root { --panel: rgb(8 12 20 / .86); --tinta: #fff; --realce: #f2c66d; --suave: #c4c8d0; --letra: Georgia, 'Times New Roman', serif }
-  [data-obspanel=claro] { --panel: rgb(255 255 255 / .92); --tinta: #14181f; --realce: #1c4f9c; --suave: #4c5460 }
+  :root { --panel: rgb(8 12 20 / .86); --tinta: #fff; --realce: #f2c66d; --letra: Georgia, 'Times New Roman', serif }
+  [data-obspanel=claro] { --panel: rgb(255 255 255 / .92); --tinta: #14181f; --realce: #1c4f9c }
   [data-obspanel=sin] { --panel: transparent }
   [data-obspanel=sin] main { text-shadow: 0 0 .15em #000, 0 0 .4em #000, 0 .05em .1em #000 }
   [data-tipo=sans] { --letra: system-ui, 'Segoe UI', Arial, sans-serif }
@@ -22,8 +22,20 @@
   #referencia { font: 700 3.4vh/1.2 system-ui, sans-serif; color: var(--realce) }
   #texto { font: 400 4.6vh/1.3 var(--letra); margin-top: 1vh; text-wrap: pretty }
   #texto sup { font-size: .55em; color: var(--realce); margin-right: .25em; line-height: 0 }
-  #credito { font: 400 1.5vh/1.3 system-ui, sans-serif; color: var(--suave); margin-top: 1vh }
   #logo { float: right; max-height: 7vh; max-width: 14vw; margin: 0 0 1vh 2vw }
+  #caja { display: contents }
+  /* Pantalla completa: solo el versículo, la cita y el logo, sobre el fondo elegido. */
+  [data-obslugar=completa] { --fondo: #081d44; --tinta: #fff; --realce: #f2c66d }
+  [data-obslugar=completa][data-tema=liso] { --fondo: #000 }
+  [data-obslugar=completa][data-tema=blanco] { --fondo: #fff; --tinta: #14181f; --realce: #1c4f9c }
+  [data-obslugar=completa][data-imagen=si] { --velo: rgb(0 0 0 / .55); --fondo: #000; --tinta: #fff; --realce: #f2c66d }
+  [data-obslugar=completa] main { inset: 0; padding: 6vh 6vw 5vh; border-radius: 0; background: var(--fondo); display: flex; flex-direction: column; text-shadow: none }
+  :is([data-tema=rio], [data-imagen=si])[data-obslugar=completa] main { background: linear-gradient(var(--velo, transparent) 0 0), var(--imagen) center / cover var(--fondo) }
+  [data-obslugar=completa] #caja { display: flex; align-items: center; flex: 1; min-height: 0; overflow: hidden }
+  [data-obslugar=completa] #texto { width: 100%; margin: 0; line-height: 1.28 }
+  [data-obslugar=completa] #referencia { order: 2; font-size: 6vh; padding: 3vh 18vw 0 0 }
+  [data-obslugar=completa][data-alinear=centro] #referencia { padding-left: 18vw }
+  [data-obslugar=completa] #logo { position: absolute; right: 3vw; bottom: 4vh; margin: 0; max-height: 11vh; max-width: 16vw }
   /* Entrada: el video del logo cubre todo mientras empieza la transmisión. */
   #entrada { position: fixed; inset: 0; background: #050e20; opacity: 0; transition: opacity .7s }
   [data-escena=entrada] #entrada { opacity: 1 }
@@ -45,10 +57,10 @@
   <img src="/emblema.png" alt=""><div><p id="nombre"></p><p id="linea"></p></div>
 </section>
 <section id="entrada"><video id="video" muted loop playsinline></video><p id="mensaje"></p></section>
-<main id="marco"><img id="logo" alt="" hidden><p id="referencia"></p><p id="texto"></p><p id="credito"></p></main>
+<main id="marco"><img id="logo" alt="" hidden><p id="referencia"></p><div id="caja"><p id="texto"></p></div></main>
 <script type="module">
   import { conectar } from '/conexion.js';
-  import { aplicar, escribirVersos } from '/estilo.js';
+  import { aplicar, encajar, escribirVersos, sobreBlanco } from '/estilo.js';
   const $ = id => document.getElementById(id), sala = location.hash.slice(1);
   const raiz = document.documentElement, VIDEO = '/entrada.mp4';
   let lineas = [], turno = 0;
@@ -69,20 +81,20 @@
   }, 7000);
   // Los pasajes largos bajan de letra para no tapar demasiado video.
   function ajustar() {
+    if (raiz.dataset.obslugar === 'completa') return encajar($('texto'), $('caja'), innerHeight * .2);
     const lado = /izquierda|derecha/.test(document.documentElement.dataset.obslugar);
     let t = { grande: 5.6, pequena: 3.8 }[document.documentElement.dataset.letra] || 4.6;
     do { $('texto').style.fontSize = t + 'vh'; t -= .2; } while ($('marco').offsetHeight > innerHeight * (lado ? .86 : .4) && t > 2.2);
   }
   conectar(sala, 'pantalla', { alRecibir({ estilo, directo, estado: e }) {
-    if (estilo) aplicar(sala, estilo, x => x.obsPanel === 'claro');
+    if (estilo) aplicar(sala, estilo, x => x.obsLugar === 'completa' ? sobreBlanco(x) : x.obsPanel === 'claro');
     if (directo) escena(directo);
     if (e) {
       raiz.dataset.verso = e.visible ? 'si' : 'no';
       $('marco').classList.toggle('visible', e.visible);
       if (e.visible) {
-        $('referencia').textContent = `${e.referencia} · ${e.version}`;
-        escribirVersos($('texto'), e.versos);
-        $('credito').textContent = e.credito || '';
+        $('referencia').textContent = e.externo ? '' : `${e.referencia} · ${e.version}`;
+        if (e.externo) $('texto').textContent = e.referencia; else escribirVersos($('texto'), e.versos);
       }
     }
     ajustar();

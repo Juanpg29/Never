@@ -2,9 +2,9 @@
 export const OPCIONES = {
   letra: ['normal', 'grande', 'pequena'],
   tipo: ['serif', 'sans'],
-  tema: ['negro', 'azul', 'blanco'],
+  tema: ['rio', 'liso', 'azul', 'blanco'],
   alinear: ['izquierda', 'centro'],
-  obsLugar: ['abajo', 'arriba', 'izquierda', 'derecha'],
+  obsLugar: ['completa', 'franja', 'arriba', 'izquierda', 'derecha'],
   obsPanel: ['oscuro', 'claro', 'sin'],
   ortografia: ['actual', 'antigua'],
   marca: ['si', 'no'],
@@ -37,11 +37,25 @@ export function aplicar(sala, estilo, claro) {
   const e = completar(estilo), raiz = document.documentElement;
   for (const k of Object.keys(OPCIONES)) raiz.dataset[k.toLowerCase()] = e[k];
   raiz.dataset.imagen = e.fondo ? 'si' : 'no';
-  raiz.style.setProperty('--imagen', e.fondo ? `url("${rutaImagen(sala, 'fondo', e.fondo)}")` : 'none');
+  raiz.style.setProperty('--imagen', e.fondo ? `url("${rutaImagen(sala, 'fondo', e.fondo)}")` : 'url(/fondo.svg)');
   const logo = document.getElementById('logo');
   // Sin logo propio va el de la iglesia, en blanco o azul marino según el fondo.
   logo.hidden = !e.logo && e.marca === 'no';
   if (!logo.hidden) logo.src = e.logo ? rutaImagen(sala, 'logo', e.logo) : claro(e) ? '/logo-azul.png' : '/logo-blanco.png';
+}
+
+/** Si el logo va sobre blanco en una pantalla completa. */
+export const sobreBlanco = e => e.tema === 'blanco' && !e.fondo;
+
+/** La letra más grande con la que el texto cabe entero en su caja. */
+export function encajar(texto, caja, maximo) {
+  let a = 16, b = Math.round(maximo);
+  while (a < b) {
+    const m = Math.ceil((a + b) / 2);
+    texto.style.fontSize = m + 'px';
+    if (texto.offsetHeight <= caja.clientHeight && texto.scrollWidth <= caja.clientWidth) a = m; else b = m - 1;
+  }
+  texto.style.fontSize = a + 'px';
 }
 
 /** Escribe los versículos con su número delante, si hay más de uno. */

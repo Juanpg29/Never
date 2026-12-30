@@ -181,7 +181,7 @@ $('micro').onclick = () => {
 const NOTAS = {
   entrada: 'Se ve el video del logo. Los versículos no salen en OBS hasta que cambie.',
   banner: 'Se ve el banner abajo. Al mostrar un versículo se aparta y luego vuelve.',
-  camara: 'Solo se ve la cámara, y los versículos cuando los muestre.',
+  camara: 'Se ve la cámara, y los versículos cuando los muestre.',
 };
 function pintarDirecto() {
   const d = datos.directo;
@@ -301,13 +301,18 @@ $('guardar').addEventListener('input', () => { if (!$('nueva').value && !$('pasa
 
 // ---- Apariencia ----
 const campos = [...$('estilo').querySelectorAll('select')];
+let sinGuardar = 0, turno = Promise.resolve();
 function pintarEstilo() {
-  for (const s of campos) s.value = datos.estilo[s.name];
+  // Con cambios en camino, la respuesta de uno no deshace el siguiente.
+  if (!sinGuardar) for (const s of campos) s.value = datos.estilo[s.name];
   for (const b of document.querySelectorAll('[data-quitar]')) b.hidden = !datos.estilo[b.dataset.quitar];
 }
 const contarEstilo = r => { $('estadoestilo').textContent = r.hecho ? 'Guardado. Ya se ve en las pantallas.' : r.aviso; };
 for (const s of campos) s.onchange = async () => {
-  const r = await cambiar({ estilo: Object.fromEntries(campos.map(c => [c.name, c.value])) });
+  sinGuardar++;
+  turno = turno.then(() => cambiar({ estilo: Object.fromEntries(campos.map(c => [c.name, c.value])) }));
+  const r = await turno;
+  sinGuardar--; pintarEstilo();
   contarEstilo(r);
   // El tamaño y la ortografía cambian el texto que ya está en pantalla.
   if (r.hecho && ['letra', 'ortografia'].includes(s.name) && ultimo?.visible) decir(ultimo.cita);

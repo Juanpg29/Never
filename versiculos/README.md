@@ -9,6 +9,8 @@ Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la igl
   - *Banner*: el nombre de la iglesia abajo, con líneas que van rotando. Se aparta mientras hay un versículo.
   - *Solo cámara*: nada encima, salvo los versículos.
 
+  El versículo sale a pantalla completa, solo con la cita y el logo, sobre un fondo azul con el río del logo (`fondo.svg`). En *Apariencia* se puede cambiar el fondo o ponerlo en un recuadro sobre la cámara.
+
 ## Qué entiende
 
 - Citas: «Juan 3 con 16», «Romanos 8 del 28 al 30», «Salmo 23 completo», «Mateo 5 versículo 3 en adelante», «Juan 3:16 al capítulo 4 versículo 2».
