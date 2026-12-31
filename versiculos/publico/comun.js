@@ -30,7 +30,7 @@ export async function encoger(archivo, ancho, alto, tipo) {
 }
 export const cargar = async tarea => { while (!await tarea().catch(() => false)) await new Promise(f => setTimeout(f, 3000)); };
 /** Abre la ventana del proyector; `cual` es 0 para el segundo monitor, 1 para el tercero…, si el navegador deja saberlo. */
-export async function abrirPantalla(sala, { ruta = 'pantalla', nombre = 'pantalla', cual = 0 } = {}) {
+export async function abrirPantalla(sala, { ruta = 'pantalla', busca = '', nombre = 'pantalla', cual = 0 } = {}) {
   let lugar = 'popup,width=1000,height=600';
   try {
     if (window.getScreenDetails && screen.isExtended) {
@@ -38,5 +38,5 @@ export async function abrirPantalla(sala, { ruta = 'pantalla', nombre = 'pantall
       if (s) lugar = `popup,fullscreen,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}`;
     }
   } catch { /* sin permiso: se arrastra a mano */ }
-  return window.open(`/${ruta}#${sala}`, nombre, lugar);
+  return window.open(`/${ruta}${busca}#${sala}`, nombre, lugar);
 }

@@ -7,6 +7,8 @@ Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la igl
   - En un canto, una línea en blanco separa las láminas y escribir solo «Coro» lo repite.
   - Lo que se quita del programa queda en «Biblioteca», para otro culto.
   - Si se cae el internet, la pantalla abierta desde esa misma computadora sigue funcionando con lo que ya cargó.
+  - Hay tres capas que se ponen y se quitan por separado: el fondo (en movimiento, foto o video propio), la lámina y un mensaje encima de todo. Los videos, de hasta 80 MB, se guardan en trozos.
+  - Cada pantalla tiene nombre y recuerda qué muestra: *público*, *escenario* o *pasillo* (anuncios que rotan solos, aparte del culto). Se cambia desde el control, sin tocar la pantalla; «Identificar» pone el nombre en cada una.
   - Los cantos, anuncios y fotos no salen en OBS; los versículos sí.
 - **Pantalla** (`/pantalla#sala`): a tamaño completo, para proyector o televisor.
 - **Escenario** (`/escenario#sala`): para músicos y predicador: lo que está en pantalla, lo que sigue, la hora y la cuenta regresiva.

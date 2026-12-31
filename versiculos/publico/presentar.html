@@ -6,6 +6,7 @@
 <title>Presentar · ICM Rivieras de Cupey</title>
 <link rel="icon" href="/icono.svg">
 <link rel="stylesheet" href="/estilos.css">
+<link rel="stylesheet" href="/fondos.css">
 <link rel="stylesheet" href="/presentar.css">
 </head>
 <body>
@@ -13,6 +14,7 @@
   <button id="ver-programa" aria-expanded="false" aria-controls="programa">Programa</button>
   <img src="/emblema.png" alt="" width="32" height="32">
   <h1>Presentar</h1>
+  <button id="ver-mas" aria-expanded="false" aria-controls="herramientas">Más</button>
   <a class="boton" href="/">Versículos por voz</a>
   <button id="conectar"><i id="luz"></i><span id="cuenta" role="status">Conectando…</span></button>
 </header>
@@ -28,10 +30,16 @@
       <p id="sin-guardados" class="nota"></p>
     </div>
   </aside>
-  <section id="centro" aria-label="Láminas">
-    <div id="laminas"></div>
-    <p id="nada" class="nota"></p>
-  </section>
+  <div id="medio">
+    <section id="centro" aria-label="Láminas">
+      <div id="laminas"></div>
+      <p id="nada" class="nota"></p>
+    </section>
+    <section id="medios" aria-label="Fondos">
+      <div class="titulo"><h2>Fondos</h2><label class="boton" for="subir-fondo">+ Subir foto o video</label><input id="subir-fondo" type="file" accept="image/*,video/*"></div>
+      <div id="fondos"></div>
+    </section>
+  </div>
   <section id="ahora" aria-label="En las pantallas">
     <div id="marco"><iframe id="monitor" title="Lo que se ve en las pantallas" tabindex="-1"></iframe></div>
     <p id="sigue" role="status"></p>
@@ -41,11 +49,30 @@
       <button id="limpiar">Limpiar</button>
       <button id="logo">Logo</button>
     </div>
+    <div id="capas" role="group" aria-label="Quitar una capa">
+      <button data-capa="todo">Quitar todo</button><button data-capa="lamina">Lámina</button><button data-capa="fondo">Fondo</button><button data-capa="mensaje">Mensaje</button>
+    </div>
     <form id="rapido">
       <label for="cita">Mostrar un versículo ya</label>
       <div class="linea"><input id="cita" autocomplete="off" placeholder="Juan 3:16"><button>Mostrar</button></div>
     </form>
     <p id="aviso" role="alert" hidden></p>
+    <div id="herramientas">
+    <form id="f-aviso">
+      <label for="mensaje">Mensaje sobre la pantalla</label>
+      <div class="linea"><input id="mensaje" maxlength="160" autocomplete="off" placeholder="Favor mover el auto…"><button id="m-ir">Mostrar</button></div>
+    </form>
+    <section id="s-pasillo">
+      <div class="titulo"><h2>Pasillo</h2><button id="p-quitar" hidden>Detener</button></div>
+      <p id="p-nota" class="nota"></p>
+      <label id="p-cada" hidden>Cambia cada<select id="cada"><option value="5">5 segundos</option><option value="8" selected>8 segundos</option><option value="12">12 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label>
+    </section>
+    <section id="s-pantallas">
+      <div class="titulo"><h2>Pantallas</h2><button id="identificar">Identificar</button></div>
+      <ul id="lista-pantallas"></ul>
+    </section>
+    <a class="boton" id="a-voz" href="/">Versículos por voz</a>
+    </div>
     <label id="zoom">Tamaño de las láminas<input id="tamano" type="range" min="140" max="380" step="10" value="220"></label>
   </section>
 </main>
@@ -54,15 +81,16 @@
   <form id="f">
     <h2 id="ficha-t">Añadir al programa</h2>
     <div id="tipos" role="group" aria-label="Qué es">
-      <button type="button" data-tipo="canto">Canto</button><button type="button" data-tipo="versiculo">Versículo</button><button type="button" data-tipo="anuncio">Anuncio</button><button type="button" data-tipo="fotos">Fotos</button><button type="button" data-tipo="cuenta">Cuenta regresiva</button>
+      <button type="button" data-tipo="canto">Canto</button><button type="button" data-tipo="versiculo">Versículo</button><button type="button" data-tipo="anuncio">Anuncio</button><button type="button" data-tipo="fotos">Fotos</button><button type="button" data-tipo="video">Video</button><button type="button" data-tipo="cuenta">Cuenta regresiva</button>
     </div>
-    <label data-para="canto anuncio fotos">Título<input id="f-titulo" maxlength="100" autocomplete="off"></label>
+    <label data-para="canto anuncio fotos video">Título<input id="f-titulo" maxlength="100" autocomplete="off"></label>
     <label data-para="versiculo">Cita<input id="f-cita" autocomplete="off" placeholder="Salmo 23"></label>
     <label data-para="canto">Letra<textarea id="f-letra" rows="10" maxlength="6000" placeholder="Primera estrofa&#10;…&#10;&#10;Coro&#10;…&#10;&#10;Segunda estrofa&#10;…&#10;&#10;Coro"></textarea></label>
     <p class="nota" data-para="canto">Deje una línea en blanco entre láminas. Para repetir el coro basta escribir «Coro». <b id="f-cuantas"></b></p>
     <label data-para="anuncio">Texto<textarea id="f-texto" rows="4" maxlength="400" placeholder="Viernes, 7:30 p. m."></textarea></label>
     <div data-para="fotos"><label>Fotos<input id="f-fotos" type="file" accept="image/*" multiple></label>
       <p class="nota">Para usar un PowerPoint, guárdelo como imágenes JPG y súbalas aquí.</p><div id="f-puestas"></div></div>
+    <div data-para="video"><label>Video<input id="f-video" type="file" accept="video/*"></label><p class="nota">Hasta 80 MB. Sale con su sonido por la computadora que lo proyecta.</p></div>
     <label data-para="cuenta">Mensaje<input id="f-mensaje" maxlength="60" autocomplete="off" placeholder="Comenzamos en"></label>
     <div class="dos" data-para="cuenta"><label>Minutos<input id="f-minutos" type="number" min="1" max="180" value="5"></label><label>O hasta esta hora<input id="f-hora" type="time"></label></div>
     <p id="f-estado" role="alert"></p>
@@ -72,9 +100,8 @@
 
 <dialog id="pantallas" aria-labelledby="p-t">
   <h2 id="p-t">Conectar pantallas</h2>
-  <p>Puede usar todas las que necesite, y mezclar cables con internet.</p>
+  <p>Puede usar todas las que necesite, y mezclar cables con internet. En «Pantallas» se elige qué muestra cada una: público, escenario o pasillo.</p>
   <h3>Pantallas del público</h3>
-  <p class="nota">Todas muestran lo mismo.</p>
   <button id="abrir" class="fuerte">Abrir en un proyector o televisor por cable</button>
   <label for="e-pantalla">Televisor con internet u otra computadora: abra este enlace en su navegador</label>
   <div class="linea"><input id="e-pantalla" readonly><button data-copiar="e-pantalla">Copiar</button></div>

@@ -15,15 +15,18 @@
   #sigue { border-top: 2px solid #3a3f49; align-items: start; padding-top: 1.5vh; flex-direction: column } #sigue small { font: 700 3vh/1.2 system-ui, sans-serif; color: #9aa3b2; width: 100% }
   #sigue div { flex: 1; min-height: 0; width: 100%; overflow: hidden } #sigue p { color: #ffd479; font-weight: 600 }
   #inicio { position: fixed; inset: 0; border: 0; background: #000; color: #fff; font: 400 24px/1.5 system-ui, sans-serif; width: 100%; cursor: pointer }
+  #nota { position: fixed; inset: auto 0 0; padding: 1.2vh 3vw; background: #7a1f1f; font: 700 4.5vh/1.2 system-ui, sans-serif }
   .limpia #texto { color: #6d7582 } [hidden] { display: none !important }
 </style>
 <header><span id="que"></span><span id="cuenta" hidden></span><span id="hora"></span></header>
 <div class="caja" id="ahora"><p id="texto"></p></div>
 <div class="caja" id="sigue"><small>Sigue</small><div id="cajasigue"><p id="luego"></p></div></div>
+<p id="nota" hidden></p>
 <button id="inicio">Pantalla de escenario lista.<br>Toque o haga clic para verla completa.</button>
 <script type="module">
   import { conectar } from '/conexion.js';
   import { encajar } from '/estilo.js';
+  import { identificar, irAlPapel, quienSoy } from '/pantallas.js';
   import { reloj } from '/programa.js';
   const $ = id => document.getElementById(id);
   let e = { visible: false };
@@ -31,8 +34,8 @@
   if (sessionStorage.getItem('lista')) listo();
   function pintar() {
     if (e.visible) listo();
-    const l = e.lamina, texto = !e.visible ? 'Pantalla limpia' : l ? { foto: 'Foto', logo: 'Logo' }[l.tipo] || [l.titulo, l.texto].filter(Boolean).join('\n') : (e.versos || []).map(v => (e.versos.length > 1 ? (v.num ?? v.n) + ' ' : '') + v.texto).join(' ') || e.referencia;
-    document.body.classList.toggle('limpia', !e.visible || ['foto', 'logo'].includes(l?.tipo));
+    const l = e.lamina, texto = !e.visible ? 'Pantalla limpia' : l ? { foto: 'Foto', logo: 'Logo', video: 'Video' }[l.tipo] || [l.titulo, l.texto].filter(Boolean).join('\n') : (e.versos || []).map(v => (e.versos.length > 1 ? (v.num ?? v.n) + ' ' : '') + v.texto).join(' ') || e.referencia;
+    document.body.classList.toggle('limpia', !e.visible || ['foto', 'logo', 'video'].includes(l?.tipo));
     $('que').textContent = e.visible ? [e.referencia, l?.nombre].filter(Boolean).join(' · ') : '';
     $('texto').textContent = texto; $('luego').textContent = e.sigue || ''; $('sigue').hidden = !e.sigue;
     encajar($('texto'), $('ahora'), innerHeight * .13); encajar($('luego'), $('cajasigue'), innerHeight * .075); reloj2();
@@ -41,7 +44,7 @@
     $('hora').textContent = new Date().toLocaleTimeString('es-PR', { hour: 'numeric', minute: '2-digit' });
     const q = e.visible && e.lamina?.fin ? e.lamina.fin - vivo.ahora() : 0; $('cuenta').hidden = q <= 0; $('cuenta').textContent = reloj(q - 250);
   }
-  const vivo = conectar(location.hash.slice(1), 'escenario', { alRecibir(m) { if (m.estado) { e = m.estado; pintar(); } } });
+  const yo = quienSoy(), vivo = conectar(location.hash.slice(1), 'escenario', { yo, alRecibir(m) { if (m.soy) irAlPapel(m.soy.papel, yo); if (m.identificar) identificar(m.identificar); if (m.capas) { $('nota').textContent = m.capas.mensaje || ''; $('nota').hidden = !m.capas.mensaje; } if (m.estado) { e = m.estado; pintar(); } } });
   setInterval(reloj2, 200); addEventListener('resize', pintar);
   const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
   addEventListener('click', () => { listo(); document.documentElement.requestFullscreen?.().catch(() => {}); despierta(); });

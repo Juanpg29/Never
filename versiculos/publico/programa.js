@@ -1,5 +1,7 @@
 // El programa del culto: qué se puede presentar y cómo se parte en láminas.
-export const TIPOS = { canto: 'Canto', versiculo: 'Versículo', anuncio: 'Anuncio', fotos: 'Fotos', cuenta: 'Cuenta regresiva' };
+export const TIPOS = { canto: 'Canto', versiculo: 'Versículo', anuncio: 'Anuncio', fotos: 'Fotos', cuenta: 'Cuenta regresiva', video: 'Video', fondo: 'Fondo' };
+export const VIDEOS = ['video/mp4', 'video/webm', 'video/quicktime'], TROZO = 1_400_000, TROZOS_MAXIMO = 60; // un video se guarda en trozos, que son sus «fotos»
+export const FONDOS = { agua: 'Agua', aurora: 'Aurora', amanecer: 'Amanecer', bosque: 'Bosque', vino: 'Vino', gris: 'Gris' };
 export const ES_ID = /^[a-z2-9]{10}$/;
 export const nuevoId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const FILAS = 6; // en una lámina; más, y desde el fondo no se lee
@@ -14,6 +16,7 @@ export function revisarPrograma(d) {
     if (!Array.isArray(d.poner) || d.poner.length > 100) return null;
     r.poner = d.poner.map(c => c && ES_ID.test(c.id) && Object.hasOwn(TIPOS, c.tipo) && ids(c.fotos || [], 60) && {
       id: c.id, tipo: c.tipo, titulo: String(c.titulo || '').trim().slice(0, 100), texto: String(c.texto || '').trim().slice(0, 6000), fotos: c.fotos || [],
+      ...VIDEOS.includes(c.video) && { video: c.video },
       minutos: Math.min(180, Math.max(1, Math.round(c.minutos) || 5)), hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora) ? c.hora : '',
     });
     if (!r.poner.every(Boolean)) return null;
@@ -52,6 +55,7 @@ export function laminas(c) {
   if (c.tipo === 'canto') return partirCanto(c.texto).map(l => ({ tipo: 'canto', ...l }));
   if (c.tipo === 'anuncio') return [{ tipo: 'anuncio', titulo: c.titulo, texto: c.texto }];
   if (c.tipo === 'fotos') return c.fotos.map(f => ({ tipo: 'foto', foto: f }));
+  if (c.tipo === 'video') return c.fotos.length ? [{ tipo: 'video', partes: c.fotos, mime: c.video }] : [];
   if (c.tipo === 'cuenta') return [{ tipo: 'cuenta', texto: c.texto || 'Comenzamos en' }];
   return [];
 }

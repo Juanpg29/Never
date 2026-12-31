@@ -1,0 +1,13 @@
+/* Fondos en movimiento, hechos aquí mismo: manchas de luz que se deslizan despacio. */
+.f { position: absolute; inset: 0; overflow: hidden; background: var(--a) }
+.f::before, .f::after { content: ''; position: absolute; inset: -45%; background: radial-gradient(closest-side at 32% 40%, var(--b), transparent), radial-gradient(closest-side at 72% 62%, var(--c), transparent); animation: deriva 26s ease-in-out infinite alternate; will-change: transform }
+.f::after { background: radial-gradient(closest-side at 62% 28%, var(--c), transparent), radial-gradient(closest-side at 28% 76%, var(--d), transparent); animation: deriva 37s ease-in-out infinite alternate-reverse; opacity: .8 }
+@keyframes deriva { from { transform: translate(-9%, -5%) rotate(-6deg) scale(1) } to { transform: translate(9%, 6%) rotate(9deg) scale(1.18) } }
+.f-agua { --a: #03142f; --b: #0b4f9e; --c: #066a8c; --d: #123a86 }
+.f-aurora { --a: #06112a; --b: #0c6b5c; --c: #3a2c8f; --d: #0b4a7d }
+.f-amanecer { --a: #1d0d24; --b: #8a3b1e; --c: #7a2450; --d: #9a5b14 }
+.f-bosque { --a: #06170f; --b: #14573a; --c: #4b5a12; --d: #0c4a4a }
+.f-vino { --a: #17060f; --b: #6d1232; --c: #41135c; --d: #7a1f1f }
+.f-gris { --a: #0e1014; --b: #333a47; --c: #20242d; --d: #454b57 }
+.quieto .f::before, .quieto .f::after { animation: none }
+@media (prefers-reduced-motion: reduce) { .f::before, .f::after { animation: none } }

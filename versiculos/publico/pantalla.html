@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pantalla</title>
 <link rel="icon" href="/icono.svg">
+<link rel="stylesheet" href="/fondos.css">
 <style>
   :root { --fondo: #000; --tinta: #fff; --realce: #f2c66d; --letra: Georgia, 'Times New Roman', serif }
   :is([data-tema=azul], [data-tema=rio]) { --fondo: #081d44 }
@@ -26,8 +27,13 @@
   [data-alinear=centro] main { text-align: center }
   [data-alinear=centro] #referencia { padding-inline: 18vw }
   #inicio { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; font: 400 24px/1.5 system-ui, sans-serif; background: #000; cursor: pointer; border: 0; color: #fff; width: 100% }
+  /* Capas: fondo detrás de la lámina, mensaje delante de todo */
+  #fondo { position: fixed; inset: 0; overflow: hidden } #fondo :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover } #fondo .velo::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .42) }
+  [data-capa=si] { --tinta: #fff; --realce: #ffd98a } [data-capa=si] main { text-shadow: 0 .3vh 1.6vh rgb(0 0 0 / .6) }
+  #mensaje { position: fixed; left: 0; right: 0; bottom: 0; padding: 2.2vh 21vw 2.2vh 4vw; background: rgb(7 22 48 / .94); border-top: .5vh solid #f2c66d; color: #fff; font: 700 5vh/1.2 system-ui, sans-serif; text-align: left }
+  body:has(#mensaje:not([hidden])) #logo { max-height: 8vh; bottom: 1.3vh; background: none; padding: 0 }
   /* Láminas del programa */
-  #foto, #entrada { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000 } #entrada { object-fit: cover; background: #071630 }
+  #foto, #video, #entrada { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000 } #entrada { object-fit: cover; background: #071630 }
   [data-lamina] main { text-align: center } [data-lamina] #caja { flex-direction: column; justify-content: center }
   [data-lamina] #texto { white-space: pre-line; text-wrap: balance; font-weight: 500 } [data-lamina] #referencia { padding: 0 }
   #titulo { font: 700 11vh/1.15 system-ui, sans-serif; color: var(--realce); padding-bottom: 4vh; text-wrap: balance; overflow-wrap: anywhere }
@@ -38,16 +44,19 @@
   [hidden] { display: none !important }
   @media (prefers-reduced-motion: reduce) { main { transition: none } }
 </style>
+<div id="fondo"></div>
 <main id="marco"><div id="caja"><p id="titulo" hidden></p><p id="texto"></p><p id="reloj" hidden></p></div><p id="referencia"></p></main>
-<img id="foto" alt="" hidden><video id="entrada" muted loop playsinline hidden></video>
+<img id="foto" alt="" hidden><video id="entrada" muted loop playsinline hidden></video><video id="video" playsinline hidden></video>
+<p id="mensaje" role="status" hidden></p>
 <img id="logo" alt="" hidden>
 <button id="inicio">Pantalla lista.<br>Toque o haga clic para verla completa.</button>
 <script type="module">
   import { conectar } from '/conexion.js';
   import { aplicar, encajar, escribirVersos, rutaImagen, sobreBlanco } from '/estilo.js';
-  import { ES_ID, reloj } from '/programa.js';
+  import { ES_ID, FONDOS, reloj } from '/programa.js';
+  import { bajarVideo, identificar, irAlPapel, pide, quienSoy } from '/pantallas.js';
   const $ = id => document.getElementById(id), sala = location.hash.slice(1), raiz = document.documentElement;
-  const esVista = location.search === '?vista' && parent !== window; // la miniatura dentro de «Presentar»
+  const esVista = location.search.startsWith('?vista') && parent !== window; // la miniatura dentro de «Presentar»
   let lamina = null, turno = 0, desfase = 0, vivo;
   const ahora = () => vivo ? vivo.ahora() : Date.now() + desfase;
   const ajustar = () => {
@@ -61,11 +70,18 @@
   if (esVista) $('inicio').hidden = true;
   else if (window.obsstudio || sessionStorage.getItem('lista')) lista(); // en OBS no se puede hacer clic
   const foto = id => ES_ID.test(id) ? rutaImagen(sala, 'foto-' + id, 1) : '';
-  function poner(e) {
+  function poner(e, direccion) {
     lamina = e.visible && e.lamina || null; const t = lamina?.tipo;
     if (t) raiz.dataset.lamina = t; else delete raiz.dataset.lamina;
-    $('marco').classList.toggle('visible', e.visible && t !== 'foto' && t !== 'logo');
+    $('marco').classList.toggle('visible', e.visible && t !== 'foto' && t !== 'logo' && t !== 'video');
     $('foto').hidden = t !== 'foto'; $('entrada').hidden = t !== 'logo';
+    const v = $('video'); v.hidden = t !== 'video';
+    if (t === 'video') {
+      v.muted = esVista; if (v.src !== direccion) v.src = direccion;
+      const va = Math.max(0, (ahora() - (lamina.desde || ahora())) / 1000); // quien llega tarde entra por donde va
+      const empezar = () => { v.currentTime = va < 1.5 ? 0 : Math.min(va, Math.max(0, v.duration - .1)); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); };
+      if (v.readyState) empezar(); else v.onloadedmetadata = empezar;
+    } else { v.pause(); v.onloadedmetadata = null; v.removeAttribute('src'); }
     if (t === 'foto') $('foto').src = foto(lamina.foto);
     if (t === 'logo') { $('entrada').src ||= '/entrada.mp4'; $('entrada').play().catch(() => {}); } else $('entrada').pause();
     $('reloj').hidden = t !== 'cuenta'; $('titulo').hidden = t !== 'anuncio' || !lamina.titulo;
@@ -89,20 +105,50 @@
     if (e.visible && !esVista) lista();
     // La foto se baja antes de cambiar, para que no se vea la pantalla vacía.
     if (f) { const i = new Image(); i.src = f; await Promise.race([i.decode().catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (mio !== turno) return; }
+    let direccion = '';
+    if (e.visible && e.lamina?.tipo === 'video') { try { direccion = await bajarVideo(foto, e.lamina.partes, e.lamina.mime); } catch { if (mio === turno) { antes = ''; setTimeout(refrescar, 3000); } return; } if (mio !== turno) return; }
+    if (e.precargaVideo) bajarVideo(foto, e.precargaVideo.partes, e.precargaVideo.mime).catch(() => {});
     if (foto(e.precarga)) new Image().src = foto(e.precarga);
-    if (document.startViewTransition && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.startViewTransition(() => { if (mio === turno) poner(e); }); for (const p of [v.ready, v.finished]) p.catch(() => {}); } else poner(e);
+    if (document.startViewTransition && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.startViewTransition(() => { if (mio === turno) poner(e, direccion); }); for (const p of [v.ready, v.finished]) p.catch(() => {}); } else poner(e, direccion);
   }
-  let apariencia = '', antes = '';
+  let apariencia = '', antes = '', papel = pide, publico = null, capas = {};
+  const yo = esVista ? '' : quienSoy();
   const llega = m => {
     // La vista previa recibe todo cada vez: solo se pinta lo que cambió.
-    const a = JSON.stringify(m.estilo), s = JSON.stringify(m.estado);
+    const a = JSON.stringify(m.estilo);
     if (m.estilo && a !== apariencia) { apariencia = a; aplicar(sala, m.estilo, sobreBlanco); ajustar(); }
-    if (m.estado && s !== antes) { antes = s; pintar(m.estado); }
+    if (m.soy) { irAlPapel(m.soy.papel, yo); papel = m.soy.papel; }
+    if (m.identificar) identificar(m.identificar);
+    if (m.estado) publico = m.estado;
+    if (m.capas) capas = m.capas;
+    if (m.capas || m.soy) ponerCapas();
+    refrescar();
   };
+  // ---- Qué toca aquí: lo del público, o los anuncios que rotan solos ----
+  function refrescar() {
+    const a = capas.anuncios, e = papel !== 'anuncios' ? publico : a?.laminas?.length ? a.laminas[Math.floor(Math.max(0, ahora() - a.desde) / 1000 / a.cada) % a.laminas.length] : { visible: false };
+    if (!e) return; const s = JSON.stringify(e); if (s !== antes) { antes = s; pintar(e); }
+  }
+  setInterval(() => { if (papel === 'anuncios') refrescar(); }, 250);
+  let capaPuesta = '';
+  async function ponerCapas() {
+    const f = papel === 'publico' ? capas.fondo : null, k = JSON.stringify(f || null), t = papel === 'publico' && capas.mensaje || '';
+    $('mensaje').textContent = t; $('mensaje').hidden = !t;
+    if (k === capaPuesta) return; capaPuesta = k;
+    const d = document.createElement('div');
+    try {
+      if (f?.clase in FONDOS) d.className = `f f-${f.clase}`;
+      else if (f?.foto) { d.className = 'velo'; const i = new Image(); i.src = foto(f.foto); await i.decode(); d.append(i); }
+      else if (f?.partes) { d.className = 'velo'; const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, autoplay: true }); v.src = await bajarVideo(foto, f.partes, f.mime); d.append(v); }
+    } catch { if (k === capaPuesta) capaPuesta = ''; return; } // se reintenta con el próximo cambio
+    if (k !== capaPuesta) return;
+    raiz.dataset.capa = d.className ? 'si' : 'no'; $('fondo').replaceChildren(d); d.querySelector('video')?.play().catch(() => {});
+    if (!f) $('fondo').replaceChildren();
+  }
   if (esVista) {
     addEventListener('message', e => { if (e.origin === location.origin && e.source === parent) { desfase = e.data.desfase || 0; llega(e.data); } });
     parent.postMessage('vista', location.origin);
-  } else vivo = conectar(sala, 'pantalla', { alRecibir: llega });
+  } else vivo = conectar(sala, pide, { yo, alRecibir: llega });
   // Con el proyector delante, las teclas (o el control de presentaciones) van a quien lo abrió.
   addEventListener('keydown', e => { if (/^(Arrow(Right|Left|Up|Down)|Page(Up|Down))$/.test(e.key) && window.opener) { e.preventDefault(); window.opener.postMessage({ tecla: e.key }, location.origin); } });
   addEventListener('resize', ajustar);

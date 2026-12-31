@@ -1,10 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import ARCHIVOS from './archivos.js';
 import { completar, completarDirecto } from './publico/estilo.js';
-import { revisarPrograma } from './publico/programa.js';
+import { ES_ID, revisarPrograma } from './publico/programa.js';
 import { ES_CLAVE, ES_SALA, salaDe } from './publico/sala.js';
 
-const ESTADO_MAXIMO = 60_000, VERSOS_MAXIMO = 500, LISTA_MAXIMO = 100, CUERPO_MAXIMO = 900_000, IMAGEN_MAXIMO = 1_500_000, CONEXIONES_MAXIMO = 60, COSAS_MAXIMO = 300, FOTOS_MAXIMO = 400;
+const ESTADO_MAXIMO = 60_000, VERSOS_MAXIMO = 500, LISTA_MAXIMO = 100, CUERPO_MAXIMO = 900_000, IMAGEN_MAXIMO = 1_500_000, CONEXIONES_MAXIMO = 60, COSAS_MAXIMO = 300, FOTOS_MAXIMO = 1200, PANTALLAS_MAXIMO = 80;
+const PAPELES = ['publico', 'escenario', 'anuncios'];
 const IMAGENES = ['image/jpeg', 'image/png', 'image/webp'];
 const ID = /^[A-Z1-3]{3}\.\d{1,3}\.\d{1,3}$/;
 const json = (dato, status = 200) => Response.json(dato, { status, headers: { 'cache-control': 'no-store' } });
@@ -66,7 +67,7 @@ export default {
       if (req.method === 'DELETE') return json(await objeto.guardarImagen(cual, null));
       if (req.method !== 'PUT') return json({ aviso: 'No permitido.' }, 405);
       const tipo = req.headers.get('content-type');
-      if (!IMAGENES.includes(tipo)) return json({ aviso: 'Use una imagen JPG, PNG o WebP.' }, 415);
+      if (!IMAGENES.includes(tipo) && !(cual.startsWith('foto-') && tipo === 'application/octet-stream')) return json({ aviso: 'Use una imagen JPG, PNG o WebP.' }, 415);
       const bytes = await req.arrayBuffer();
       if (!bytes.byteLength || bytes.byteLength > IMAGEN_MAXIMO) return json({ aviso: 'La imagen es demasiado grande.' }, 413);
       return json(await objeto.guardarImagen(cual, { tipo, bytes }));
@@ -156,20 +157,48 @@ export class Sala extends DurableObject {
     return { hecho: true };
   }
 
+  // ---- Pantallas: cada una tiene su nombre y lo que muestra, y lo recuerda aunque se apague. ----
+  async pantallas(menos) {
+    const sabidas = await this.ctx.storage.get('pantallas') || {}, vistas = new Set(), lista = [];
+    for (const w of this.ctx.getWebSockets('pantalla')) {
+      const d = w.deserializeAttachment(); if (w === menos || w.readyState !== 1 || !d) continue;
+      if (d.tipo === 'obs') { lista.push({ papel: 'obs', nombre: 'OBS' }); continue; }
+      if (d.id && vistas.has(d.id)) continue; vistas.add(d.id);
+      lista.push({ id: d.id, nombre: sabidas[d.id]?.nombre || 'Pantalla', papel: sabidas[d.id]?.papel || d.tipo });
+    }
+    return lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
+  }
+  async conocer(id, papel) {
+    const p = await this.ctx.storage.get('pantallas') || {};
+    if (!p[id]) {
+      const usados = new Set(Object.values(p).map(x => x.nombre)); let n = 1; while (usados.has('Pantalla ' + n)) n++;
+      p[id] = { nombre: 'Pantalla ' + n, papel };
+      const abiertas = new Set(this.ctx.getWebSockets('pantalla').map(w => w.deserializeAttachment()?.id));
+      for (const k of Object.keys(p)) if (Object.keys(p).length > PANTALLAS_MAXIMO && k !== id && !abiertas.has(k)) delete p[k];
+    }
+    p[id].vista = Date.now();
+    // Las que se abrieron una vez y no volvieron en un mes ya no guardan sitio.
+    for (const k of Object.keys(p)) if (Date.now() - (p[k].vista || 0) > 30 * 86_400_000) delete p[k];
+    await this.ctx.storage.put('pantallas', p);
+    return p[id];
+  }
+
   async fetch(req) {
     if (this.ctx.getWebSockets().length >= CONEXIONES_MAXIMO) return json({ aviso: 'Demasiadas pantallas.' }, 429);
-    const pide = new URL(req.url).searchParams.get('tipo'), tipo = ['control', 'escenario'].includes(pide) ? pide : 'pantalla';
+    const q = new URL(req.url).searchParams, pide = q.get('tipo'), tipo = ['control', 'obs', ...PAPELES].includes(pide) ? pide : 'publico', id = ES_ID.test(q.get('yo')) ? q.get('yo') : '';
     const { 0: cliente, 1: servidor } = new WebSocketPair();
-    this.ctx.acceptWebSocket(servidor, [tipo]);
+    this.ctx.acceptWebSocket(servidor, [tipo === 'control' ? 'control' : 'pantalla']);
+    servidor.serializeAttachment({ tipo, id });
+    const soy = id && PAPELES.includes(tipo) ? await this.conocer(id, tipo) : null;
     const { estilo, directo } = await this.leer();
-    servidor.send(JSON.stringify({ ahora: Date.now(), estilo, directo, estado: await this.ctx.storage.get('estado') || { visible: false } }));
-    this.contar();
+    servidor.send(JSON.stringify({ ahora: Date.now(), estilo, directo, ...soy && { soy }, capas: await this.ctx.storage.get('capas') || {}, estado: await this.ctx.storage.get('estado') || { visible: false } }));
+    await this.contar();
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
-  contar(menos) {
-    const cuantas = t => this.ctx.getWebSockets(t).filter(w => w !== menos && w.readyState === 1).length;
-    this.repartir({ pantallas: cuantas('pantalla'), escenarios: cuantas('escenario') }, this.ctx.getWebSockets('control'), menos);
+  async contar(menos) {
+    const lista = await this.pantallas(menos);
+    this.repartir({ pantallas: lista.length, lista }, this.ctx.getWebSockets('control'), menos);
   }
   repartir(dato, grupo, menos) {
     const s = JSON.stringify(dato);
@@ -180,11 +209,23 @@ export class Sala extends DurableObject {
     if (typeof mensaje !== 'string' || mensaje.length > ESTADO_MAXIMO) return ws.close(1009, 'Demasiado grande');
     let m;
     try { m = JSON.parse(mensaje); } catch { return ws.close(1007, 'No válido'); }
-    if (typeof m?.estado?.visible !== 'boolean') return ws.close(1007, 'No válido');
+    const clase = typeof m?.estado?.visible === 'boolean' ? 'estado' : m?.capas && typeof m.capas === 'object' && !Array.isArray(m.capas) ? 'capas' : m?.pantalla ? 'pantalla' : m?.identificar ? 'identificar' : '';
+    if (!clase) return ws.close(1007, 'No válido');
     if (!await permiso(m.clave, this.ctx.id.name)) return ws.close(1008, 'Sin permiso');
-    await this.ctx.storage.put('estado', m.estado);
-    this.repartir({ estado: m.estado }, this.ctx.getWebSockets(), ws);
+    if (clase === 'estado' || clase === 'capas') {
+      await this.ctx.storage.put(clase, m[clase]);
+      return this.repartir({ [clase]: m[clase] }, this.ctx.getWebSockets(), ws);
+    }
+    const p = await this.ctx.storage.get('pantallas') || {}, suyas = id => this.ctx.getWebSockets('pantalla').filter(w => w.deserializeAttachment()?.id === id);
+    if (clase === 'identificar') { for (const id of Object.keys(p)) this.repartir({ identificar: p[id].nombre }, suyas(id)); return; }
+    const { id, nombre, papel } = m.pantalla;
+    if (!Object.hasOwn(p, String(id))) return;
+    if (typeof nombre === 'string' && nombre.trim()) p[id].nombre = nombre.trim().slice(0, 30);
+    if (PAPELES.includes(papel)) p[id].papel = papel;
+    await this.ctx.storage.put('pantallas', p);
+    this.repartir({ soy: p[id] }, suyas(id));
+    await this.contar();
   }
-  webSocketClose(ws) { this.contar(ws); }
-  webSocketError(ws) { this.contar(ws); }
+  async webSocketClose(ws) { await this.contar(ws); }
+  async webSocketError(ws) { await this.contar(ws); }
 }
