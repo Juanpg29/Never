@@ -10,7 +10,7 @@ const NAVEGADOR = IOS ? 'Safari' : 'Google Chrome';
 const avisar = t => { $('aviso').textContent = t || ''; };
 
 // ---- Lo que se recuerda en esta computadora ----
-const NORMAL = { mic: '', cam1: '', cam2: 'no', volumen: '100', banner: false, logo: true, cambio: '600', 't-nombre': 'ICM Rivieras de Cupey', 't-linea': 'Cupey, Puerto Rico', 't-entrada': 'En breve comenzamos', 't-texto': 'Bienvenidos', 't-despedida': 'Gracias por acompañarnos' };
+const NORMAL = { mic: '', cam1: '', cam2: 'no', son1: true, son2: false, son3: false, volumen: '100', banner: false, logo: true, cambio: '600', 't-nombre': 'ICM Rivieras de Cupey', 't-linea': 'Cupey, Puerto Rico', 't-entrada': 'En breve comenzamos', 't-texto': 'Bienvenidos', 't-despedida': 'Gracias por acompañarnos' };
 let ajustes = { ...NORMAL };
 try { ajustes = { ...NORMAL, ...JSON.parse(localStorage.getItem('estudio')) }; } catch { /* sin memoria: se usa lo normal */ }
 const guardar = () => { try { localStorage.setItem('estudio', JSON.stringify(ajustes)); } catch { /* da igual */ } };
@@ -84,6 +84,7 @@ const ESCENAS = {
 };
 // Teléfonos conectados, por puesto: el 2 es la Cámara 2 y el 3, la Cámara 3.
 const PUESTOS = [2, 3], remotas = {}, entrantes = {}, visto = {};
+let conectando = false; // mientras tanto, los avisos de equipos nuevos no abren la cámara otra vez
 let telefono = null, actual = 'entrada', previa = null, desde = 0, subida = 0, brilloLogo = 0;
 if (MOVIL) Object.assign($('lienzo'), { width: 1280, height: 720 });
 const c = $('lienzo').getContext('2d', { alpha: false });
@@ -141,7 +142,7 @@ addEventListener('keydown', e => {
 });
 let vuelta = 0;
 new Worker('/reloj.js').onmessage = () => {
-  dibujar(); medir();
+  dibujar(); medir(); medirCanales();
   // Las miniaturas se turnan: así no gastan más que una escena.
   if (!document.hidden && ++vuelta % 3 === 0) { const x = botones[vuelta / 3 % botones.length]; x.mini.setTransform(320 / W, 0, 0, 180 / H, 0, 0); ESCENAS[x.id].dibujar(x.mini); }
 };
@@ -150,6 +151,7 @@ new Worker('/reloj.js').onmessage = () => {
 let audio, ganancia, analizador, mezcla, muestras, entradaMic = null, entradaPantalla = null, silenciado = false, pico = -60;
 function prepararAudio() {
   // En iPhone, tras una llamada, puede quedar esperando: no se deja colgado el botón.
+  if (navigator.audioSession) try { navigator.audioSession.type = 'play-and-record'; } catch { /* solo en iPhone nuevos */ }
   if (audio) return Promise.race([audio.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))]);
   audio = new AudioContext({ latencyHint: 'interactive' });
   ganancia = audio.createGain(); analizador = audio.createAnalyser(); mezcla = audio.createMediaStreamDestination();
@@ -158,6 +160,48 @@ function prepararAudio() {
   if (IOS) { const mudo = audio.createGain(); mudo.gain.value = 0; analizador.connect(mudo); mudo.connect(audio.destination); } // Safari puede no mover el sonido si nada llega a la salida
   audio.onstatechange = () => { if (audio.state !== 'running' && !document.hidden) audio.resume().catch(() => {}); };
   audio.resume().catch(() => {});
+  for (const n of [1, 2, 3]) abrirCanal(n);
+}
+// ---- Qué micrófonos se oyen: 1 es este equipo; 2 y 3, los otros teléfonos ----
+const canales = {};
+function abrirCanal(n) {
+  const k = canales[n] = { paso: audio.createGain(), mira: audio.createAnalyser(), datos: new Float32Array(1024), fuente: null, nivel: -60, mudoDesde: 0 };
+  k.mira.fftSize = 1024; k.mira.connect(k.paso); k.paso.connect(ganancia); k.paso.gain.value = ajustes['son' + n] ? 1 : 0;
+  if (n > 1) enganchar(n);
+}
+function enganchar(n) {
+  const k = canales[n], s = remotas[n]?.imagen; if (!k) return;
+  k.fuente?.disconnect(); k.fuente = null;
+  if (s?.getAudioTracks().length) { k.fuente = audio.createMediaStreamSource(new MediaStream(s.getAudioTracks())); k.fuente.connect(k.mira); }
+}
+const conMic = n => n === 1 ? ajustes.mic !== 'no' && (!audio || !!entradaMic) : !!remotas[n]?.imagen.getAudioTracks().length;
+const suena = () => !silenciado && [1, 2, 3].some(n => ajustes['son' + n] && conMic(n));
+function pintarSonido() {
+  for (const n of [1, 2, 3]) {
+    const caja = $('son' + n); $('canal' + n).hidden = n > 1 && !remotas[n];
+    caja.disabled = n > 1 && !conMic(n); caja.checked = ajustes['son' + n] && !caja.disabled;
+    if (n > 1) $('canal' + n).querySelector('span').textContent = `Teléfono de la Cámara ${n}` + (conMic(n) ? '' : ' (sin permiso de micrófono)');
+  }
+  $('eco').hidden = [1, 2, 3].filter(n => ajustes['son' + n] && conMic(n)).length < 2;
+}
+for (const n of [1, 2, 3]) $('son' + n).addEventListener('change', () => {
+  ajustes['son' + n] = $('son' + n).checked; guardar();
+  canales[n]?.paso.gain.setTargetAtTime(ajustes['son' + n] ? 1 : 0, audio.currentTime, .03);
+  if (n > 1) avisarAire(n); pintarSonido();
+  avisar(audio && !suena() ? 'Ojo: ahora no se oye ningún micrófono.' : '');
+});
+/** Medidor de cada teléfono; y si el micrófono propio da silencio total, se vuelve a abrir una vez. */
+let reabierto = false;
+function medirCanales() {
+  for (const n of [1, 2, 3]) {
+    const k = canales[n]; if (!k) continue;
+    k.mira.getFloatTimeDomainData(k.datos); let m = 0; for (const v of k.datos) m = Math.max(m, Math.abs(v));
+    k.nivel = Math.max(-60, 20 * Math.log10(m || 1e-6), k.nivel - 2); $('nivel' + n).value = k.nivel + 60;
+    if (n > 1) continue;
+    if (m || !entradaMic || audio.state !== 'running' || document.hidden || conectando || !ajustes.son1) { k.mudoDesde = 0; if (m) reabierto = false; continue; }
+    k.mudoDesde ||= performance.now();
+    if (performance.now() - k.mudoDesde > 3000) { k.mudoDesde = 0; if (!reabierto) { reabierto = true; abrirMic(); } else if (!silenciado) avisar('El micrófono de este equipo no da sonido. Cierre otras apps que lo usen y recargue la página.'); }
+  }
 }
 function ajustarVolumen() {
   $('porciento').textContent = ajustes.volumen + ' %';
@@ -204,7 +248,7 @@ async function abrirMic() {
     const s = await navigator.mediaDevices.getUserMedia({ audio: { ...(id && { deviceId: { exact: id } }), echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     if (pedidos.mic !== turno) return soltar(s);
     s.getAudioTracks()[0].onended = () => avisar('Se perdió el micrófono. Vuelva a conectarlo.');
-    entradaMic = audio.createMediaStreamSource(s); entradaMic.connect(ganancia);
+    entradaMic = audio.createMediaStreamSource(s); entradaMic.connect(canales[1].mira); pintarSonido();
     if (!id) { ajustes.mic = s.getAudioTracks()[0].getSettings().deviceId; guardar(); }
     return true;
   } catch (e) { avisar('Micrófono: ' + motivo(e)); }
@@ -224,9 +268,8 @@ async function listar() {
 for (const cual of ['mic', 'cam1', 'cam2']) $(cual).onchange = async () => {
   if (!audio) return;
   ajustes[cual] = $(cual).value; ajustes[cual + '-equipo'] = $(cual).selectedOptions[0].text; guardar(); avisar('');
-  await (cual === 'mic' ? abrirMic() : abrirCamara(cual));
+  await (cual === 'mic' ? abrirMic() : abrirCamara(cual)); pintarSonido();
 };
-let conectando = false; // mientras tanto, los avisos de equipos nuevos no abren la cámara otra vez
 $('conectar').onclick = async () => {
   if (!navigator.mediaDevices) return avisar('Este navegador no puede usar la cámara. Abra la página en ' + NAVEGADOR + '.');
   $('conectar').disabled = conectando = true; avisar(''); await prepararAudio();
@@ -273,9 +316,12 @@ $('compartir').onclick = async () => {
   } catch (e) { if (e.name !== 'NotAllowedError') avisar('Pantalla: ' + motivo(e)); }
 };
 
+pintarSonido();
+
 // ---- Celular ----
 if (MOVIL) {
   document.documentElement.classList.add('movil');
+  $('canal1').querySelector('span').textContent = 'Este teléfono';
   $('salida').hidden = $('compartir').hidden = true; $('con-foto').hidden = false;
   if (IOS) { $('con-cam2').hidden = true; ajustes.cam2 = 'no'; } // un iPhone abre una sola cámara a la vez
   $('barra').append($('grabar'), $('silencio')); $('barra').hidden = false;
@@ -303,7 +349,7 @@ document.addEventListener('visibilitychange', async () => {
 
 // ---- Otros teléfonos, como Cámara 2 y Cámara 3 ----
 let clave = null, notaOtro = '';
-function avisarAire(p) { for (const x of p ? [p] : PUESTOS) if (visto[x]) telefono?.mandar({ p: x, aire: actual === 'cam' + x }); }
+function avisarAire(p) { for (const x of p ? [p] : PUESTOS) if (visto[x]) telefono?.mandar({ p: x, aire: actual === 'cam' + x, mic: ajustes['son' + x] }); }
 function pintarOtros(nota) {
   if (nota !== undefined) notaOtro = nota;
   const n = PUESTOS.filter(p => remotas[p]).length;
@@ -311,8 +357,8 @@ function pintarOtros(nota) {
   $('otro-estado').textContent = notaOtro || PUESTOS.filter(p => remotas[p] || visto[p]).map(p => `Cámara ${p}: ${remotas[p] ? 'conectada' : 'conectando…'}`).join(' · ') || 'Esperando a los otros teléfonos…';
   $('anadir').textContent = n ? `Teléfonos: ${n} de 2` : 'Añadir teléfonos';
 }
-function colgar(p) { const r = remotas[p]; delete remotas[p]; if (!r) return; r.pc.close(); if (fuentes['cam' + p].srcObject === r.imagen) fuentes['cam' + p].srcObject = null; }
-function perder(p) { colgar(p); pintarOtros(''); avisar(`Se perdió la Cámara ${p}. Vuelve sola si ese teléfono sigue abierto.`); }
+function colgar(p) { const r = remotas[p]; delete remotas[p]; if (!r) return; r.pc.close(); if (fuentes['cam' + p].srcObject === r.imagen) fuentes['cam' + p].srcObject = null; enganchar(p); pintarSonido(); }
+function perder(p) { const oia = ajustes['son' + p] && conMic(p); colgar(p); pintarOtros(''); avisar(`Se perdió la Cámara ${p}${oia ? ' y su sonido' : ''}. Vuelve sola si ese teléfono sigue abierto.`); }
 function claveSala(nueva) {
   let k = null; try { k = localStorage.getItem('sala'); } catch { /* sin memoria */ }
   if (nueva || !/^[a-z2-7]{20}$/.test(k || '')) { k = azar(20); try { localStorage.setItem('sala', k); } catch { /* igual sirve hoy */ } }
@@ -324,7 +370,7 @@ function conectada(p, e) {
   if (p === 2) { pedidos.cam2 = {}; ajustes.cam2 = 'no'; guardar(); $('cam2').value = 'no'; soltar(fuentes.cam2.srcObject); }
   else { botones.find(b => b.id === 'cam3').b.hidden = false; $('escenas').classList.add('siete'); }
   fuentes[cam].srcObject = e.imagen; fuentes[cam].play().catch(() => {});
-  avisarAire(p); pintarOtros(''); avisar(`Teléfono conectado: es la Cámara ${p}.`);
+  enganchar(p); pintarSonido(); avisarAire(p); pintarOtros(''); avisar(`Teléfono conectado: es la Cámara ${p}.`);
 }
 async function recibir(d) {
   const p = d.p; if (!PUESTOS.includes(p)) return;
@@ -358,7 +404,7 @@ function unir(nueva = false) {
   });
 }
 function quitar(p) {
-  telefono?.mandar({ p, fuera: true }); entrantes[p]?.pc.close(); delete entrantes[p]; colgar(p); visto[p] = false;
+  telefono?.mandar({ p, fuera: true }); entrantes[p]?.pc.close(); delete entrantes[p]; colgar(p); visto[p] = false; ajustes['son' + p] = false; guardar(); if (canales[p]) canales[p].paso.gain.value = 0;
   // Sin ninguno conectado se cambia el código: el de antes deja de servir. El plazo deja salir el aviso.
   if (!PUESTOS.some(x => visto[x] || remotas[x])) setTimeout(() => { if (!PUESTOS.some(x => visto[x] || remotas[x])) unir(true); }, 400);
   pintarOtros('');
@@ -447,7 +493,7 @@ $('grabar').onclick = async () => {
     };
     g.start(1000); grabadora = g; empezo = Date.now();
     $('grabar').textContent = MOVIL ? 'Detener' : 'Detener grabación'; $('grabar').setAttribute('aria-pressed', 'true'); $('tiempo').textContent = reloj(0); $('tiempo').hidden = false;
-    avisar(silenciado || !entradaMic ? 'Ojo: está grabando sin micrófono.' : '');
+    avisar(suena() ? '' : 'Ojo: está grabando sin sonido.');
   } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo grabar (' + e.name + ').'); }
   $('grabar').disabled = false;
 };
