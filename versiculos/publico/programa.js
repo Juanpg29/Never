@@ -1,9 +1,12 @@
 // El programa del culto: qué se puede presentar y cómo se parte en láminas.
+import { revisarVideo } from './video.js';
 export const TIPOS = { canto: 'Canto', versiculo: 'Versículo', anuncio: 'Anuncio', fotos: 'Fotos', cuenta: 'Cuenta regresiva', video: 'Video', fondo: 'Fondo' };
-export const VIDEOS = ['video/mp4', 'video/webm', 'video/quicktime'], TROZO = 1_400_000, TROZOS_MAXIMO = 60; // un video se guarda en trozos, que son sus «fotos»
+export const VIDEOS = ['video/mp4', 'video/webm', 'video/quicktime'], TROZO = 1_400_000, TROZOS_MAXIMO = 150; // un video se guarda en trozos, que son sus «fotos»
 export const FONDOS = { agua: 'Agua', aurora: 'Aurora', amanecer: 'Amanecer', bosque: 'Bosque', vino: 'Vino', gris: 'Gris' };
 export const ES_ID = /^[a-z2-9]{10}$/;
 export const nuevoId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+/** Todo lo que una cosa tiene guardado como imagen: fotos, trozos de video y su miniatura. */
+export const fotosDe = c => c.v?.mini ? [...c.fotos, c.v.mini] : c.fotos;
 const FILAS = 6; // en una lámina; más, y desde el fondo no se lee
 
 /** Deja solo lo válido de {poner, quitar, orden}; null si algo no lo es. */
@@ -14,9 +17,9 @@ export function revisarPrograma(d) {
   if (d.orden !== undefined) { if (!ids(d.orden, 300)) return null; r.orden = [...new Set(d.orden)]; }
   if (d.poner !== undefined) {
     if (!Array.isArray(d.poner) || d.poner.length > 100) return null;
-    r.poner = d.poner.map(c => c && ES_ID.test(c.id) && Object.hasOwn(TIPOS, c.tipo) && ids(c.fotos || [], 60) && {
+    r.poner = d.poner.map(c => c && ES_ID.test(c.id) && Object.hasOwn(TIPOS, c.tipo) && ids(c.fotos || [], ['video', 'fondo'].includes(c.tipo) ? TROZOS_MAXIMO : 60) && {
       id: c.id, tipo: c.tipo, titulo: String(c.titulo || '').trim().slice(0, 100), texto: String(c.texto || '').trim().slice(0, 6000), fotos: c.fotos || [],
-      ...VIDEOS.includes(c.video) && { video: c.video },
+      ...VIDEOS.includes(c.video) && { video: c.video }, ...c.tipo === 'video' && { v: revisarVideo(c.v) },
       minutos: Math.min(180, Math.max(1, Math.round(c.minutos) || 5)), hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora) ? c.hora : '',
     });
     if (!r.poner.every(Boolean)) return null;
@@ -55,7 +58,7 @@ export function laminas(c) {
   if (c.tipo === 'canto') return partirCanto(c.texto).map(l => ({ tipo: 'canto', ...l }));
   if (c.tipo === 'anuncio') return [{ tipo: 'anuncio', titulo: c.titulo, texto: c.texto }];
   if (c.tipo === 'fotos') return c.fotos.map(f => ({ tipo: 'foto', foto: f }));
-  if (c.tipo === 'video') return c.fotos.length ? [{ tipo: 'video', partes: c.fotos, mime: c.video }] : [];
+  if (c.tipo === 'video') return c.fotos.length || c.v?.yt || c.v?.local ? [{ tipo: 'video', ...revisarVideo(c.v), ...c.fotos.length && { partes: c.fotos, mime: c.video } }] : [];
   if (c.tipo === 'cuenta') return [{ tipo: 'cuenta', texto: c.texto || 'Comenzamos en' }];
   return [];
 }

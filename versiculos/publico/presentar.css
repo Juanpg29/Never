@@ -48,6 +48,20 @@ main > * { min-height: 0; overflow: auto }
 .fondo { width: 118px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; outline: 1px solid #000; display: block; font-size: 12.5px; font-weight: 500 } .fondo[aria-pressed=true] { outline: 3px solid var(--accion) }
 .fondo > span { display: block; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; text-align: left }
 .muestra { position: relative; aspect-ratio: 16 / 9; background: #000 center / cover; display: grid; place-content: center; font-size: 20px } .mio { position: relative } .mio .borrar { position: absolute; top: 2px; right: 2px; min-height: 26px; min-width: 26px; padding: 0; background: rgb(0 0 0 / .7); border: 0; font-size: 13px }
+#pestanas { display: flex; gap: 4px } #pestanas button { min-height: 32px; padding: 3px 14px; font-size: 14px; background: none; border-color: transparent; color: var(--suave) } #pestanas button[aria-selected=true] { background: var(--pregunta); color: var(--tinta) }
+#videos { display: flex; gap: 10px; overflow-x: auto; padding: 4px; min-height: 128px } #videos > * { flex: none }
+.video { width: 168px; position: relative; font-size: 13px } .video .poner { width: 100%; padding: 0; border: 0; border-radius: 4px; overflow: hidden; outline: 1px solid #000; display: block; min-height: 0; font-size: 13px; font-weight: 500 } .video .poner[aria-pressed=true] { outline: 3px solid var(--accion) } .poner:focus-visible { outline: 3px solid #fff }
+.video span { display: block; padding: 3px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left } .video > small { position: absolute; top: 5px; left: 5px; background: rgb(0 0 0 / .7); color: #fff; border-radius: 3px; padding: 0 5px; font-size: 12px } .video > small:empty { display: none } .video .muestra { aspect-ratio: 16 / 8 }
+.video time { position: absolute; right: 5px; bottom: 5px; background: rgb(0 0 0 / .75); color: #fff; border-radius: 3px; padding: 0 5px; font: 600 12px/1.5 system-ui, sans-serif } .muestra i, .pelicula i { font-style: normal; font-size: 18px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-content: center; background: rgb(0 0 0 / .6); color: #fff; justify-self: center }
+.video .fila { display: flex; gap: 4px; margin: 4px 0 0 } .video .fila button { flex: 1; min-height: 30px; padding: 2px 4px; font-size: 12.5px; white-space: nowrap } .subiendo { background: #33363d; border-radius: 4px } .subiendo .borrar { position: absolute; top: 3px; right: 3px; min-height: 28px; min-width: 28px; padding: 0 } .subiendo progress { width: 130px; accent-color: var(--accion) } .subiendo > small { position: static; background: none; display: block; padding: 0 6px 6px }
+.soltar #medio { outline: 3px dashed var(--accion); outline-offset: -6px }
+.opcion { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 4px; border: 1px solid var(--borde); border-radius: 10px; padding: 14px; background: #2b2e34; cursor: pointer } .opcion:hover, label:has(+ .oculto:focus-visible) { border-color: var(--accion) } .opcion b { font-size: 16px } .opcion span { color: var(--suave); font-size: 14px } form.opcion { cursor: auto }
+#d-video .oculto { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0 } #d-video[open], #ov { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) } #v-estado:empty, #ov-estado:empty { display: none } #v-estado, #ov-estado { color: var(--vivo) }
+#ov-ver, #ov-foto { width: 100%; max-height: 34dvh; background: #000; object-fit: contain; border-radius: 6px } #ov select { display: block; width: 100%; margin-top: 4px; background: var(--fondo) } #ov .dos button { width: 100%; margin-top: 6px; font-size: 14px } #ov input[type=range] { padding: 0; accent-color: var(--accion) }
+.casilla { display: flex !important; align-items: center; gap: 10px } .casilla[hidden] { display: none !important } .casilla input { width: 20px !important; height: 20px; min-height: 0; margin: 0 !important; flex: none; accent-color: var(--accion) }
+#reproductor { display: grid; gap: 8px; background: #1b1d20; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px } #reproductor[hidden] { display: none } #r-tiempo { display: flex; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums } #r-tiempo span { flex: none }
+#reproductor input { flex: 1; min-width: 0; padding: 0; min-height: 28px; accent-color: var(--accion) } #r-botones { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr; gap: 6px } #r-botones button { padding: 4px 2px; font-size: 14px } #r-volumen { display: flex; align-items: center; gap: 10px } #r-nota { color: var(--vivo); font-size: 14px }
+.sonido { flex: none; width: 40px; padding: 0 !important }
 .al-pasillo { margin-left: auto } .al-pasillo[aria-pressed=true] { background: #2f7a4c; border-color: #2f7a4c }
 
 /* Derecha: lo que sale */
@@ -58,7 +72,7 @@ main > * { min-height: 0; overflow: auto }
 #capas { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.2fr; gap: 6px } #capas button { min-height: 34px; padding: 2px; font-size: 13px } #capas .puesta { border-color: var(--accion); color: var(--vivo) }
 #ahora, #herramientas, #pantallas[open], #f { grid-auto-rows: max-content } #herramientas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px } #herramientas > section:not(#medios) { border-top: 1px solid var(--borde); padding-top: 8px } #mensaje { background: var(--fondo) }
 #p-cada { display: flex; align-items: center; gap: 8px; margin-top: 6px; white-space: nowrap } #p-cada[hidden] { display: none }
-#lista-pantallas li { border: 0; gap: 6px; padding: 3px 0 } #lista-pantallas input { flex: 1; min-width: 0; background: var(--fondo) } #lista-pantallas select { width: 118px; flex: none }
+#lista-pantallas li { border: 0; gap: 6px; padding: 3px 0 } #lista-pantallas input { flex: 1; min-width: 0; background: var(--fondo) } #lista-pantallas select { width: 106px; flex: none }
 #mandos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } #mandos [data-ir] { min-height: 56px; font-size: 17px }
 .linea { margin: 4px 0 0 } #cita { background: var(--fondo) } #zoom input { display: block; width: 100%; padding: 0; accent-color: var(--accion) }
 
@@ -92,6 +106,7 @@ dialog input, dialog textarea { background: var(--fondo) }
   .rejas { grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px }
   #capas button { min-height: 38px }
   #herramientas { display: none; position: absolute; inset: 0 0 calc(73px + env(safe-area-inset-bottom)); z-index: 2; background: var(--panel); padding: 12px; overflow: auto; align-content: start } #herramientas.abierto { display: grid } #medios { padding: 8px 0; order: -1; border: 0 }
+  #reproductor { padding: 4px 8px; gap: 4px } #r-botones button { min-height: 40px }
   #programa { display: none; position: absolute; inset: 0 0 calc(73px + env(safe-area-inset-bottom)); z-index: 2; border: 0 } #programa.abierto { display: grid }
   #programa li button:not(:first-child) { min-width: 44px }
 }

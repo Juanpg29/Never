@@ -1,10 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import ARCHIVOS from './archivos.js';
 import { completar, completarDirecto } from './publico/estilo.js';
-import { ES_ID, revisarPrograma } from './publico/programa.js';
+import { ES_ID, fotosDe, revisarPrograma } from './publico/programa.js';
 import { ES_CLAVE, ES_SALA, salaDe } from './publico/sala.js';
 
-const ESTADO_MAXIMO = 60_000, VERSOS_MAXIMO = 500, LISTA_MAXIMO = 100, CUERPO_MAXIMO = 900_000, IMAGEN_MAXIMO = 1_500_000, CONEXIONES_MAXIMO = 60, COSAS_MAXIMO = 300, FOTOS_MAXIMO = 1200, PANTALLAS_MAXIMO = 80;
+const ESTADO_MAXIMO = 60_000, VERSOS_MAXIMO = 500, LISTA_MAXIMO = 100, CUERPO_MAXIMO = 900_000, IMAGEN_MAXIMO = 1_500_000, CONEXIONES_MAXIMO = 60, COSAS_MAXIMO = 300, FOTOS_MAXIMO = 2400, PANTALLAS_MAXIMO = 80;
+const FASES = ['va', 'mudo', 'error', 'falta', 'fin', 'carga'];
 const PAPELES = ['publico', 'escenario', 'anuncios'];
 const IMAGENES = ['image/jpeg', 'image/png', 'image/webp'];
 const ID = /^[A-Z1-3]{3}\.\d{1,3}\.\d{1,3}$/;
@@ -14,7 +15,7 @@ const texto = (t, maximo) => typeof t === 'string' && t.length > 0 && t.length <
 
 const CABECERAS = {
   'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; media-src 'self' blob:",
+  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; media-src 'self' blob:; img-src 'self' blob: https://i.ytimg.com; frame-src 'self' https://www.youtube-nocookie.com",
 };
 
 /** Comprueba {guardar, borrar, lista, estilo, directo}; devuelve lo válido o null. */
@@ -126,7 +127,7 @@ export class Sala extends DurableObject {
     return { cosas, orden: (await this.ctx.storage.get('orden') || []).filter(id => cosas[id]) };
   }
   async cambiarPrograma({ poner = [], quitar = [], orden }) {
-    const { cosas, orden: antes } = await this.leerPrograma(), usadas = c => new Set(Object.values(c).flatMap(x => x.fotos)), eran = usadas(cosas);
+    const { cosas, orden: antes } = await this.leerPrograma(), usadas = c => new Set(Object.values(c).flatMap(fotosDe)), eran = usadas(cosas);
     for (const id of quitar) delete cosas[id];
     for (const c of poner) cosas[c.id] = c;
     if (Object.keys(cosas).length > COSAS_MAXIMO) return { aviso: `El máximo es ${COSAS_MAXIMO} cosas guardadas. Borre alguna que ya no use.` };
@@ -143,7 +144,7 @@ export class Sala extends DurableObject {
   async guardarImagen(cual, imagen) {
     if (cual.startsWith('foto-')) {
       if (!imagen) await this.ctx.storage.delete('imagen:' + cual);
-      else if ((await this.ctx.storage.list({ prefix: 'cosa:' })).values().reduce((n, c) => n + c.fotos.length, 0) >= FOTOS_MAXIMO) return { aviso: `El máximo es ${FOTOS_MAXIMO} fotos guardadas.` };
+      else if ((await this.ctx.storage.list({ prefix: 'cosa:' })).values().reduce((n, c) => n + fotosDe(c).length, 0) >= FOTOS_MAXIMO) return { aviso: 'Ya no queda espacio. Borre videos o fotos que no use.' };
       else await this.ctx.storage.put('imagen:' + cual, imagen);
       return { hecho: true };
     }
@@ -164,7 +165,7 @@ export class Sala extends DurableObject {
       const d = w.deserializeAttachment(); if (w === menos || w.readyState !== 1 || !d) continue;
       if (d.tipo === 'obs') { lista.push({ papel: 'obs', nombre: 'OBS' }); continue; }
       if (d.id && vistas.has(d.id)) continue; vistas.add(d.id);
-      lista.push({ id: d.id, nombre: sabidas[d.id]?.nombre || 'Pantalla', papel: sabidas[d.id]?.papel || d.tipo });
+      lista.push({ id: d.id, nombre: sabidas[d.id]?.nombre || 'Pantalla', papel: sabidas[d.id]?.papel || d.tipo, sonido: sabidas[d.id]?.sonido !== false });
     }
     return lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
   }
@@ -209,6 +210,14 @@ export class Sala extends DurableObject {
     if (typeof mensaje !== 'string' || mensaje.length > ESTADO_MAXIMO) return ws.close(1009, 'Demasiado grande');
     let m;
     try { m = JSON.parse(mensaje); } catch { return ws.close(1007, 'No válido'); }
+    // Una pantalla cuenta cómo le va con el video; no puede cambiar nada, así que no lleva clave.
+    const quien = ws.deserializeAttachment();
+    if (m?.informe && quien?.tipo !== 'control') {
+      const { fase, fuente, desde, en, dur, codigo } = m.informe, n = x => Number.isFinite(x) ? x : 0;
+      if (!FASES.includes(fase) || typeof fuente !== 'string' || fuente.length > 20) return;
+      const nombre = (await this.ctx.storage.get('pantallas'))?.[quien.id]?.nombre || 'Pantalla';
+      return this.repartir({ informe: { fase, fuente, desde: n(desde), en: n(en), dur: n(dur), codigo: n(codigo), id: quien.id, nombre } }, this.ctx.getWebSockets('control'));
+    }
     const clase = typeof m?.estado?.visible === 'boolean' ? 'estado' : m?.capas && typeof m.capas === 'object' && !Array.isArray(m.capas) ? 'capas' : m?.pantalla ? 'pantalla' : m?.identificar ? 'identificar' : '';
     if (!clase) return ws.close(1007, 'No válido');
     if (!await permiso(m.clave, this.ctx.id.name)) return ws.close(1008, 'Sin permiso');
@@ -218,10 +227,11 @@ export class Sala extends DurableObject {
     }
     const p = await this.ctx.storage.get('pantallas') || {}, suyas = id => this.ctx.getWebSockets('pantalla').filter(w => w.deserializeAttachment()?.id === id);
     if (clase === 'identificar') { for (const id of Object.keys(p)) this.repartir({ identificar: p[id].nombre }, suyas(id)); return; }
-    const { id, nombre, papel } = m.pantalla;
+    const { id, nombre, papel, sonido } = m.pantalla;
     if (!Object.hasOwn(p, String(id))) return;
     if (typeof nombre === 'string' && nombre.trim()) p[id].nombre = nombre.trim().slice(0, 30);
     if (PAPELES.includes(papel)) p[id].papel = papel;
+    if (typeof sonido === 'boolean') p[id].sonido = sonido;
     await this.ctx.storage.put('pantallas', p);
     this.repartir({ soy: p[id] }, suyas(id));
     await this.contar();

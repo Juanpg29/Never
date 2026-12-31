@@ -23,3 +23,23 @@ test('cuenta regresiva', () => {
   assert.deepEqual([reloj(599_001), reloj(3_661_000), reloj(-5)], ['10:00', '1:01:01', '0:00']);
   assert.equal(laminas({ tipo: 'fotos', fotos: ['a', 'b'] }).length, 2);
 });
+
+import { aSegundos, idDeYoutube, largo, posicion, revisarVideo, turnoDePasillo } from '../publico/video.js';
+test('enlaces de YouTube', () => {
+  for (const u of ['https://youtu.be/dQw4w9WgXcQ?t=3', 'www.youtube.com/watch?v=dQw4w9WgXcQ&list=x', 'https://m.youtube.com/shorts/dQw4w9WgXcQ', 'https://www.youtube.com/live/dQw4w9WgXcQ?si=a']) assert.equal(idDeYoutube(u), 'dQw4w9WgXcQ');
+  for (const u of ['', 'hola', 'https://vimeo.com/1', 'https://malo.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com/watch?v=corto']) assert.equal(idDeYoutube(u), '');
+});
+test('por dónde va un video', () => {
+  const l = { dur: 60, ini: 10, corte: 30, desde: 1000, final: 'limpiar' };
+  assert.equal(largo(l), 20); assert.equal(posicion(l, 6000), 15); assert.equal(posicion(l, 99_000), 30); assert.equal(posicion({ ...l, final: 'repetir' }, 26_000), 15); assert.equal(posicion({ ...l, pausa: 12 }, 99_000), 12);
+  assert.deepEqual([aSegundos('1:30'), aSegundos('90'), aSegundos('1:00:05'), aSegundos('')], [90, 90, 3605, 0]); assert.ok(isNaN(aSegundos('uno')));
+});
+test('ajustes de video: solo lo válido', () => {
+  const v = revisarVideo({ volumen: 900, final: 'constructor', ini: 9, corte: 4, yt: '<script>', mini: '../x', llenar: 'si' });
+  assert.deepEqual(v, { dur: 0, ini: 9, corte: 0, volumen: 100, final: 'limpiar', llenar: false, pausado: false });
+  assert.equal(revisarVideo({ volumen: 0 }).volumen, 0);
+});
+test('en el pasillo un video dura lo suyo', () => {
+  const a = { desde: 0, cada: 5, laminas: [{ n: 1 }, { n: 2, lamina: { tipo: 'video', dur: 20 } }] };
+  assert.deepEqual([4000, 6000, 24_900, 25_100].map(t => turnoDePasillo(a, t).n), [1, 2, 2, 1]); assert.equal(turnoDePasillo(a, 31_000).lamina.desde, 30_000);
+});

@@ -1,4 +1,5 @@
 import { crearProyector } from './proyector.js';
+import { fotosDe } from './programa.js';
 import { leerVerso, separarPasaje } from './biblia.js';
 import { LIBROS, esContinuacion, interpretar, leerCita } from './citas.js';
 import { abrirPantalla, abrirSala, crear, encoger } from './comun.js';
@@ -350,7 +351,7 @@ $('cambiar').onclick = async () => {
   }
   const o = await pedir('programa', { method: 'POST', body: JSON.stringify({ orden: p.orden }) }, otra, salaNueva);
   if (!o.hecho) return falla(o.aviso);
-  for (const cual of [...['fondo', 'logo'].filter(c => d.estilo[c]), ...cosas.flatMap(c => c.fotos.map(f => 'foto-' + f))]) {
+  for (const cual of [...['fondo', 'logo'].filter(c => d.estilo[c]), ...cosas.flatMap(c => fotosDe(c).map(f => 'foto-' + f))]) {
     try {
       const x = await fetch(`/api/${sala}/imagen/${cual}?v=${d.estilo[cual] || 1}`);
       if (x.status === 404 && cual.startsWith('foto-')) continue;

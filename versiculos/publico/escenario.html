@@ -28,6 +28,7 @@
   import { encajar } from '/estilo.js';
   import { identificar, irAlPapel, quienSoy } from '/pantallas.js';
   import { reloj } from '/programa.js';
+  import { largo, posicion } from '/video.js';
   const $ = id => document.getElementById(id);
   let e = { visible: false };
   const listo = () => { $('inicio').hidden = true; sessionStorage.setItem('lista', '1'); };
@@ -42,7 +43,7 @@
   }
   function reloj2() {
     $('hora').textContent = new Date().toLocaleTimeString('es-PR', { hour: 'numeric', minute: '2-digit' });
-    const q = e.visible && e.lamina?.fin ? e.lamina.fin - vivo.ahora() : 0; $('cuenta').hidden = q <= 0; $('cuenta').textContent = reloj(q - 250);
+    const l = e.visible && e.lamina, q = l?.fin ? l.fin - vivo.ahora() : l?.tipo === 'video' && largo(l) ? ((l.ini || 0) + largo(l) - posicion(l, vivo.ahora())) * 1000 : 0; $('cuenta').hidden = q <= 0; $('cuenta').textContent = reloj(q - 250);
   }
   const yo = quienSoy(), vivo = conectar(location.hash.slice(1), 'escenario', { yo, alRecibir(m) { if (m.soy) irAlPapel(m.soy.papel, yo); if (m.identificar) identificar(m.identificar); if (m.capas) { $('nota').textContent = m.capas.mensaje || ''; $('nota').hidden = !m.capas.mensaje; } if (m.estado) { e = m.estado; pintar(); } } });
   setInterval(reloj2, 200); addEventListener('resize', pintar);

@@ -2,14 +2,18 @@ import { abrirPantalla, abrirSala, cargar, crear, encoger } from './comun.js';
 import { leerVerso } from './biblia.js';
 import { conectar } from './conexion.js';
 import { OPCIONES, completar, letrasPorParte, rutaImagen } from './estilo.js';
-import { FONDOS, TIPOS, TROZO, TROZOS_MAXIMO, VIDEOS, finDeCuenta, laminas, nuevoId, partirCanto } from './programa.js';
+import { FONDOS, TIPOS, TROZO, TROZOS_MAXIMO, VIDEOS, finDeCuenta, reloj, laminas, nuevoId, partirCanto } from './programa.js';
 import { crearProyector } from './proyector.js';
+import { borrarLocal, guardarLocal, leerLocal, locales } from './local.js';
+import { bajarVideo } from './pantallas.js';
+import { FINALES, aSegundos, fuenteDe, idDeYoutube, largo, posicion } from './video.js';
 import qrcode from './qr.js';
 
 const $ = id => document.getElementById(id);
 const { clave, sala, pedir } = await abrirSala();
 let datos = { versos: {}, estilo: completar() }, programa = { cosas: {}, orden: [] }, biblia = null;
 let capas = {}, lista = []; // fondo, mensaje y anuncios del pasillo; las pantallas conectadas
+let cargado = false; // ya se leyó el programa guardado
 let dibujado = '', estado = { visible: false }, elegida = null, antesDeRapido = null;
 const avisar = t => { $('aviso').textContent = t || ''; $('aviso').hidden = !t; };
 
@@ -20,9 +24,10 @@ const rapido = nuevoProyector(e => mostrar(e)); // el versículo escrito a mano,
 const vivo = conectar(sala, 'control', {
   alRecibir(m) {
     if (m.datos) { datos = { versos: m.datos.versos, estilo: completar(m.datos.estilo) }; olvidar(); vista(); pintar(); }
-    if (m.programa) { recibir(m.programa); pintar(); }
+    if (m.programa) { recibir(m.programa); avisarVideos(); pintar(); }
     if (m.estado) { estado = m.estado; anotar(); rapido.adoptar(estado); vista(); pintar(); }
-    if (m.capas) { capas = m.capas; vista(); pintarCapas(); }
+    if (m.capas) { capas = m.capas; vista(); pintarCapas(); avisarVideos(); }
+    if (m.informe) informe(m.informe);
     if (m.lista) { lista = m.lista; const n = lista.filter(x => x.papel !== 'obs').length; $('luz').classList.toggle('si', n > 0); $('cuenta').textContent = n === 0 ? 'Sin pantallas' : n === 1 ? '1 pantalla' : n + ' pantallas'; pintarPantallas(); }
   },
   alCambiar: c => { if (!c) { $('cuenta').textContent = 'Reconectando…'; $('luz').classList.remove('si'); } },
@@ -32,7 +37,8 @@ addEventListener('message', e => {
   if (e.origin !== location.origin) return;
   if (e.data === 'vista') vista(); else if (e.data?.tecla) tecla(e.data.tecla);
 });
-$('monitor').src = '/pantalla?vista#' + sala;
+// En el celular la vista previa enseña una foto del video, para no bajarlo con sus datos.
+$('monitor').src = `/pantalla?vista${matchMedia('(max-width: 759px)').matches ? '&ligera' : ''}#${sala}`;
 new ResizeObserver(([e]) => { $('monitor').style.transform = `scale(${e.contentRect.width / 1280})`; }).observe($('marco'));
 
 function mostrar(e) {
@@ -57,8 +63,10 @@ function partir(c) {
 function ir(id, i) {
   const c = programa.cosas[id]; let e = c && estadosDe(c)[i]; if (!e) return;
   if (c.tipo === 'cuenta') e = { ...e, lamina: { ...e.lamina, fin: finDeCuenta(c, vivo.ahora()) } };
-  if (c.tipo === 'video') e = { ...e, lamina: { ...e.lamina, desde: vivo.ahora() } };
-  elegida = id; mostrar(e);
+  if (c.tipo === 'video') { notas.clear(); e = { ...e, lamina: { ...e.lamina, desde: Math.round(vivo.ahora()), ...c.v?.pausado && { pausa: e.lamina.ini } } }; }
+  // Un video suelto no mueve el programa: «Siguiente» sigue donde estaba.
+  if (c.tipo !== 'video' || programa.orden.includes(id)) elegida = id;
+  mostrar(e);
 }
 /** A dónde lleva «Siguiente» (1) o «Anterior» (-1): {id, i}, o null. */
 function destino(d) {
@@ -107,12 +115,12 @@ function pintarCapas() {
   // Pasillo
   const a = capas.anuncios, n = a?.laminas.length || 0, hayDonde = lista.some(x => x.papel === 'anuncios');
   $('p-quitar').hidden = $('p-cada').hidden = !n; if (n) $('cada').value = a.cada;
-  $('p-nota').textContent = !n ? 'Anuncios que rotan solos en otras pantallas, aparte del culto. Toque «Al pasillo» en un anuncio, fotos o versículo.' : `${n === 1 ? '1 lámina' : n + ' láminas'} rotando.` + (hayDonde ? '' : ' Aún no hay pantallas de pasillo: elija una abajo.');
+  $('p-nota').textContent = !n ? 'Anuncios que rotan solos en otras pantallas, aparte del culto. Toque «Al pasillo» en un anuncio, fotos, video o versículo.' : `${n === 1 ? '1 lámina' : n + ' láminas'} rotando.` + (hayDonde ? '' : ' Aún no hay pantallas de pasillo: elija una abajo.');
   for (const b of document.querySelectorAll('.al-pasillo')) { const va = !!a?.cosas.includes(b.dataset.id); b.textContent = va ? 'En el pasillo' : 'Al pasillo'; b.setAttribute('aria-pressed', String(va)); }
 }
 /** Lo que rota en el pasillo, sacado de las cosas elegidas. */
 function armarPasillo(ids, cada = capas.anuncios?.cada || 8, desde = vivo.ahora()) {
-  const cosas = ids.filter(id => programa.cosas[id]), l = cosas.flatMap(id => estadosDe(programa.cosas[id])).slice(0, 60).map(({ visible, referencia, version, versos, lamina }) => ({ visible, referencia, version, versos, lamina }));
+  const cosas = ids.filter(id => programa.cosas[id] && (programa.cosas[id].tipo !== 'video' || programa.cosas[id].fotos.length)), l = cosas.flatMap(id => estadosDe(programa.cosas[id])).slice(0, 60).map(({ visible, referencia, version, versos, lamina }) => ({ visible, referencia, version, versos, lamina }));
   return l.length ? { cosas, laminas: l, cada, desde } : null;
 }
 const alPasillo = id => { const van = capas.anuncios?.cosas || []; cambiarCapas({ anuncios: armarPasillo(van.includes(id) ? van.filter(x => x !== id) : [...van, id]) }); };
@@ -127,32 +135,194 @@ function pintarPantallas() {
     if (!x.id) return crear('li', {}, crear('span', { textContent: x.nombre }), crear('span', { className: 'nota', textContent: 'Transmisión' }));
     const n = crear('input', { value: x.nombre, maxLength: 30, ariaLabel: `Nombre de ${x.nombre}`, onchange: () => { vivo.pedir({ clave, pantalla: { id: x.id, nombre: n.value } }); n.blur(); }, onkeydown: e => { if (e.key === 'Enter') n.blur(); }, onblur: () => setTimeout(pintarPantallas) });
     const s = crear('select', { ariaLabel: `Qué muestra ${x.nombre}`, onchange: () => { if (!vivo.pedir({ clave, pantalla: { id: x.id, papel: s.value } })) { avisar('No hay conexión. Inténtelo de nuevo.'); pintarPantallas(); } } }, ...Object.entries(PAPELES).map(([value, textContent]) => crear('option', { value, textContent })));
-    s.value = x.papel; return crear('li', {}, n, s);
+    const b = crear('button', { className: 'sonido', textContent: x.sonido ? '🔊' : '🔇', title: x.sonido ? 'Los videos suenan aquí' : 'Los videos van sin sonido aquí', ariaLabel: `Sonido en ${x.nombre}`, disabled: x.papel !== 'publico', onclick: () => { if (!vivo.pedir({ clave, pantalla: { id: x.id, sonido: !x.sonido } })) avisar('No hay conexión. Inténtelo de nuevo.'); } });
+    b.setAttribute('aria-pressed', String(x.sonido)); s.value = x.papel; return crear('li', {}, n, s, b);
   }), ...lista.length ? [] : [crear('li', { className: 'nota', textContent: 'Ninguna conectada. Toque el botón de arriba a la derecha.' })]);
   pintarCapas();
 }
 $('identificar').onclick = () => { if (!vivo.pedir({ clave, identificar: true })) avisar('No hay conexión. Inténtelo de nuevo.'); };
 // Subir fondos y videos
 async function subir(cuerpo, tipo) {
-  const f = nuevoId(), r = await pedir('imagen/foto-' + f, { method: 'PUT', body: cuerpo, headers: { 'content-type': tipo } });
-  if (!r.hecho) throw new Error(r.aviso); return f;
+  for (let i = 0; ; i++) {
+    const f = nuevoId(), r = await pedir('imagen/foto-' + f, { method: 'PUT', body: cuerpo, headers: { 'content-type': tipo } });
+    if (r.hecho) return f; if (i === 3 || !/conexión/.test(r.aviso || '')) throw new Error(r.aviso || 'No se pudo subir.');
+    await new Promise(f => setTimeout(f, 1500 * (i + 1)));
+  }
 }
-/** Comprueba que el navegador lo puede reproducir y lo sube en trozos: {fotos, video}. */
-async function subirVideo(a, contar) {
-  if (a.size > TROZO * TROZOS_MAXIMO) throw new Error('Ese video pesa más de 80 MB. Use uno más corto o de menos calidad.');
-  const v = crear('video', { muted: true, preload: 'auto', src: URL.createObjectURL(a) });
-  const sirve = await new Promise(f => { v.onloadeddata = () => f(v.videoWidth > 0); v.onerror = () => f(false); setTimeout(f, 15000, false); v.load(); }), dir = v.src; v.onerror = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(dir);
-  if (!sirve) throw new Error('Este navegador no puede reproducir ese video. Pruebe con un MP4 (H.264).');
-  const n = Math.ceil(a.size / TROZO), fotos = [];
-  for (let i = 0; i < n; i++) { contar(`Subiendo video: ${Math.round(i / n * 100)} %`); fotos.push(await subir(a.slice(i * TROZO, (i + 1) * TROZO), 'application/octet-stream')); }
+const soltarFotos = l => { for (const f of l) pedir('imagen/foto-' + f, { method: 'DELETE' }); };
+/** Mira si el navegador lo reproduce: {dur, mini} con una foto de un momento del video. */
+async function probarVideo(a) {
+  const v = crear('video', { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(a) }), espera = (si, ms) => new Promise(f => { v[si] = () => f(true); v.onerror = () => f(false); setTimeout(f, ms, false); });
+  try {
+    const listo = espera('onloadeddata', 15000); v.load();
+    if (!await listo || !v.videoWidth) throw new Error('Este navegador no puede reproducir ese video. Pruebe con un MP4 (H.264).');
+    const dur = isFinite(v.duration) ? v.duration : 0, visto = espera('onseeked', 4000); v.currentTime = dur ? Math.min(dur * .15, 8) : .1; await visto;
+    const k = Math.min(1, 480 / v.videoWidth), l = crear('canvas', { width: Math.max(1, Math.round(v.videoWidth * k)), height: Math.max(1, Math.round(v.videoHeight * k)) });
+    l.getContext('2d').drawImage(v, 0, 0, l.width, l.height);
+    return { dur, mini: await new Promise(f => l.toBlob(f, 'image/jpeg', .8)).catch(() => null) };
+  } finally { const d = v.src; v.onerror = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(d); }
+}
+/** Sube el video en trozos, varios a la vez: {fotos, video}. */
+async function subirVideo(a, contar, sigue = () => true) {
+  if (a.size > TROZO * TROZOS_MAXIMO) throw new Error('Ese video pesa más de 200 MB. Use uno más corto.');
+  const n = Math.ceil(a.size / TROZO), fotos = []; let i = 0, van = 0, fallo = null;
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    while (i < n && !fallo) { const k = i++; if (!sigue()) { fallo = new Error('Cancelado'); return; } try { fotos[k] = await subir(a.slice(k * TROZO, (k + 1) * TROZO), 'application/octet-stream'); contar(++van / n); } catch (e) { fallo ||= e; } }
+  }));
+  if (!fallo && !sigue()) fallo = new Error('Cancelado');
+  if (fallo) { soltarFotos(fotos.filter(Boolean)); throw fallo; }
   return { fotos, video: VIDEOS.includes(a.type) ? a.type : 'video/mp4' };
 }
+const sinPunto = n => n.replace(/\.[^.]+$/, '').slice(0, 60);
+
+// ---- Videos ----
+let subidas = [], alPrograma = false, aqui = new Set(); // aqui: los archivos que tiene este navegador sin subir
+const portada = c => c.v?.yt ? `https://i.ytimg.com/vi/${c.v.yt}/mqdefault.jpg` : c.v?.mini ? rutaImagen(sala, 'foto-' + c.v.mini, 1) : '';
+const verLocales = async () => { aqui = new Set(await locales()); pintarVideos(true); }; verLocales();
+function pedirVideo(orden) { alPrograma = orden; $('v-estado').textContent = ''; $('v-url').value = ''; $('d-video').showModal(); }
+$('nuevo-video').onclick = () => pedirVideo(false); $('v-cerrar').onclick = () => $('d-video').close();
+const ponerVideo = (c, orden) => cambiar({ poner: [{ tipo: 'video', texto: '', fotos: [], ...c }], ...orden && { orden: [...programa.orden, c.id] } });
+/** Cada video sube por su cuenta, uno detrás de otro, sin parar el culto. */
+let cola = Promise.resolve();
+function anadirVideos(archivos, sinSubir, orden) {
+  verPestana('videos');
+  for (const a of archivos) {
+    const local = sinSubir || a.size > TROZO * TROZOS_MAXIMO, s = { nombre: sinPunto(a.name) || 'Video', pct: 0, texto: 'En espera…' };
+    if (local && !sinSubir) avisar(`«${s.nombre}» pesa más de 200 MB: se usará sin subirlo, solo en este equipo.`);
+    subidas.push(s); cola = cola.then(async () => {
+      if (s.cancelada) return; let mini, r = null;
+      try {
+        s.texto = 'Revisando…'; pintarVideos(true);
+        const p = await probarVideo(a), id = nuevoId(), v = { dur: p.dur }; if (p.mini) v.mini = mini = await subir(p.mini, 'image/jpeg').catch(e => { if (!local) throw e; });
+        let que = {};
+        if (local) { s.texto = 'Guardando…'; pintarVideos(true); try { await guardarLocal(v.local = nuevoId(), a); } catch { throw new Error('No hay espacio en este navegador para ese video.'); } aqui.add(v.local); }
+        else que = await subirVideo(a, q => { s.pct = q; s.texto = `Subiendo ${Math.round(q * 100)} %`; pintarVideos(true); }, () => !s.cancelada);
+        r = await ponerVideo({ id, titulo: s.nombre, v, ...que }, orden);
+        if (!r.hecho) { soltarFotos(que.fotos || []); if (local) borrarLocal(v.local); throw new Error(r.aviso); }
+      } catch (e) { if (mini) soltarFotos([mini]); if (!s.cancelada) avisar(`«${s.nombre}»: ${e.message}`); }
+      subidas = subidas.filter(x => x !== s); pintarVideos(true);
+    });
+  }
+  pintarVideos(true);
+}
+addEventListener('beforeunload', e => { if (subidas.length) e.preventDefault(); });
+for (const [i, sin] of [['v-subir', false], ['v-local', true]]) $(i).onchange = () => { const l = [...$(i).files]; $(i).value = ''; $('d-video').close(); if (l.length) anadirVideos(l, sin, alPrograma); };
+$('v-enlace').onsubmit = async e => {
+  e.preventDefault(); const yt = idDeYoutube($('v-url').value); if (!yt) { $('v-estado').textContent = 'Ese enlace no es de un video de YouTube. Si es de otro sitio, descargue el video y súbalo.'; return; }
+  const c = { id: nuevoId(), titulo: 'Video de YouTube', v: { yt } }, r = await ponerVideo(c, alPrograma);
+  if (!r.hecho) { $('v-estado').textContent = r.aviso; return; } $('d-video').close(); verPestana('videos'); abrirOpciones(programa.cosas[c.id]);
+};
+// También se pueden soltar los archivos sobre la página.
+const conArchivos = e => [...e.dataTransfer?.types || []].includes('Files');
+addEventListener('dragover', e => { if (conArchivos(e)) { e.preventDefault(); document.body.classList.add('soltar'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('soltar'); });
+addEventListener('drop', e => { if (!conArchivos(e)) return; e.preventDefault(); document.body.classList.remove('soltar'); const l = [...e.dataTransfer.files].filter(a => a.type.startsWith('video/')); if (l.length) anadirVideos(l, false, false); else avisar('Aquí se sueltan videos. Las fotos van en «Añadir».'); });
+function verPestana(cual) {
+  for (const t of ['videos', 'fondos']) { $('t-' + t).setAttribute('aria-selected', String(t === cual)); $('p-' + t).hidden = t !== cual; }
+  $('nuevo-video').hidden = cual !== 'videos'; $('nuevo-fondo').hidden = cual !== 'fondos'; localStorage.setItem('pestana', cual);
+}
+for (const t of ['videos', 'fondos']) $('t-' + t).onclick = () => verPestana(t);
+verPestana(localStorage.getItem('pestana') === 'fondos' ? 'fondos' : 'videos');
+let videosDibujados = '';
+function pintarVideos(ya) {
+  const { cosas, orden } = programa, l = Object.values(cosas).filter(c => c.tipo === 'video').sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es', { numeric: true })), viva = estado.visible && estado.cosa;
+  const h = JSON.stringify([l, orden, viva]); if (h === videosDibujados && !ya) return; videosDibujados = h;
+  $('videos').replaceChildren(
+    ...subidas.map(s => crear('div', { className: 'video subiendo' }, crear('div', { className: 'muestra' }, crear('progress', { max: 1, value: s.pct, ariaLabel: `Subiendo ${s.nombre}` })), crear('span', { textContent: s.nombre }), crear('small', { textContent: s.texto }), crear('button', { className: 'borrar', textContent: '✕', ariaLabel: `Cancelar ${s.nombre}`, onclick: () => { s.cancelada = true; subidas = subidas.filter(x => x !== s); pintarVideos(true); } }))),
+    ...l.map(c => {
+      const n = nombreDe(c), m = crear('div', { className: 'muestra' }), t = largo(c.v), esta = orden.includes(c.id), p = portada(c); if (p) m.style.backgroundImage = `url("${p}")`;
+      m.append(crear('i', { textContent: '▶' })); if (t) m.append(crear('time', { textContent: reloj(t * 1000) }));
+      const b = crear('button', { className: 'poner', ariaLabel: `Mostrar ${n}`, onclick: () => ir(c.id, 0) }, m, crear('span', { textContent: n })); b.setAttribute('aria-pressed', String(viva === c.id));
+      return crear('div', { className: 'video' }, b, crear('small', { textContent: c.v.yt ? 'YouTube' : c.v.local ? aqui.has(c.v.local) ? 'En este equipo' : 'En otro equipo' : '' }),
+        crear('div', { className: 'fila' }, crear('button', { textContent: esta ? 'En programa' : '+ Programa', disabled: esta, ariaLabel: `Añadir ${n} al programa`, onclick: () => cambiar({ orden: [...programa.orden, c.id] }) }), crear('button', { textContent: 'Opciones', ariaLabel: `Opciones de ${n}`, onclick: () => abrirOpciones(c) })));
+    }),
+    ...l.length || subidas.length ? [] : [crear('p', { className: 'nota', textContent: 'Aún no hay videos. Toque «Añadir video» o suelte aquí los archivos.' })]);
+}
+/** Las pantallas van bajando los videos antes de que toquen: primero los del programa. */
+function avisarVideos() {
+  const { cosas, orden } = programa, todos = [...orden.map(id => cosas[id]), ...Object.values(cosas).filter(c => !orden.includes(c.id))].filter(c => c?.tipo === 'video' && c.fotos.length), ids = [];
+  for (const c of todos) if (ids.length + c.fotos.length <= 700) ids.push(...c.fotos);
+  if (cargado && !igual(ids, capas.videos || [])) cambiarCapas({ videos: ids });
+}
+
+// Opciones de un video
+let editado = null;
+$('ov-final').append(...Object.entries(FINALES).map(([value, textContent]) => crear('option', { value, textContent })));
+const enTiempo = s => s ? reloj(s * 1000) : '';
+async function abrirOpciones(c) {
+  editado = c; const v = c.v, ver = $('ov-ver'); $('ov').reset(); $('ov-estado').textContent = '';
+  $('ov-titulo').value = c.titulo; $('ov-ini').value = enTiempo(v.ini); $('ov-corte').value = enTiempo(v.corte); $('ov-final').value = v.final; $('ov-volumen').value = v.volumen; $('ov-n').textContent = v.volumen + ' %'; $('ov-pausado').checked = v.pausado; $('ov-llenar').checked = v.llenar; $('ov-l').hidden = !!v.yt;
+  ver.hidden = true; $('ov-foto').hidden = !portada(c); if (portada(c)) $('ov-foto').src = portada(c);
+  for (const b of document.querySelectorAll('[data-momento]')) b.hidden = true;
+  $('o-video').showModal(); if (v.yt) return;
+  let d = ''; try { if (v.local) { const a = await leerLocal(v.local); d = a ? URL.createObjectURL(a) : ''; } else d = await bajarVideo(f => rutaImagen(sala, 'foto-' + f, 1), c.fotos, c.video); } catch { /* se edita sin verlo */ }
+  if (!d || editado !== c || !$('o-video').open) return;
+  ver.src = d; ver.hidden = false; $('ov-foto').hidden = true; for (const b of document.querySelectorAll('[data-momento]')) b.hidden = false;
+}
+$('ov-volumen').oninput = () => { $('ov-n').textContent = $('ov-volumen').value + ' %'; };
+for (const b of document.querySelectorAll('[data-momento]')) b.onclick = () => { $(b.dataset.momento).value = reloj(Math.round($('ov-ver').currentTime) * 1000); };
+$('o-video').onclose = () => { editado = null; $('ov-ver').pause(); $('ov-ver').removeAttribute('src'); $('ov-ver').load(); };
+$('ov-cerrar').onclick = () => $('o-video').close();
+$('ov-borrar').onclick = async () => { const c = editado; if (!confirm(`¿Borrar «${nombreDe(c)}» para siempre?`)) return; if (estado.cosa === c.id) mostrar({ visible: false }); const r = await cambiar({ quitar: [c.id] }); if (r.hecho) { if (c.v.local) borrarLocal(c.v.local); $('o-video').close(); } else $('ov-estado').textContent = r.aviso; };
+$('ov').onsubmit = async e => {
+  e.preventDefault(); const c = editado, ini = aSegundos($('ov-ini').value), corte = aSegundos($('ov-corte').value), mal = t => { $('ov-estado').textContent = t; };
+  if (isNaN(ini) || isNaN(corte)) return mal('Escriba el tiempo así: 1:30');
+  if (c.v.dur && ini >= c.v.dur) return mal(`El video dura ${reloj(c.v.dur * 1000)}.`); if (corte && corte <= ini) return mal('Debe terminar después de donde empieza.');
+  const v = { ...c.v, ini, corte: c.v.dur && corte >= c.v.dur ? 0 : corte, final: $('ov-final').value, volumen: +$('ov-volumen').value, pausado: $('ov-pausado').checked, llenar: $('ov-llenar').checked };
+  const r = await cambiar({ poner: [{ ...c, titulo: $('ov-titulo').value.trim() || 'Video', v }] }); if (!r.hecho) return mal(r.aviso);
+  // Si está en pantalla, lo que se cambia se nota sin volver a empezar.
+  if (enVideo()?.cosa === c.id) { const { volumen, final, llenar, corte: k } = r.programa.cosas[c.id].v; mover({ volumen, final, llenar, corte: k }); }
+  $('o-video').close();
+};
+
+// ---- El video que está en pantalla ----
+const notas = new Map(); let arrastra = false;
+const enVideo = () => estado.visible && estado.lamina?.tipo === 'video' ? estado : null;
+/** Cambia algo del video sin volver a empezarlo. */
+function mover(p) { estado = { ...estado, lamina: { ...estado.lamina, ...p } }; if (p.pausa === undefined && 'pausa' in p) delete estado.lamina.pausa; vivo.enviar({ clave, estado }); vista(); pintarReproductor(); }
+const aqui2 = () => posicion(estado.lamina, vivo.ahora()), desdePara = s => Math.round(vivo.ahora() - (s - (estado.lamina.ini || 0)) * 1000);
+function saltar(s) { const l = estado.lamina, a = l.ini || 0, z = largo(l) ? a + largo(l) - .5 : Infinity; s = Math.min(z, Math.max(a, s)); mover(typeof l.pausa === 'number' ? { pausa: s, va: true } : { desde: desdePara(s), va: true }); }
+$('r-inicio').onclick = () => saltar(0); $('r-atras').onclick = () => saltar(aqui2() - 10); $('r-delante').onclick = () => saltar(aqui2() + 10);
+$('r-pausa').onclick = () => { const l = estado.lamina; if (typeof l.pausa === 'number') return mover({ desde: desdePara(l.pausa), pausa: undefined, va: true }); if (acabo()) return saltar(0); mover({ pausa: Math.round(aqui2() * 100) / 100, va: true }); };
+$('r-barra').oninput = () => { arrastra = true; $('r-va').textContent = reloj($('r-barra').value * 1000); }; $('r-barra').onchange = () => { arrastra = false; saltar(+$('r-barra').value + (estado.lamina.ini || 0)); };
+$('r-nivel').onchange = () => mover({ volumen: +$('r-nivel').value });
+const acabo = () => { const l = estado.lamina, L = largo(l); return L > 0 && l.final !== 'repetir' && typeof l.pausa !== 'number' && aqui2() >= (l.ini || 0) + L - .05; };
+function pintarReproductor() {
+  const e = enVideo(); $('reproductor').hidden = !e; if (!e) return; const l = e.lamina, L = largo(l), p = Math.max(0, aqui2() - (l.ini || 0));
+  if (!arrastra) { $('r-barra').max = L || 1; $('r-barra').value = p; $('r-va').textContent = reloj(Math.floor(p) * 1000); } $('r-barra').disabled = !L; $('r-queda').textContent = L ? '−' + reloj((L - p) * 1000) : '';
+  $('r-pausa').textContent = typeof l.pausa === 'number' ? 'Seguir' : acabo() ? 'Repetir' : 'Pausa';
+  if (document.activeElement !== $('r-nivel')) $('r-nivel').value = l.volumen;
+  const n = [...notas.values()].filter(Boolean).join(' '); $('r-nota').textContent = n; $('r-nota').hidden = !n;
+}
+/** Lo que cuenta cada pantalla de cómo le va con el video. */
+function informe(i) {
+  const e = enVideo(); if (!e || i.fuente !== fuenteDe(e.lamina)) return; const l = e.lamina, c = programa.cosas[e.cosa];
+  notas.set(i.id, { carga: `${i.nombre}: bajando el video, ${Math.round(i.en * 100)} %.`, mudo: `${i.nombre} está sin sonido: haga un clic en ella para que suene.`, falta: `${i.nombre} no tiene este archivo: está en otro equipo. Súbalo para verlo ahí.`,
+    error: l.yt ? `${i.nombre}: YouTube no deja poner este video fuera de su página. Descárguelo o use otro.` : `${i.nombre} no puede reproducir este video. Guárdelo como MP4 (H.264) y súbalo de nuevo.` }[i.fase] || '');
+  if (i.fase === 'fin' && i.desde === l.desde) return terminar();
+  if (['va', 'mudo'].includes(i.fase) && typeof l.pausa !== 'number') {
+    const p = {}; if (i.dur && !l.dur) { p.dur = Math.round(i.dur * 100) / 100; if (c && !c.v.dur) cambiar({ poner: [{ ...c, v: { ...c.v, dur: p.dur } }] }); }
+    // La primera pantalla que arranca marca el paso: así la cuenta es la de verdad, aunque tardara en bajar.
+    if (i.desde === l.desde && (!l.va || l.guia === i.id)) { if (!l.va) Object.assign(p, { va: true, guia: i.id }); if (Math.abs(aqui2() - i.en) > 1) p.desde = desdePara(i.en); }
+    if (Object.keys(p).length) return mover(p);
+  }
+  pintarReproductor();
+}
+function terminar() {
+  const f = enVideo()?.lamina.final; if (f === 'limpiar') return mostrar({ visible: false });
+  if (f === 'siguiente') { const x = destino(1); if (x) ir(x.id, x.i); else mostrar({ visible: false }); }
+}
+setInterval(() => {
+  const e = enVideo(); if (!e || document.hidden && !acabo()) return; pintarReproductor();
+  // Por si ninguna pantalla avisa (sin internet): un poco después de la hora. YouTube se guía solo por su aviso.
+  const l = e.lamina; if (!l.yt && acabo() && vivo.ahora() - l.desde > largo(l) * 1000 + 1500) terminar();
+}, 250);
 $('subir-fondo').onchange = async () => {
   const a = $('subir-fondo').files[0]; if (!a) return; $('subir-fondo').disabled = true;
   try {
     avisar('Subiendo el fondo…');
-    const que = a.type.startsWith('video/') ? await subirVideo(a, avisar) : { fotos: [await subir(await encoger(a, 1920, 1080, 'image/jpeg').catch(() => { throw new Error('No se pudo leer esa imagen. Pruebe con un JPG o PNG.'); }), 'image/jpeg')] };
-    const r = await cambiar({ poner: [{ id: nuevoId(), tipo: 'fondo', titulo: a.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Fondo', ...que }] }); if (r.hecho) avisar('');
+    const que = a.type.startsWith('video/') ? (await probarVideo(a), await subirVideo(a, q => avisar(`Subiendo el fondo: ${Math.round(q * 100)} %`))) : { fotos: [await subir(await encoger(a, 1920, 1080, 'image/jpeg').catch(() => { throw new Error('No se pudo leer esa imagen. Pruebe con un JPG o PNG.'); }), 'image/jpeg')] };
+    const r = await cambiar({ poner: [{ id: nuevoId(), tipo: 'fondo', titulo: sinPunto(a.name).slice(0, 40) || 'Fondo', ...que }] }); if (r.hecho) avisar('');
   } catch (e) { avisar(e.message); } finally { $('subir-fondo').disabled = false; $('subir-fondo').value = ''; }
 };
 $('limpiar').onclick = () => mostrar({ visible: false });
@@ -183,7 +353,7 @@ function mini(c, e) {
   const t = textoDe(e), m = crear('div', { className: 'mini' });
   if (e.lamina?.foto) { m.classList.add('foto'); m.style.backgroundImage = `url("${rutaImagen(sala, 'foto-' + e.lamina.foto, 1)}")`; return m; }
   if (c.tipo === 'anuncio' && c.titulo) m.append(crear('b', { textContent: c.titulo }));
-  if (e.lamina?.tipo === 'video') { m.classList.add('foto'); m.append(crear('span', { textContent: '▶ ' + nombreDe(c) })); return m; }
+  if (e.lamina?.tipo === 'video') { const p = portada(c); m.classList.add('foto', 'pelicula'); if (p) m.style.backgroundImage = `url("${p}")`; m.append(crear('i', { textContent: '▶' })); return m; }
   const s = crear('span', { textContent: c.tipo === 'anuncio' ? c.texto : c.tipo === 'cuenta' ? `${t}\n${c.hora ? 'hasta las ' + c.hora : c.minutos + ':00'}` : t });
   // Aproxima la letra de la pantalla, que se ajusta allá al texto.
   if (!e.lamina) { m.classList.add('verso'); s.style.setProperty('--letra', Math.min(10, 4.4 * Math.sqrt(340 / Math.max(40, t.length))) + 'cqw'); }
@@ -200,9 +370,9 @@ function dibujarLaminas() {
     $('laminas').replaceChildren(...cuales.map(id => {
       const c = cosas[id], lista = estadosDe(c);
       const s = crear('section', { className: 'cosa', ariaLabel: nombreDe(c) },
-        crear('div', { className: 'titulo' }, crear('h2', { textContent: nombreDe(c) }), ...['anuncio', 'fotos', 'versiculo', 'canto'].includes(c.tipo) ? [pasillo(c)] : [], crear('button', { className: 'editar', textContent: 'Editar', ariaLabel: `Editar ${nombreDe(c)}`, onclick: () => abrirFicha(cosas[id]) })),
+        crear('div', { className: 'titulo' }, crear('h2', { textContent: nombreDe(c) }), ...['anuncio', 'fotos', 'versiculo', 'canto'].includes(c.tipo) || c.tipo === 'video' && c.fotos.length ? [pasillo(c)] : [], crear('button', { className: 'editar', textContent: 'Editar', ariaLabel: `Editar ${nombreDe(c)}`, onclick: () => abrirFicha(cosas[id]) })),
         crear('div', { className: 'rejas' }, ...lista.map((e, i) => {
-          const parte = e.lamina ? e.lamina.nombre || '' : e.referencia.replace(/^.* /, '');
+          const parte = e.lamina?.tipo === 'video' ? [largo(e.lamina) && reloj(largo(e.lamina) * 1000), e.lamina.final !== 'limpiar' && { siguiente: 'sigue solo', repetir: 'se repite', quedarse: 'se queda' }[e.lamina.final]].filter(Boolean).join(' · ') : e.lamina ? e.lamina.nombre || '' : e.referencia.replace(/^.* /, '');
           const pie = crear('div', { className: 'pie' }, crear('span', { textContent: i + 1 }), crear('span', { textContent: parte })), color = c.tipo === 'canto' && colorDe(parte);
           if (color) pie.style.setProperty('--grupo', color);
           const b = crear('button', { className: 'lamina', onclick: () => ir(id, i), ariaLabel: `Lámina ${i + 1}: ${primera(textoDe(e) || nombreDe(c))}` }, mini(c, e), pie);
@@ -231,7 +401,7 @@ function elegir(id) {
 function loQueSigue() {
   if (sigueRapido(1)) return '';
   const s = destino(1), x = s && programa.cosas[s.id], e = x && estadosDe(x)[s.i];
-  return !e ? '' : e.lamina?.foto ? `Foto: ${nombreDe(x)}` : e.lamina?.partes ? `Video: ${nombreDe(x)}` : (e.lamina ? '' : e.referencia + '\n') + textoDe(e);
+  return !e ? '' : e.lamina?.foto ? `Foto: ${nombreDe(x)}` : e.lamina?.tipo === 'video' ? `Video: ${nombreDe(x)}` : (e.lamina ? '' : e.referencia + '\n') + textoDe(e);
 }
 let arrastrada = null, activa = '';
 function fila(x, ...botones) {
@@ -241,7 +411,7 @@ function fila(x, ...botones) {
   return li;
 }
 function pintar() {
-  pintarTodo(); pintarCapas();
+  pintarTodo(); pintarCapas(); pintarVideos(); pintarReproductor();
 }
 function pintarTodo() {
   const { cosas, orden } = programa;
@@ -266,7 +436,7 @@ function pintarTodo() {
     li.ondrop = e => { e.preventDefault(); const a = arrastrada, d = mitad(e); arrastrada = null; limpia(); if (!a || a === id) return; const n = programa.orden.filter(y => y !== a); n.splice(n.indexOf(id) + (d ? 1 : 0), 0, a); cambiar({ orden: n }); };
     return li;
   }));
-  const fuera = Object.values(cosas).filter(x => !orden.includes(x.id) && x.tipo !== 'fondo').sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es')), liso = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), q = liso($('buscar').value);
+  const fuera = Object.values(cosas).filter(x => !orden.includes(x.id) && !['fondo', 'video'].includes(x.tipo)).sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es')), liso = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), q = liso($('buscar').value);
   const hallados = fuera.filter(x => liso(nombreDe(x) + ' ' + x.texto).includes(q));
   $('total').textContent = fuera.length ? `(${fuera.length})` : ''; $('buscar').hidden = !fuera.length;
   $('sin-guardados').textContent = !fuera.length ? 'Lo que quite del programa queda aquí para otro culto.' : hallados.length ? '' : 'No hay nada con ese nombre.'; $('sin-guardados').hidden = hallados.length > 0;
@@ -276,7 +446,7 @@ function pintarTodo() {
   if (sigueRapido(1)) $('sigue').textContent = `En pantalla: ${estado.referencia}`;
   else {
     const s = destino(1), x = s && cosas[s.id], e = x && estadosDe(x)[s.i];
-    $('sigue').textContent = !e ? '' : `Sigue: ${s.id !== estado.cosa ? nombreDe(x) + ' · ' : ''}${e.lamina?.foto ? `foto ${s.i + 1}` : e.lamina?.partes ? 'video' : primera(textoDe(e))}`;
+    $('sigue').textContent = !e ? '' : `Sigue: ${s.id !== estado.cosa ? nombreDe(x) + ' · ' : ''}${e.lamina?.foto ? `foto ${s.i + 1}` : e.lamina?.tipo === 'video' ? 'video' : primera(textoDe(e))}`;
     document.querySelector('[data-ir="1"]').disabled = !s; document.querySelector('[data-ir="-1"]').disabled = !destino(-1); return;
   }
   for (const b of document.querySelectorAll('[data-ir]')) b.disabled = false;
@@ -285,7 +455,7 @@ $('buscar').oninput = pintar;
 async function cambiar(d) {
   const r = await pedir('programa', { method: 'POST', body: JSON.stringify(d) });
   if (r.hecho) {
-    recibir(r.programa);
+    recibir(r.programa); avisarVideos();
     // Corregir o borrar algo que está rotando en el pasillo también se ve allá.
     const a = capas.anuncios; if (a && biblia) { const n = armarPasillo(a.cosas, a.cada, a.desde); if (!igual(n, a.hora ? { ...n, hora: a.hora } : a)) cambiarCapas({ anuncios: n }); }
     pintar();
@@ -307,6 +477,7 @@ function pintarFotos() {
 const contarLetra = () => { const n = partirCanto($('f-letra').value).length; $('f-cuantas').textContent = n ? n === 1 ? '1 lámina.' : n + ' láminas.' : ''; };
 $('f-letra').oninput = contarLetra;
 function abrirFicha(c) {
+  if (c?.tipo === 'video') return abrirOpciones(c);
   ficha = { id: c?.id || nuevoId(), nueva: !c, fotos: [...c?.fotos || []] };
   $('f').reset(); $('ficha-t').textContent = c ? 'Editar' : 'Añadir al programa'; $('tipos').hidden = !!c;
   if (c) { $('f-titulo').value = c.titulo; $('f-cita').value = $('f-letra').value = $('f-texto').value = $('f-mensaje').value = c.texto; $('f-minutos').value = c.minutos; $('f-hora').value = c.hora; }
@@ -321,7 +492,7 @@ $('ver-programa').onclick = () => abrirLado('programa'); $('ver-mas').onclick = 
 const chico = matchMedia('(max-width: 759px)'), acomodar = () => (chico.matches ? $('herramientas') : $('medio')).append($('medios')); chico.onchange = acomodar; acomodar();
 const agrandar = () => { document.documentElement.style.setProperty('--tamano', $('tamano').value + 'px'); localStorage.setItem('tamano', $('tamano').value); };
 $('tamano').value = localStorage.getItem('tamano') || 220; $('tamano').oninput = agrandar; agrandar();
-for (const b of $('tipos').children) b.onclick = () => tipo(b.dataset.tipo);
+for (const b of $('tipos').children) b.onclick = () => { if (b.dataset.tipo !== 'video') return tipo(b.dataset.tipo); $('ficha').close(); pedirVideo(true); };
 $('f-cerrar').onclick = () => $('ficha').close();
 $('f').onsubmit = async e => {
   e.preventDefault(); const { id, tipo: t } = ficha, v = i => $(i).value.trim();
@@ -338,14 +509,8 @@ $('f').onsubmit = async e => {
   const archivos = t === 'fotos' ? [...$('f-fotos').files] : [];
   if (t === 'fotos' && !archivos.length && !ficha.fotos.length) return contar('Elija al menos una foto.');
   if (archivos.length + ficha.fotos.length > 60) return contar('Hasta 60 fotos en cada grupo.');
-  const pelicula = t === 'video' && $('f-video').files[0], era = programa.cosas[id];
-  if (t === 'video' && !pelicula && !era) return contar('Elija el video.');
   $('f-guardar').disabled = true;
   try {
-    if (t === 'video') {
-      try { Object.assign(c, pelicula ? await subirVideo(pelicula, contar) : { fotos: era.fotos, video: era.video }); } catch (x) { return contar(x.message); }
-      c.titulo ||= pelicula ? pelicula.name.replace(/\.[^.]+$/, '').slice(0, 60) : 'Video';
-    }
     for (const [i, a] of archivos.entries()) {
       contar(`Subiendo ${i + 1} de ${archivos.length}…`); let cuerpo;
       try { cuerpo = await encoger(a, 1920, 1080, 'image/jpeg'); } catch { return contar(`No se pudo leer «${a.name}». Pruebe con un JPG o PNG.`); }
@@ -358,7 +523,7 @@ $('f').onsubmit = async e => {
     const r = await cambiar({ poner: [c], ...ficha.nueva && { orden: [...programa.orden, id] } });
     if (!r.hecho) return contar(r.aviso);
     // Corregir lo que está en pantalla se ve enseguida; la cuenta regresiva no vuelve a empezar.
-    if (estado.visible && estado.cosa === id && !['cuenta', 'video'].includes(t)) { const n = estadosDe(c)[estado.indice]; if (n) mostrar(n); }
+    if (estado.visible && estado.cosa === id && t !== 'cuenta') { const n = estadosDe(c)[estado.indice]; if (n) mostrar(n); }
     $('ficha').close(); elegir(id);
   } finally { $('f-guardar').disabled = false; }
 };
@@ -394,5 +559,5 @@ const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); }); despierta();
 pintar();
 cargar(async () => { const d = await pedir('datos'); if (!d.versos) return false; datos = { versos: d.versos, estilo: completar(d.estilo) }; olvidar(); vista(); pintar(); return true; });
-cargar(async () => { const p = await pedir('programa'); if (!p.cosas) return false; recibir(p); elegida ||= estado.cosa || p.orden[0] || null; anotar(); pintar(); return true; });
+cargar(async () => { const p = await pedir('programa'); if (!p.cosas) return false; recibir(p); cargado = true; avisarVideos(); elegida ||= estado.cosa || p.orden[0] || null; anotar(); pintar(); return true; });
 cargar(async () => { const r = await fetch('/rv1909.json?v=2'); if (!r.ok) return false; biblia = await r.json(); olvidar(); rapido.adoptar(estado); pintar(); return true; });

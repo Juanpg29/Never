@@ -21,7 +21,7 @@
 <main>
   <aside id="programa" aria-label="Programa y biblioteca">
     <div class="titulo"><h2>Programa</h2><button id="anadir" class="fuerte">+ Añadir</button></div>
-    <p id="vacio" class="nota">Añada los cantos, versículos, anuncios y fotos del culto, en orden.</p>
+    <p id="vacio" class="nota">Añada los cantos, versículos, videos, anuncios y fotos del culto, en orden.</p>
     <ol id="orden"></ol>
     <div id="d-guardados">
       <div class="titulo"><h2>Biblioteca <span id="total"></span></h2></div>
@@ -35,14 +35,22 @@
       <div id="laminas"></div>
       <p id="nada" class="nota"></p>
     </section>
-    <section id="medios" aria-label="Fondos">
-      <div class="titulo"><h2>Fondos</h2><label class="boton" for="subir-fondo">+ Subir foto o video</label><input id="subir-fondo" type="file" accept="image/*,video/*"></div>
-      <div id="fondos"></div>
+    <section id="medios" aria-label="Videos y fondos">
+      <div class="titulo"><div id="pestanas" role="tablist"><button role="tab" id="t-videos" aria-controls="p-videos">Videos</button><button role="tab" id="t-fondos" aria-controls="p-fondos">Fondos</button></div>
+        <button id="nuevo-video">+ Añadir video</button><label class="boton" id="nuevo-fondo" for="subir-fondo">+ Subir fondo</label><input id="subir-fondo" type="file" accept="image/*,video/*"></div>
+      <div id="p-videos" role="tabpanel" aria-labelledby="t-videos"><div id="videos"></div></div>
+      <div id="p-fondos" role="tabpanel" aria-labelledby="t-fondos"><div id="fondos"></div></div>
     </section>
   </div>
   <section id="ahora" aria-label="En las pantallas">
     <div id="marco"><iframe id="monitor" title="Lo que se ve en las pantallas" tabindex="-1"></iframe></div>
     <p id="sigue" role="status"></p>
+    <div id="reproductor" role="group" aria-label="Video en pantalla" hidden>
+      <div id="r-tiempo"><span id="r-va"></span><input id="r-barra" type="range" min="0" step="0.1" aria-label="Por dónde va el video"><span id="r-queda"></span></div>
+      <div id="r-botones"><button id="r-inicio" title="Desde el principio">Inicio</button><button id="r-atras" aria-label="Atrás 10 segundos">−10 s</button><button id="r-pausa" class="fuerte">Pausa</button><button id="r-delante" aria-label="Adelante 10 segundos">+10 s</button></div>
+      <label id="r-volumen">Volumen<input id="r-nivel" type="range" min="0" max="100" step="5"></label>
+      <p id="r-nota" role="status" hidden></p>
+    </div>
     <div id="mandos">
       <button data-ir="-1">Anterior</button>
       <button data-ir="1" class="fuerte">Siguiente</button>
@@ -83,18 +91,45 @@
     <div id="tipos" role="group" aria-label="Qué es">
       <button type="button" data-tipo="canto">Canto</button><button type="button" data-tipo="versiculo">Versículo</button><button type="button" data-tipo="anuncio">Anuncio</button><button type="button" data-tipo="fotos">Fotos</button><button type="button" data-tipo="video">Video</button><button type="button" data-tipo="cuenta">Cuenta regresiva</button>
     </div>
-    <label data-para="canto anuncio fotos video">Título<input id="f-titulo" maxlength="100" autocomplete="off"></label>
+    <label data-para="canto anuncio fotos">Título<input id="f-titulo" maxlength="100" autocomplete="off"></label>
     <label data-para="versiculo">Cita<input id="f-cita" autocomplete="off" placeholder="Salmo 23"></label>
     <label data-para="canto">Letra<textarea id="f-letra" rows="10" maxlength="6000" placeholder="Primera estrofa&#10;…&#10;&#10;Coro&#10;…&#10;&#10;Segunda estrofa&#10;…&#10;&#10;Coro"></textarea></label>
     <p class="nota" data-para="canto">Deje una línea en blanco entre láminas. Para repetir el coro basta escribir «Coro». <b id="f-cuantas"></b></p>
     <label data-para="anuncio">Texto<textarea id="f-texto" rows="4" maxlength="400" placeholder="Viernes, 7:30 p. m."></textarea></label>
     <div data-para="fotos"><label>Fotos<input id="f-fotos" type="file" accept="image/*" multiple></label>
       <p class="nota">Para usar un PowerPoint, guárdelo como imágenes JPG y súbalas aquí.</p><div id="f-puestas"></div></div>
-    <div data-para="video"><label>Video<input id="f-video" type="file" accept="video/*"></label><p class="nota">Hasta 80 MB. Sale con su sonido por la computadora que lo proyecta.</p></div>
     <label data-para="cuenta">Mensaje<input id="f-mensaje" maxlength="60" autocomplete="off" placeholder="Comenzamos en"></label>
     <div class="dos" data-para="cuenta"><label>Minutos<input id="f-minutos" type="number" min="1" max="180" value="5"></label><label>O hasta esta hora<input id="f-hora" type="time"></label></div>
     <p id="f-estado" role="alert"></p>
     <div class="fila"><button id="f-guardar" class="fuerte">Guardar</button><button type="button" id="f-cerrar">Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-video" aria-labelledby="dv-t">
+  <h2 id="dv-t">Añadir video</h2>
+  <label class="opcion" for="v-subir"><b>Subir del celular o la computadora</b><span>Se ve en todas las pantallas. Puede elegir varios; hasta 200 MB cada uno.</span></label><input id="v-subir" class="oculto" type="file" accept="video/*" multiple>
+  <label class="opcion" for="v-local"><b>Usar sin subirlo</b><span>Para videos largos o pesados, sin esperar ni gastar internet. Solo se ve en las pantallas conectadas a este mismo equipo.</span></label><input id="v-local" class="oculto" type="file" accept="video/*" multiple>
+  <form id="v-enlace" class="opcion"><label for="v-url"><b>Enlace de YouTube</b></label><span>Necesita internet durante el culto y puede traer anuncios.</span>
+    <div class="linea"><input id="v-url" autocomplete="off" inputmode="url" placeholder="https://youtu.be/…"><button>Añadir</button></div></form>
+  <p id="v-estado" role="alert"></p>
+  <button id="v-cerrar">Cancelar</button>
+</dialog>
+
+<dialog id="o-video" aria-labelledby="ov-t">
+  <form id="ov">
+    <h2 id="ov-t">Opciones del video</h2>
+    <video id="ov-ver" controls playsinline muted></video><img id="ov-foto" alt="">
+    <label>Título<input id="ov-titulo" maxlength="100" autocomplete="off"></label>
+    <div class="dos">
+      <div><label>Empieza en<input id="ov-ini" autocomplete="off" placeholder="0:00"></label><button type="button" data-momento="ov-ini">Usar este momento</button></div>
+      <div><label>Termina en<input id="ov-corte" autocomplete="off" placeholder="Al final"></label><button type="button" data-momento="ov-corte">Usar este momento</button></div>
+    </div>
+    <label>Al terminar<select id="ov-final"></select></label>
+    <label>Volumen <span id="ov-n"></span><input id="ov-volumen" type="range" min="0" max="100" step="5"></label>
+    <label class="casilla"><input id="ov-pausado" type="checkbox">Ponerlo en pausa y esperar a que yo toque «Seguir»</label>
+    <label class="casilla" id="ov-l"><input id="ov-llenar" type="checkbox">Llenar toda la pantalla, aunque se corten los bordes</label>
+    <p id="ov-estado" role="alert"></p>
+    <div class="fila"><button class="fuerte">Guardar</button><button type="button" id="ov-cerrar">Cancelar</button><button type="button" id="ov-borrar">Borrar video</button></div>
   </form>
 </dialog>
 
