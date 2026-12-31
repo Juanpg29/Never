@@ -1,5 +1,6 @@
 import qrcode from '/qr.js';
 import { ICE, azar, sala } from '/enlace.js';
+import { limpiarClave, transmitir } from '/directo.js';
 const $ = id => document.getElementById(id);
 const crear = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h); return e; };
 const W = 1920, H = 1080, LETRA = "system-ui, 'Segoe UI', sans-serif";
@@ -142,13 +143,13 @@ addEventListener('keydown', e => {
 });
 let vuelta = 0;
 new Worker('/reloj.js').onmessage = () => {
-  dibujar(); medir(); medirCanales();
+  dibujar(); directo?.cuadro(); medir(); medirCanales();
   // Las miniaturas se turnan: así no gastan más que una escena.
   if (!document.hidden && ++vuelta % 3 === 0) { const x = botones[vuelta / 3 % botones.length]; x.mini.setTransform(320 / W, 0, 0, 180 / H, 0, 0); ESCENAS[x.id].dibujar(x.mini); }
 };
 
 // ---- Sonido ----
-let audio, ganancia, analizador, mezcla, muestras, entradaMic = null, entradaPantalla = null, silenciado = false, pico = -60;
+let directo = null, audio, tope, ganancia, analizador, mezcla, muestras, entradaMic = null, entradaPantalla = null, silenciado = false, pico = -60;
 function prepararAudio() {
   // En iPhone, tras una llamada, puede quedar esperando: no se deja colgado el botón.
   if (navigator.audioSession) try { navigator.audioSession.type = 'play-and-record'; } catch { /* solo en iPhone nuevos */ }
@@ -157,7 +158,7 @@ function prepararAudio() {
   ganancia = audio.createGain(); analizador = audio.createAnalyser(); mezcla = audio.createMediaStreamDestination();
   analizador.fftSize = 2048; muestras = new Float32Array(2048);
   // Tope final: por mucho que suba la voz, no se distorsiona.
-  const tope = audio.createDynamicsCompressor(); tope.threshold.value = -8; tope.knee.value = 4; tope.ratio.value = 20; tope.attack.value = .002; tope.release.value = .2;
+  tope = audio.createDynamicsCompressor(); tope.threshold.value = -8; tope.knee.value = 4; tope.ratio.value = 20; tope.attack.value = .002; tope.release.value = .2;
   ganancia.connect(tope); tope.connect(analizador); tope.connect(mezcla); ajustarVolumen();
   if (IOS) { const mudo = audio.createGain(); mudo.gain.value = 0; analizador.connect(mudo); mudo.connect(audio.destination); } // Safari puede no mover el sonido si nada llega a la salida
   audio.onstatechange = () => { if (audio.state !== 'running' && !document.hidden) audio.resume().catch(() => {}); };
@@ -354,7 +355,8 @@ async function despertar() { if (document.hidden || !audio) return; audio.resume
 document.addEventListener('click', despertar); // Safari solo deja mantener la pantalla encendida tras un toque
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || conectando) return; await despertar();
-  if (grabadora && MOVIL) avisar('Al salir de la página la grabación puede quedar cortada. No cambie de app mientras graba.');
+  if (directo && MOVIL) avisar('Al salir de la página se corta la señal de Facebook. No cambie de app mientras transmite.');
+  else if (grabadora && MOVIL) avisar('Al salir de la página la grabación puede quedar cortada. No cambie de app mientras graba.');
   if (audio && ajustes.cam1 !== 'no' && !fuentes.cam1.srcObject?.active) abrirCamara('cam1');
   if (audio && ajustes.mic !== 'no' && !entradaMic?.mediaStream.active) abrirMic();
 });
@@ -510,4 +512,36 @@ $('grabar').onclick = async () => {
   $('grabar').disabled = false;
 };
 setInterval(() => { if (grabadora) $('tiempo').textContent = reloj(Date.now() - empezo); }, 500);
-addEventListener('beforeunload', e => { if (grabadora || porGuardar) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (grabadora || porGuardar || directo) e.preventDefault(); });
+
+// ---- Facebook ----
+const FINES = { clave: 'Facebook no aceptó la señal. Copie otra vez la clave y revise que sea la de hoy.', red: 'Se perdió la conexión con Facebook. Revise el internet y envíe la señal de nuevo.', codificador: 'Este equipo no pudo seguir preparando el video. Cierre otras apps y envíe la señal de nuevo.' };
+let fbDesde = 0, fbEstado = '', abriendoFb = false;
+function pintarFb() {
+  const va = !!directo || abriendoFb, d = directo?.datos(), lento = d && d.atraso > 1.2;
+  $('fb-ir').textContent = va ? 'Detener señal' : 'Enviar señal'; $('fb-ir').classList.toggle('parar', va); $('fb-ir').disabled = abriendoFb; $('fb-clave').disabled = va;
+  $('fb').textContent = va ? 'Facebook: ' + (fbEstado === 'enviando' ? 'enviando señal' : 'conectando…') : 'Transmitir en Facebook';
+  $('vivo').hidden = !va; $('vivo').classList.toggle('mal', fbEstado !== 'enviando' || !!lento);
+  $('vivo').textContent = fbEstado === 'enviando' ? `Facebook ${reloj(Date.now() - fbDesde)}${lento ? ' · internet lento' : ''}` : 'Facebook: conectando…';
+}
+setInterval(() => { if (directo) pintarFb(); }, 1000);
+$('fb').onclick = () => { pintarFb(); $('cara').showModal(); };
+$('fb-cerrar').onclick = () => $('cara').close();
+$('fb-forma').onsubmit = async e => {
+  e.preventDefault(); const decir = t => { $('fb-estado').textContent = t; };
+  if (directo) { if (!confirm('¿Detener la señal de Facebook?')) return; directo.parar(); directo = null; fbDesde = 0; decir('Señal detenida. Si Facebook sigue en vivo, termine allí el video.'); avisar('Señal de Facebook detenida.'); return pintarFb(); }
+  if (!audio) return decir('Primero cierre esto y toque «Conectar».');
+  const clave = limpiarClave($('fb-clave').value); if (!clave) return decir('Esa clave no parece completa. Cópiela otra vez de Facebook.');
+  abriendoFb = true; fbEstado = 'conectando'; pintarFb(); decir('Conectando con Facebook…'); let acabo = false;
+  try {
+    await prepararAudio();
+    const d = await transmitir({ lienzo: $('lienzo'), audio, nodo: tope, clave, alCambiar(estado, motivo) {
+      if (estado === 'enviando' && fbEstado !== 'enviando') { fbDesde ||= Date.now(); $('fb-clave').value = ''; decir('Facebook está recibiendo la señal. Ahora toque «Transmitir en vivo» en Facebook; hasta entonces puede que nadie la vea.'); avisar(suena() ? '' : 'Ojo: está transmitiendo sin sonido.'); }
+      if (estado === 'reconectando') { decir('Se cortó. Reconectando…'); avisar('Se cortó la señal de Facebook. Reconectando…'); }
+      if (estado === 'fin') { acabo = true; directo = null; fbDesde = 0; decir(FINES[motivo]); avisar(FINES[motivo]); }
+      fbEstado = estado; pintarFb();
+    } });
+    if (!acabo) directo = d;
+  } catch (x) { decir(x.message === 'video' ? 'Este navegador no puede transmitir. Use Chrome, o Safari con iOS 16.4 o más nuevo.' : 'No se pudo preparar la señal. Recargue la página e inténtelo de nuevo.'); }
+  abriendoFb = false; if (!directo) fbDesde = 0; pintarFb();
+};

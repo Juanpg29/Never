@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentar · ICM Rivieras de Cupey</title>
+<link rel="icon" href="/icono.svg">
+<link rel="stylesheet" href="/estilos.css">
+<link rel="stylesheet" href="/presentar.css">
+</head>
+<body>
+<header>
+  <img src="/emblema.png" alt="" width="40" height="40">
+  <h1>Presentar</h1>
+  <span id="cuenta" role="status">Conectando…</span>
+  <a class="boton" href="/">Versículos por voz</a>
+  <button id="conectar">Conectar pantallas</button>
+</header>
+<main>
+  <section id="ahora" aria-label="En las pantallas">
+    <div id="marco"><iframe id="monitor" title="Lo que se ve en las pantallas" tabindex="-1"></iframe></div>
+    <p id="sigue" class="nota" role="status"></p>
+    <div id="mandos">
+      <button data-ir="-1">Anterior</button>
+      <button data-ir="1" class="fuerte">Siguiente</button>
+      <button id="limpiar">Limpiar</button>
+      <button id="logo">Logo</button>
+    </div>
+    <form id="rapido">
+      <label for="cita">Mostrar un versículo ya</label>
+      <div class="linea"><input id="cita" autocomplete="off" placeholder="Juan 3:16"><button>Mostrar</button></div>
+    </form>
+    <p id="aviso" role="alert" hidden></p>
+  </section>
+  <section id="elegida" aria-label="Láminas">
+    <div class="titulo"><h2 id="nombre">Láminas</h2><button id="editar" hidden>Editar</button></div>
+    <p id="nada" class="nota">Añada algo al programa y toque una lámina para mostrarla.</p>
+    <div id="laminas"></div>
+  </section>
+  <section id="programa">
+    <div class="titulo"><h2>Programa</h2><button id="anadir" class="fuerte">Añadir</button></div>
+    <p id="vacio" class="nota">Aquí va el orden del culto: cantos, versículos, anuncios, fotos y la cuenta regresiva.</p>
+    <ol id="orden"></ol>
+    <details id="d-guardados" hidden>
+      <summary>Guardados <span id="total"></span></summary>
+      <label for="buscar">Buscar</label><input id="buscar" type="search" autocomplete="off">
+      <ul id="guardados"></ul>
+    </details>
+  </section>
+</main>
+
+<dialog id="ficha" aria-labelledby="ficha-t">
+  <form id="f">
+    <h2 id="ficha-t">Añadir al programa</h2>
+    <div id="tipos" role="group" aria-label="Qué es">
+      <button type="button" data-tipo="canto">Canto</button><button type="button" data-tipo="versiculo">Versículo</button><button type="button" data-tipo="anuncio">Anuncio</button><button type="button" data-tipo="fotos">Fotos</button><button type="button" data-tipo="cuenta">Cuenta regresiva</button>
+    </div>
+    <label data-para="canto anuncio fotos">Título<input id="f-titulo" maxlength="100" autocomplete="off"></label>
+    <label data-para="versiculo">Cita<input id="f-cita" autocomplete="off" placeholder="Salmo 23"></label>
+    <label data-para="canto">Letra<textarea id="f-letra" rows="10" maxlength="6000" placeholder="Primera estrofa&#10;…&#10;&#10;Coro&#10;…&#10;&#10;Segunda estrofa&#10;…&#10;&#10;Coro"></textarea></label>
+    <p class="nota" data-para="canto">Deje una línea en blanco entre láminas. Para repetir el coro basta escribir «Coro». <b id="f-cuantas"></b></p>
+    <label data-para="anuncio">Texto<textarea id="f-texto" rows="4" maxlength="400" placeholder="Viernes, 7:30 p. m."></textarea></label>
+    <div data-para="fotos"><label>Fotos<input id="f-fotos" type="file" accept="image/*" multiple></label>
+      <p class="nota">Para usar un PowerPoint, guárdelo como imágenes JPG y súbalas aquí.</p><div id="f-puestas"></div></div>
+    <label data-para="cuenta">Mensaje<input id="f-mensaje" maxlength="60" autocomplete="off" placeholder="Comenzamos en"></label>
+    <div class="dos" data-para="cuenta"><label>Minutos<input id="f-minutos" type="number" min="1" max="180" value="5"></label><label>O hasta esta hora<input id="f-hora" type="time"></label></div>
+    <p id="f-estado" role="alert"></p>
+    <div class="fila"><button id="f-guardar" class="fuerte">Guardar</button><button type="button" id="f-cerrar">Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="pantallas" aria-labelledby="p-t">
+  <h2 id="p-t">Conectar pantallas</h2>
+  <p><b>Proyector o televisor por cable (HDMI).</b> Use «Extender» en la computadora, no «Duplicar».</p>
+  <button id="abrir" class="fuerte">Abrir la pantalla</button>
+  <p class="nota">Si se abre en este monitor, arrástrela al otro y haga clic en ella para verla completa.</p>
+  <label for="e-pantalla"><b>Televisor con internet u otra computadora.</b> Abra este enlace en su navegador:</label>
+  <div class="linea"><input id="e-pantalla" readonly><button data-copiar="e-pantalla">Copiar</button></div>
+  <p><b>Controlar desde un celular.</b> Apunte la cámara a este código. Es privado: quien lo tenga puede cambiar las pantallas.</p>
+  <button id="ver-qr">Mostrar código</button>
+  <div id="qr" hidden></div>
+  <button id="p-cerrar">Cerrar</button>
+</dialog>
+<script type="module" src="/presentar.js"></script>
+</body>
+</html>

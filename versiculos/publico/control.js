@@ -1,13 +1,13 @@
 import { crearProyector } from './proyector.js';
 import { leerVerso, separarPasaje } from './biblia.js';
 import { LIBROS, esContinuacion, interpretar, leerCita } from './citas.js';
+import { abrirPantalla, abrirSala, crear, encoger } from './comun.js';
 import { conectar } from './conexion.js';
 import { completar, completarDirecto, letrasPorParte } from './estilo.js';
 import { LARGOS } from './largos.js';
-import { ES_CLAVE, nuevaClave, salaDe } from './sala.js';
+import { nuevaClave, salaDe } from './sala.js';
 
 const $ = id => document.getElementById(id);
-function crear(etiqueta, props, ...hijos) { const e = Object.assign(document.createElement(etiqueta), props); e.append(...hijos); return e; }
 const recordar = (campo, valores) => {
   const v = localStorage.getItem(campo);
   $(campo).value = valores.includes(v) ? v : valores[0];
@@ -15,21 +15,7 @@ const recordar = (campo, valores) => {
 };
 
 // ---- Sala ----
-// La clave viene en el enlace de control; si no, la que ya tenía este navegador, o una nueva.
-const enlace = location.hash.slice(1);
-let clave = ES_CLAVE.test(enlace) ? enlace : localStorage.getItem('clave');
-if (!ES_CLAVE.test(clave || '')) clave = nuevaClave();
-localStorage.setItem('clave', clave);
-history.replaceState(null, '', '/');
-addEventListener('hashchange', () => location.reload());
-const sala = await salaDe(clave);
-
-async function pedir(ruta, opciones = {}, conClave = clave, enSala = sala) {
-  try {
-    const r = await fetch(`/api/${enSala}/${ruta}`, { ...opciones, headers: { 'x-clave': conClave, ...opciones.headers } });
-    return await r.json();
-  } catch { return { aviso: 'No hay conexión. Inténtelo de nuevo.' }; }
-}
+const { clave, sala, pedir } = await abrirSala();
 async function cambiar(dato) {
   const r = await pedir('datos', { method: 'POST', body: JSON.stringify(dato) });
   if (r.hecho) recibirDatos(r.datos);
@@ -78,8 +64,8 @@ function decir(texto, voz = false) {
   return r;
 }
 
-$('abrir').onclick = () => {
-  ventana = window.open('/pantalla#' + sala, 'pantalla', 'popup,width=1000,height=600');
+$('abrir').onclick = async () => {
+  ventana = await abrirPantalla(sala);
   if (!ventana) return avisar('Chrome bloqueó la ventana. Permita las ventanas emergentes de esta página.');
   avisar(''); fuera = false; llevar(proyector.estado());
 };
@@ -93,9 +79,9 @@ function llevar(e) {
 function pintar(e) {
   llevar(e);
   $('vista').classList.toggle('vacia', !e.visible);
-  $('texto').textContent = e.externo ? 'Abierto en Bible Gateway' : e.visible ? e.versos.map(v => (e.versos.length > 1 ? (v.num ?? v.n) + ' ' : '') + v.texto).join(' ') : 'Nada en pantalla';
-  $('referencia').textContent = e.visible ? `${e.referencia} · ${e.version}` + (e.paginas > 1 ? ` (parte ${e.pagina} de ${e.paginas})` : '') : '';
-  if (!e.visible || recientes[0] === e.cita) return;
+  $('texto').textContent = e.lamina ? [e.lamina.titulo, e.lamina.texto].filter(Boolean).join('. ') || e.referencia : e.externo ? 'Abierto en Bible Gateway' : e.visible ? e.versos.map(v => (e.versos.length > 1 ? (v.num ?? v.n) + ' ' : '') + v.texto).join(' ') : 'Nada en pantalla';
+  $('referencia').textContent = e.lamina ? 'Desde «Presentar»' : e.visible ? `${e.referencia} · ${e.version}` + (e.paginas > 1 ? ` (parte ${e.pagina} de ${e.paginas})` : '') : '';
+  if (!e.visible || !e.cita || recientes[0] === e.cita) return;
   recientes = [e.cita, ...recientes.filter(x => x !== e.cita)].slice(0, 8);
   $('recientes').hidden = false;
   $('cajarecientes').replaceChildren(...recientes.map(x => crear('button', { textContent: x, onclick: () => decir(x) })));
@@ -112,6 +98,9 @@ addEventListener('keydown', e => {
   const orden = { ArrowRight: 'siguiente', PageDown: 'siguiente', ArrowLeft: 'anterior', PageUp: 'anterior', Escape: 'limpiar' }[e.key];
   if (orden) { e.preventDefault(); decir(orden); }
 });
+
+// Un control de presentaciones, con la ventana del proyector delante.
+addEventListener('message', e => { const k = e.origin === location.origin && e.data?.tecla; if (k) decir(/Right|Down/.test(k) ? 'siguiente' : 'anterior'); });
 
 // ---- Micrófono ----
 const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -315,22 +304,14 @@ for (const s of campos) s.onchange = async () => {
   sinGuardar--; pintarEstilo();
   contarEstilo(r);
   // El tamaño y la ortografía cambian el texto que ya está en pantalla.
-  if (r.hecho && ['letra', 'ortografia'].includes(s.name) && ultimo?.visible) decir(ultimo.cita);
+  if (r.hecho && ['letra', 'ortografia'].includes(s.name) && ultimo?.visible && ultimo.cita) decir(ultimo.cita);
 };
-async function encoger(archivo, cual) {
-  const [ancho, alto] = cual === 'fondo' ? [1920, 1080] : [600, 600];
-  const img = await createImageBitmap(archivo);
-  const k = Math.min(1, ancho / img.width, alto / img.height);
-  const lienzo = crear('canvas', { width: Math.max(1, Math.round(img.width * k)), height: Math.max(1, Math.round(img.height * k)) });
-  lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
-  return new Promise(f => lienzo.toBlob(f, cual === 'fondo' ? 'image/jpeg' : 'image/png', .82));
-}
 for (const i of document.querySelectorAll('[data-imagen]')) i.onchange = async () => {
   if (!i.files[0]) return;
   $('estadoestilo').textContent = 'Subiendo…';
   let r;
   try {
-    const cuerpo = await encoger(i.files[0], i.dataset.imagen);
+    const cuerpo = await (i.dataset.imagen === 'fondo' ? encoger(i.files[0], 1920, 1080, 'image/jpeg') : encoger(i.files[0], 600, 600, 'image/png'));
     r = await pedir('imagen/' + i.dataset.imagen, { method: 'PUT', body: cuerpo, headers: { 'content-type': cuerpo.type } });
   } catch { r = { aviso: 'No se pudo leer esa imagen. Pruebe con un JPG o PNG.' }; }
   if (r.hecho) recibirDatos(r.datos);
@@ -358,11 +339,23 @@ $('cambiar').onclick = async () => {
   const falla = t => { $('cambiar').disabled = false; avisar(`No se cambiaron los enlaces. ${t}`); };
   const d = await pedir('datos');
   if (!d.versos) return falla(d.aviso);
+  const p = await pedir('programa');
+  if (!p.cosas) return falla(p.aviso);
   const r = await pedir('datos', { method: 'POST', body: JSON.stringify({ guardar: d.versos, lista: d.lista, estilo: d.estilo, directo: d.directo }) }, otra, salaNueva);
   if (!r.hecho) return falla(r.aviso);
-  for (const cual of ['fondo', 'logo']) if (d.estilo[cual]) {
+  const cosas = Object.values(p.cosas);
+  for (let i = 0; i < cosas.length; i += 100) {
+    const s = await pedir('programa', { method: 'POST', body: JSON.stringify({ poner: cosas.slice(i, i + 100) }) }, otra, salaNueva);
+    if (!s.hecho) return falla(s.aviso);
+  }
+  const o = await pedir('programa', { method: 'POST', body: JSON.stringify({ orden: p.orden }) }, otra, salaNueva);
+  if (!o.hecho) return falla(o.aviso);
+  for (const cual of [...['fondo', 'logo'].filter(c => d.estilo[c]), ...cosas.flatMap(c => c.fotos.map(f => 'foto-' + f))]) {
     try {
-      const i = await (await fetch(`/api/${sala}/imagen/${cual}?v=${d.estilo[cual]}`)).blob();
+      const x = await fetch(`/api/${sala}/imagen/${cual}?v=${d.estilo[cual] || 1}`);
+      if (x.status === 404 && cual.startsWith('foto-')) continue;
+      if (!x.ok) return falla('No se pudieron copiar las imágenes.');
+      const i = await x.blob();
       const s = await pedir('imagen/' + cual, { method: 'PUT', body: i, headers: { 'content-type': i.type } }, otra, salaNueva);
       if (!s.hecho) return falla(s.aviso);
     } catch { return falla('No se pudieron copiar las imágenes.'); }

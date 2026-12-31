@@ -94,6 +94,7 @@
     do { $('texto').style.fontSize = t + 'vh'; t -= .2; } while ($('marco').offsetHeight > innerHeight * (lado ? .68 : .4) && t > 2.2);
   }
   conectar(sala, 'pantalla', { alRecibir({ estilo, directo, estado: e }) {
+    if (e?.lamina) e = { visible: false }; // los cantos y anuncios son para las pantallas de la iglesia
     if (estilo) apariencia = estilo;
     if (directo) escena(directo);
     if (e) {

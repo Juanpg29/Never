@@ -26,31 +26,87 @@
   [data-alinear=centro] main { text-align: center }
   [data-alinear=centro] #referencia { padding-inline: 18vw }
   #inicio { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; font: 400 24px/1.5 system-ui, sans-serif; background: #000; cursor: pointer; border: 0; color: #fff; width: 100% }
+  /* Láminas del programa */
+  #foto, #entrada { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000 } #entrada { object-fit: cover; background: #071630 }
+  [data-lamina] main { text-align: center } [data-lamina] #caja { flex-direction: column; justify-content: center }
+  [data-lamina] #texto { white-space: pre-line; text-wrap: balance; font-weight: 500 } [data-lamina] #referencia { padding: 0 }
+  #titulo { font: 700 11vh/1.15 system-ui, sans-serif; color: var(--realce); padding-bottom: 4vh; text-wrap: balance; overflow-wrap: anywhere }
+  /* Sobre una foto, que puede ser clara, el logo lleva su propio fondo. */
+  [data-lamina=foto] #logo { background: rgb(7 22 48 / .8); border-radius: 1.5vh; padding: 1.2vh 1.4vh; right: 2vw; bottom: 2.5vh }
+  #reloj { font: 700 34vh/1 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s }
   [hidden] { display: none !important }
   @media (prefers-reduced-motion: reduce) { main { transition: none } }
 </style>
-<main id="marco"><div id="caja"><p id="texto"></p></div><p id="referencia"></p></main>
+<main id="marco"><div id="caja"><p id="titulo" hidden></p><p id="texto"></p><p id="reloj" hidden></p></div><p id="referencia"></p></main>
+<img id="foto" alt="" hidden><video id="entrada" muted loop playsinline hidden></video>
 <img id="logo" alt="" hidden>
 <button id="inicio">Pantalla lista.<br>Toque o haga clic para verla completa.</button>
 <script type="module">
   import { conectar } from '/conexion.js';
-  import { aplicar, encajar, escribirVersos, sobreBlanco } from '/estilo.js';
-  const $ = id => document.getElementById(id), sala = location.hash.slice(1);
-  const ajustar = () => encajar($('texto'), $('caja'), innerHeight * .2);
+  import { aplicar, encajar, escribirVersos, rutaImagen, sobreBlanco } from '/estilo.js';
+  import { ES_ID, reloj } from '/programa.js';
+  const $ = id => document.getElementById(id), sala = location.hash.slice(1), raiz = document.documentElement;
+  const esVista = location.search === '?vista' && parent !== window; // la miniatura dentro de «Presentar»
+  let lamina = null, turno = 0, desfase = 0, vivo;
+  const ahora = () => vivo ? vivo.ahora() : Date.now() + desfase;
+  const ajustar = () => {
+    if (!lamina) return encajar($('texto'), $('caja'), innerHeight * .2);
+    if (lamina.tipo === 'canto') return encajar($('texto'), $('caja'), innerHeight * .105);
+    if (lamina.tipo !== 'anuncio') { $('texto').style.fontSize = '8vh'; return; }
+    // El título y el texto se encogen a la vez hasta caber.
+    for (let k = 1; k > .3; k -= .05) { $('titulo').style.fontSize = 11 * k + 'vh'; $('texto').style.fontSize = 8 * k + 'vh'; if ($('titulo').offsetHeight + $('texto').offsetHeight <= $('caja').clientHeight && $('caja').scrollWidth <= $('caja').clientWidth) break; }
+  };
   const lista = () => { $('inicio').hidden = true; sessionStorage.setItem('lista', '1'); };
-  if (window.obsstudio || sessionStorage.getItem('lista')) lista(); // en OBS no se puede hacer clic
-  function pintar(e) {
-    $('marco').classList.toggle('visible', e.visible);
+  if (esVista) $('inicio').hidden = true;
+  else if (window.obsstudio || sessionStorage.getItem('lista')) lista(); // en OBS no se puede hacer clic
+  const foto = id => ES_ID.test(id) ? rutaImagen(sala, 'foto-' + id, 1) : '';
+  function poner(e) {
+    lamina = e.visible && e.lamina || null; const t = lamina?.tipo;
+    if (t) raiz.dataset.lamina = t; else delete raiz.dataset.lamina;
+    $('marco').classList.toggle('visible', e.visible && t !== 'foto' && t !== 'logo');
+    $('foto').hidden = t !== 'foto'; $('entrada').hidden = t !== 'logo';
+    if (t === 'foto') $('foto').src = foto(lamina.foto);
+    if (t === 'logo') { $('entrada').src ||= '/entrada.mp4'; $('entrada').play().catch(() => {}); } else $('entrada').pause();
+    $('reloj').hidden = t !== 'cuenta'; $('titulo').hidden = t !== 'anuncio' || !lamina.titulo;
     if (!e.visible) return;
-    lista();
+    if (t) { $('titulo').textContent = lamina.titulo || ''; $('texto').textContent = lamina.texto || ''; $('referencia').textContent = ''; contar(); }
     // Sin texto propio, al menos la cita en grande para buscarla en la Biblia.
-    if (e.externo) $('texto').textContent = e.referencia; else escribirVersos($('texto'), e.versos);
-    $('referencia').textContent = e.externo ? '' : `${e.referencia} · ${e.version}`;
+    else {
+      if (e.externo) $('texto').textContent = e.referencia; else escribirVersos($('texto'), e.versos);
+      $('referencia').textContent = e.externo ? '' : `${e.referencia} · ${e.version}`;
+    }
     ajustar();
   }
-  conectar(sala, 'pantalla', { alRecibir(m) { if (m.estilo) aplicar(sala, m.estilo, sobreBlanco); if (m.estado) pintar(m.estado); else ajustar(); } });
+  function contar() {
+    if (lamina?.tipo !== 'cuenta') return;
+    const queda = lamina.fin - ahora(); $('reloj').hidden = queda <= 0; $('reloj').textContent = reloj(queda - 250); // los relojes de dos equipos nunca van idénticos
+    $('texto').textContent = queda > 0 ? lamina.texto : '¡Comenzamos!';
+  }
+  setInterval(contar, 200);
+  async function pintar(e) {
+    const mio = ++turno, f = e.visible && foto(e.lamina?.foto);
+    if (e.visible && !esVista) lista();
+    // La foto se baja antes de cambiar, para que no se vea la pantalla vacía.
+    if (f) { const i = new Image(); i.src = f; await Promise.race([i.decode().catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (mio !== turno) return; }
+    if (foto(e.precarga)) new Image().src = foto(e.precarga);
+    if (document.startViewTransition && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.startViewTransition(() => { if (mio === turno) poner(e); }); for (const p of [v.ready, v.finished]) p.catch(() => {}); } else poner(e);
+  }
+  let apariencia = '', antes = '';
+  const llega = m => {
+    // La vista previa recibe todo cada vez: solo se pinta lo que cambió.
+    const a = JSON.stringify(m.estilo), s = JSON.stringify(m.estado);
+    if (m.estilo && a !== apariencia) { apariencia = a; aplicar(sala, m.estilo, sobreBlanco); ajustar(); }
+    if (m.estado && s !== antes) { antes = s; pintar(m.estado); }
+  };
+  if (esVista) {
+    addEventListener('message', e => { if (e.origin === location.origin && e.source === parent) { desfase = e.data.desfase || 0; llega(e.data); } });
+    parent.postMessage('vista', location.origin);
+  } else vivo = conectar(sala, 'pantalla', { alRecibir: llega });
+  // Con el proyector delante, las teclas (o el control de presentaciones) van a quien lo abrió.
+  addEventListener('keydown', e => { if (/^(Arrow(Right|Left|Up|Down)|Page(Up|Down))$/.test(e.key) && window.opener) { e.preventDefault(); window.opener.postMessage({ tecla: e.key }, location.origin); } });
   addEventListener('resize', ajustar);
-  const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
+  const despierta = () => esVista || navigator.wakeLock?.request('screen').catch(() => {});
   addEventListener('click', () => {
     lista();
     document.documentElement.requestFullscreen?.().catch(() => {});

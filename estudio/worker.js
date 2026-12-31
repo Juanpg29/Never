@@ -1,5 +1,6 @@
 // Sirve la página y presenta a los teléfonos. La imagen va directa de uno a otro: aquí no llega ni se guarda.
 import { DurableObject } from 'cloudflare:workers';
+import { connect } from 'cloudflare:sockets';
 import ARCHIVOS from './archivos.js';
 const CABECERAS = host => ({
   'content-security-policy': `default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob: mediastream:; connect-src 'self' wss://${host}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
@@ -8,7 +9,12 @@ const CABECERAS = host => ({
 });
 export default {
   fetch(req, env) {
-    const url = new URL(req.url), sala = url.pathname.match(/^\/sala\/([a-z2-7]{20})$/)?.[1];
+    const url = new URL(req.url);
+    if (url.pathname === '/directo') {
+      if (req.headers.get('upgrade') !== 'websocket' || req.headers.get('origin') !== url.origin) return new Response('No permitido.', { status: 403 });
+      return env.DIRECTO.get(env.DIRECTO.newUniqueId()).fetch(req);
+    }
+    const sala = url.pathname.match(/^\/sala\/([a-z2-7]{20})$/)?.[1];
     if (sala) {
       if (req.headers.get('upgrade') !== 'websocket' || req.headers.get('origin') !== url.origin || !(url.searchParams.get('papel') === 'estudio' || url.searchParams.get('papel') === 'camara' && /^[a-z2-7]{12}$/.test(url.searchParams.get('yo')))) return new Response('No permitido.', { status: 403 });
       return env.SALAS.get(env.SALAS.idFromName(sala)).fetch(req);
@@ -16,6 +22,7 @@ export default {
     if (!Object.hasOwn(ARCHIVOS, url.pathname)) return new Response('No existe.', { status: 404 });
     const [tipo, texto] = ARCHIVOS[url.pathname];
     const datos = Uint8Array.from(atob(texto), c => c.charCodeAt(0)), headers = { ...CABECERAS(url.host), 'content-type': tipo, 'accept-ranges': 'bytes' };
+    if (url.pathname === '/aac.js') headers['content-security-policy'] = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'"; // el codificador de sonido es WebAssembly
     // Safari solo reproduce un video si se le puede pedir por partes.
     const r = req.headers.get('range')?.match(/^bytes=(\d*)-(\d*)$/);
     if (!r || !r[1] && !r[2]) return new Response(datos, { headers });
@@ -67,5 +74,22 @@ export class Sala extends DurableObject {
     const p = this.puesto(ws), quedan = t => this.hay(t).some(w => w !== ws);
     if (p) { if (!quedan('puesto:' + p)) this.mandar(this.hay('estudio'), { p, esta: false }); }
     else if (!quedan('estudio')) this.mandar(this.hay('camara'), { esta: false });
+  }
+}
+/** Puente a Facebook: lo que llega del estudio sale por TLS, y al revés. No mira ni guarda nada, y no va a ningún otro sitio. */
+export class Directo extends DurableObject {
+  fetch() {
+    const [suyo, mio] = Object.values(new WebSocketPair()); mio.accept(); mio.binaryType = 'arraybuffer';
+    // FB_PRUEBA solo existe al probar en local, con un receptor propio.
+    const prueba = this.env.FB_PRUEBA, tcp = connect(prueba || 'live-api-s.facebook.com:443', { secureTransport: prueba ? 'off' : 'on', allowHalfOpen: false });
+    const sale = tcp.writable.getWriter(); let escrito = 0, avisado = 0, cola = Promise.resolve(), cerrado = false;
+    const cerrar = () => { if (cerrado) return; cerrado = true; try { mio.close(1000, 'fin'); } catch { /* ya cerrado */ } tcp.close().catch(() => {}); };
+    mio.addEventListener('message', ({ data }) => {
+      if (typeof data === 'string' || cerrado) return;
+      cola = cola.then(async () => { await sale.write(new Uint8Array(data)); escrito += data.byteLength; if (Date.now() - avisado > 250) { avisado = Date.now(); mio.send(JSON.stringify({ escrito })); } }).catch(cerrar);
+    });
+    mio.addEventListener('close', () => cola.finally(cerrar)); mio.addEventListener('error', cerrar);
+    this.ctx.waitUntil((async () => { const entra = tcp.readable.getReader(); for (;;) { const { value, done } = await entra.read(); if (done) break; mio.send(value); } })().catch(() => {}).finally(cerrar));
+    return new Response(null, { status: 101, webSocket: suyo });
   }
 }

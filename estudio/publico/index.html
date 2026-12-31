@@ -21,6 +21,7 @@
         <button id="conectar" class="fuerte">Conectar</button>
         <p class="nota">La imagen y el sonido se quedan en su equipo.</p>
       </div>
+      <p id="vivo" hidden></p>
       <p id="tiempo" hidden></p>
     </div>
     <div id="hecha" hidden>
@@ -28,6 +29,7 @@
       <div class="fila"><button id="guardar" class="fuerte">Guardar video</button><button id="cerrar">Cerrar</button></div>
     </div>
     <div id="escenas" role="group" aria-label="Escenas"></div>
+    <button id="fb">Transmitir en Facebook</button>
     <button id="anadir">Añadir teléfonos</button>
   </section>
   <aside>
@@ -67,6 +69,20 @@
     </section>
   </aside>
 </main>
+<dialog id="cara" aria-labelledby="cara-t">
+  <h2 id="cara-t">Transmitir en Facebook</h2>
+  <ol>
+    <li>Abra <a href="https://www.facebook.com/live/producer" target="_blank" rel="noopener">Facebook Live Producer</a>. En un celular, pida la versión de computadora.</li>
+    <li>Elija la página de la iglesia y «Software de streaming», y copie la <b>clave de transmisión</b>.</li>
+    <li>Péguela aquí y toque «Enviar señal».</li>
+    <li>Cuando Facebook muestre la imagen, toque allí «Transmitir en vivo».</li>
+  </ol>
+  <form id="fb-forma"><label>Clave de transmisión<input id="fb-clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <p class="nota">No la comparta: quien la tenga puede transmitir en su página. Aquí no se guarda.</p>
+  <p id="fb-estado" role="status"></p>
+  <button id="fb-ir" class="fuerte">Enviar señal</button></form>
+  <button id="fb-cerrar">Cerrar</button>
+</dialog>
 <dialog id="otro" aria-labelledby="otro-t">
   <h2 id="otro-t">Añadir teléfonos</h2>
   <p>Hasta dos, en el mismo wifi que este. El mismo código sirve para los dos.</p>

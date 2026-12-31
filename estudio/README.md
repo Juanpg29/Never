@@ -12,3 +12,11 @@ En el celular sale una versión adaptada: girar cámara, foto en vez de pantalla
 
 - Probar aquí: `../versiculos/node_modules/.bin/wrangler dev`
 - Publicar: `../versiculos/node_modules/.bin/wrangler deploy`
+
+## Facebook Live
+
+«Transmitir en Facebook» pide la clave de [Live Producer](https://www.facebook.com/live/producer). El equipo prepara el video (H.264, 720p, hasta 2,5 Mbps) y el sonido (AAC) y arma el RTMP (`rtmp.js`, `directo.js`); el Durable Object `Directo` solo lo reenvía cifrado a `live-api-s.facebook.com`, sin guardarlo. La clave no se guarda ni se registra. Que se envíe la señal no significa que el video sea público: eso se decide en Facebook.
+
+Donde el navegador no codifica AAC (Safari anterior a iOS 26) se usa `aac.js`, de [@mediabunny/aac-encoder](https://www.npmjs.com/package/@mediabunny/aac-encoder) (MPL-2.0, con código de FFmpeg bajo LGPL 2.1; textos en `licencias/`).
+
+Para probar sin Facebook: `wrangler dev --var FB_PRUEBA:127.0.0.1:1935` con un receptor local como MediaMTX.
