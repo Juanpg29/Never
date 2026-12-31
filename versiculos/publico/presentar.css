@@ -61,6 +61,7 @@ main > * { min-height: 0; overflow: auto }
 .casilla { display: flex !important; align-items: center; gap: 10px } .casilla[hidden] { display: none !important } .casilla input { width: 20px !important; height: 20px; min-height: 0; margin: 0 !important; flex: none; accent-color: var(--accion) }
 #reproductor { display: grid; gap: 8px; background: #1b1d20; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px } #reproductor[hidden] { display: none } #r-tiempo { display: flex; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums } #r-tiempo span { flex: none }
 #reproductor input { flex: 1; min-width: 0; padding: 0; min-height: 28px; accent-color: var(--accion) } #r-botones { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr; gap: 6px } #r-botones button { padding: 4px 2px; font-size: 14px } #r-volumen { display: flex; align-items: center; gap: 10px } #r-nota { color: var(--vivo); font-size: 14px }
+#probar { width: 100%; margin-top: 6px } #prueba:empty { display: none } #prueba { margin-top: 6px }
 .sonido { flex: none; width: 40px; padding: 0 !important }
 .al-pasillo { margin-left: auto } .al-pasillo[aria-pressed=true] { background: #2f7a4c; border-color: #2f7a4c }
 

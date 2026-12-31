@@ -4,7 +4,7 @@ const numero = (n, m) => Math.min(m, Math.max(0, Math.round((+n || 0) * 100) / 1
 /** Los ajustes de un video, solo lo válido. */
 export function revisarVideo(v) {
   v = v && typeof v === 'object' ? v : {};
-  const r = { dur: numero(v.dur, 86400), ini: numero(v.ini, 86400), corte: numero(v.corte, 86400), volumen: v.volumen === undefined ? 100 : Math.round(numero(v.volumen, 100)), final: Object.hasOwn(FINALES, v.final) ? v.final : 'limpiar', llenar: v.llenar === true, pausado: v.pausado === true };
+  const r = { dur: numero(v.dur, 86400), ini: numero(v.ini, 86400), corte: numero(v.corte, 86400), volumen: v.volumen === undefined ? 100 : Math.round(numero(v.volumen, 100)), final: Object.hasOwn(FINALES, v.final) ? v.final : 'limpiar', llenar: v.llenar === true, pausado: v.pausado === true, parejo: v.parejo !== false };
   if (r.corte && r.corte <= r.ini) r.corte = 0;
   if (/^[\w-]{11}$/.test(v.yt)) r.yt = v.yt; else if (ID.test(v.local)) r.local = v.local;
   if (ID.test(v.mini)) r.mini = v.mini;

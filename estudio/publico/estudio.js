@@ -11,7 +11,7 @@ const NAVEGADOR = IOS ? 'Safari' : 'Google Chrome';
 const avisar = t => { $('aviso').textContent = t || ''; };
 
 // ---- Lo que se recuerda en esta computadora ----
-const NORMAL = { mic: '', cam1: '', cam2: 'no', autovoz: true, son1: true, son2: false, son3: false, volumen: '100', banner: false, logo: true, cambio: '600', 't-nombre': 'ICM Rivieras de Cupey', 't-linea': 'Cupey, Puerto Rico', 't-entrada': 'En breve comenzamos', 't-texto': 'Bienvenidos', 't-despedida': 'Gracias por acompañarnos' };
+const NORMAL = { mic: '', cam1: '', cam2: 'no', autovoz: true, limpio: false, sonP: true, son1: true, son2: false, son3: false, volumen: '100', banner: false, logo: true, cambio: '600', 't-nombre': 'ICM Rivieras de Cupey', 't-linea': 'Cupey, Puerto Rico', 't-entrada': 'En breve comenzamos', 't-texto': 'Bienvenidos', 't-despedida': 'Gracias por acompañarnos' };
 let ajustes = { ...NORMAL };
 try { ajustes = { ...NORMAL, ...JSON.parse(localStorage.getItem('estudio')) }; } catch { /* sin memoria: se usa lo normal */ }
 const guardar = () => { try { localStorage.setItem('estudio', JSON.stringify(ajustes)); } catch { /* da igual */ } };
@@ -164,11 +164,17 @@ function prepararAudio() {
   audio.onstatechange = () => { if (audio.state !== 'running' && !document.hidden) audio.resume().catch(() => {}); };
   audio.resume().catch(() => {});
   for (const n of [1, 2, 3]) abrirCanal(n);
+  // La pantalla compartida pasa por lo mismo que las voces: se oye en la grabación y en Facebook, y se ve en el medidor.
+  compartida = { paso: audio.createGain(), mira: audio.createAnalyser(), datos: new Float32Array(1024) }; compartida.mira.fftSize = 1024;
+  compartida.paso.gain.value = ajustes.sonP ? 1 : 0; compartida.mira.connect(compartida.paso); compartida.paso.connect(ganancia);
 }
+let compartida = null, nivelP = -60;
 // ---- Qué micrófonos se oyen: 1 es este equipo; 2 y 3, los otros teléfonos ----
 const canales = {};
 function abrirCanal(n) {
-  const k = canales[n] = { sube: audio.createGain(), db: 0, env: -90, voz: -90, ruido: -90, paso: audio.createGain(), mira: audio.createAnalyser(), datos: new Float32Array(1024), fuente: null, nivel: -60, mudoDesde: 0 };
+  const k = canales[n] = { mono: audio.createGain(), grave: audio.createBiquadFilter(), sube: audio.createGain(), db: 0, env: -90, voz: -90, ruido: -90, paso: audio.createGain(), mira: audio.createAnalyser(), datos: new Float32Array(1024), fuente: null, nivel: -60, mudoDesde: 0 };
+  // Una interfaz puede traer el micrófono en un solo lado: a mono, para que se oiga en los dos. Y sin el zumbido grave.
+  k.mono.channelCount = 1; k.mono.channelCountMode = 'explicit'; k.grave.type = 'highpass'; k.grave.frequency.value = 75; k.mono.connect(k.grave); k.grave.connect(k.mira);
   k.mira.fftSize = 1024; k.mira.connect(k.sube); k.sube.connect(k.paso); k.paso.connect(ganancia); k.paso.gain.value = ajustes['son' + n] ? 1 : 0;
   if (n > 1) enganchar(n);
 }
@@ -185,16 +191,17 @@ function nivelar(k) {
 function enganchar(n) {
   const k = canales[n], s = remotas[n]?.imagen; if (!k) return;
   k.fuente?.disconnect(); k.fuente = null;
-  if (s?.getAudioTracks().length) { k.fuente = audio.createMediaStreamSource(new MediaStream(s.getAudioTracks())); k.fuente.connect(k.mira); }
+  if (s?.getAudioTracks().length) { k.fuente = audio.createMediaStreamSource(new MediaStream(s.getAudioTracks())); k.fuente.connect(k.mono); }
 }
 const conMic = n => n === 1 ? ajustes.mic !== 'no' && (!audio || !!entradaMic) : !!remotas[n]?.imagen.getAudioTracks().length;
-const suena = () => !silenciado && [1, 2, 3].some(n => ajustes['son' + n] && conMic(n));
+const suena = () => !silenciado && ([1, 2, 3].some(n => ajustes['son' + n] && conMic(n)) || ajustes.sonP && !!entradaPantalla);
 function pintarSonido() {
   for (const n of [1, 2, 3]) {
     const caja = $('son' + n); $('canal' + n).hidden = n > 1 && !remotas[n];
     caja.disabled = n > 1 && !conMic(n); caja.checked = ajustes['son' + n] && !caja.disabled;
     if (n > 1) $('canal' + n).querySelector('span').textContent = `Teléfono de la Cámara ${n}` + (conMic(n) ? '' : ' (sin permiso de micrófono)');
   }
+  $('canalP').hidden = !entradaPantalla; $('sonP').checked = ajustes.sonP;
   $('eco').hidden = [1, 2, 3].filter(n => ajustes['son' + n] && conMic(n)).length < 2;
 }
 for (const n of [1, 2, 3]) $('son' + n).addEventListener('change', () => {
@@ -203,9 +210,11 @@ for (const n of [1, 2, 3]) $('son' + n).addEventListener('change', () => {
   if (n > 1) avisarAire(n); pintarSonido();
   avisar(audio && !suena() ? 'Ojo: ahora no se oye ningún micrófono.' : '');
 });
+$('sonP').addEventListener('change', () => { ajustes.sonP = $('sonP').checked; guardar(); compartida?.paso.gain.setTargetAtTime(ajustes.sonP ? 1 : 0, audio.currentTime, .03); avisar(audio && !suena() ? 'Ojo: ahora no se oye nada.' : ''); });
 /** Medidor de cada teléfono; y si el micrófono propio da silencio total, se vuelve a abrir una vez. */
 let reabierto = false;
 function medirCanales() {
+  if (entradaPantalla) { compartida.mira.getFloatTimeDomainData(compartida.datos); let m = 0; for (const v of compartida.datos) m = Math.max(m, Math.abs(v)); nivelP = Math.max(-60, 20 * Math.log10(m || 1e-6), nivelP - 2); $('nivelP').value = nivelP + 60; }
   for (const n of [1, 2, 3]) {
     const k = canales[n]; if (!k) continue;
     k.mira.getFloatTimeDomainData(k.datos); nivelar(k); let m = 0; for (const v of k.datos) m = Math.max(m, Math.abs(v));
@@ -222,6 +231,21 @@ function ajustarVolumen() {
 }
 $('volumen').addEventListener('input', ajustarVolumen); ajustarVolumen();
 $('silencio').onclick = () => { silenciado = !silenciado; $('silencio').setAttribute('aria-pressed', String(silenciado)); $('silencio').textContent = silenciado ? 'Silenciado' : 'Silenciar'; ajustarVolumen(); };
+$('limpio').addEventListener('change', async () => { await null; if (audio && ajustes.mic !== 'no') abrirMic(deRepuesto); avisarAire(); });
+// Graba cinco segundos de lo que sale y los pone, para oír cómo queda antes de empezar.
+$('oir').onclick = async () => {
+  if (!audio) return avisar('Primero toque «Conectar».'); if (!suena()) return avisar('No se oye ningún micrófono.');
+  if (grabadora || directo) return avisar('Pruebe el sonido antes de grabar o transmitir.');
+  $('oir').disabled = true; const partes = []; await prepararAudio();
+  try {
+    const g = new MediaRecorder(mezcla.stream), fin = new Promise(f => { g.onstop = f; }); g.ondataavailable = e => partes.push(e.data); g.start();
+    for (let q = 5; q; q--) { $('oir').textContent = `Hable… ${q}`; await new Promise(f => setTimeout(f, 1000)); }
+    g.stop(); await fin; $('oir').textContent = 'Así suena…';
+    const url = URL.createObjectURL(new Blob(partes, { type: g.mimeType })), a = new Audio(url), acaba = new Promise(f => { a.onended = a.onerror = f; setTimeout(f, 8000); });
+    await a.play(); await acaba; URL.revokeObjectURL(url);
+  } catch { avisar('Este navegador no pudo hacer la prueba.'); }
+  $('oir').textContent = 'Probar sonido'; $('oir').disabled = false;
+};
 const cm = $('medidor').getContext('2d');
 function medir() {
   let db = -60;
@@ -252,17 +276,19 @@ async function abrirCamara(cual) {
     return true;
   } catch (e) { avisar('Cámara: ' + motivo(e)); }
 }
-async function abrirMic() {
-  const id = ajustes.mic, turno = pedidos.mic = {};
+/** Los filtros de llamadas estropean la música: solo el de ruido, y si se pide. */
+const comoSuena = () => ({ echoCancellation: false, noiseSuppression: ajustes.limpio, autoGainControl: false });
+let deRepuesto = false;
+async function abrirMic(repuesto = false) {
+  const id = repuesto ? '' : ajustes.mic, turno = pedidos.mic = {};
   soltar(entradaMic?.mediaStream); entradaMic?.disconnect(); entradaMic = null;
   if (id === 'no') return;
   try {
-    // Sin los filtros de llamadas: estropean la música.
-    const s = await navigator.mediaDevices.getUserMedia({ audio: { ...(id && { deviceId: { exact: id } }), echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { ...(id && { deviceId: { exact: id } }), ...comoSuena() } });
     if (pedidos.mic !== turno) return soltar(s);
-    s.getAudioTracks()[0].onended = () => avisar('Se perdió el micrófono. Vuelva a conectarlo.');
-    entradaMic = audio.createMediaStreamSource(s); entradaMic.connect(canales[1].mira); pintarSonido();
-    if (!id) { ajustes.mic = s.getAudioTracks()[0].getSettings().deviceId; guardar(); }
+    deRepuesto = repuesto; s.getAudioTracks()[0].onended = async () => { avisar('Se perdió el micrófono. Vuelva a conectarlo.'); if (!repuesto && await abrirMic(true)) avisar('Se desconectó el micrófono: ahora se oye otro de este equipo. Al reconectarlo, vuelve solo.'); };
+    entradaMic = audio.createMediaStreamSource(s); entradaMic.connect(canales[1].mono); pintarSonido();
+    if (!id && !repuesto) { ajustes.mic = s.getAudioTracks()[0].getSettings().deviceId; guardar(); }
     return true;
   } catch (e) { avisar('Micrófono: ' + motivo(e)); }
 }
@@ -309,23 +335,23 @@ navigator.mediaDevices?.addEventListener('devicechange', async () => {
   const d = await listar();
   // Si vuelve un equipo que se había soltado, se recupera solo.
   for (const k of ['cam1', 'cam2']) if (!fuentes[k].srcObject?.active && d.some(x => x.deviceId === ajustes[k]) && await abrirCamara(k)) avisar('');
-  if (!entradaMic?.mediaStream.active && d.some(x => x.deviceId === ajustes.mic) && await abrirMic()) avisar('');
+  if ((deRepuesto || !entradaMic?.mediaStream.active) && d.some(x => x.deviceId === ajustes.mic) && await abrirMic()) avisar('');
 });
 listar().catch(() => {});
 
 function dejarPantalla() {
-  soltar(fuentes.pantalla.srcObject); fuentes.pantalla.srcObject = null; entradaPantalla?.disconnect(); entradaPantalla = null;
+  soltar(fuentes.pantalla.srcObject); fuentes.pantalla.srcObject = null; entradaPantalla?.disconnect(); entradaPantalla = null; pintarSonido();
   $('compartir').textContent = 'Compartir una pantalla';
 }
 $('compartir').onclick = async () => {
   if (fuentes.pantalla.srcObject) return dejarPantalla();
   try {
     await prepararAudio();
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     fuentes.pantalla.srcObject = s; await fuentes.pantalla.play().catch(() => {});
-    if (s.getAudioTracks().length) { entradaPantalla = audio.createMediaStreamSource(s); entradaPantalla.connect(mezcla); }
+    if (s.getAudioTracks().length) { entradaPantalla = audio.createMediaStreamSource(s); entradaPantalla.connect(compartida.mira); } pintarSonido();
     s.getVideoTracks()[0].onended = dejarPantalla;
-    $('compartir').textContent = 'Dejar de compartir'; avisar('');
+    $('compartir').textContent = 'Dejar de compartir'; avisar(entradaPantalla ? '' : 'La pantalla se comparte sin sonido. Si debe oírse, compártala otra vez y marque la casilla del audio.');
   } catch (e) { if (e.name !== 'NotAllowedError') avisar('Pantalla: ' + motivo(e)); }
 };
 
@@ -363,7 +389,7 @@ document.addEventListener('visibilitychange', async () => {
 
 // ---- Otros teléfonos, como Cámara 2 y Cámara 3 ----
 let clave = null, notaOtro = '';
-function avisarAire(p) { for (const x of p ? [p] : PUESTOS) if (visto[x]) telefono?.mandar({ p: x, aire: actual === 'cam' + x, mic: ajustes['son' + x] }); }
+function avisarAire(p) { for (const x of p ? [p] : PUESTOS) if (visto[x]) telefono?.mandar({ p: x, aire: actual === 'cam' + x, mic: ajustes['son' + x], limpio: ajustes.limpio }); }
 function pintarOtros(nota) {
   if (nota !== undefined) notaOtro = nota;
   const n = PUESTOS.filter(p => remotas[p]).length;

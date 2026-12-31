@@ -78,6 +78,7 @@
     <section id="s-pantallas">
       <div class="titulo"><h2>Pantallas</h2><button id="identificar">Identificar</button></div>
       <ul id="lista-pantallas"></ul>
+      <button id="probar">Probar sonido</button><p id="prueba" class="nota" role="status"></p>
     </section>
     <a class="boton" id="a-voz" href="/">Versículos por voz</a>
     </div>
@@ -126,6 +127,7 @@
     </div>
     <label>Al terminar<select id="ov-final"></select></label>
     <label>Volumen <span id="ov-n"></span><input id="ov-volumen" type="range" min="0" max="100" step="5"></label>
+    <label class="casilla" id="ov-p"><input id="ov-parejo" type="checkbox">Emparejar el volumen con los demás videos</label>
     <label class="casilla"><input id="ov-pausado" type="checkbox">Ponerlo en pausa y esperar a que yo toque «Seguir»</label>
     <label class="casilla" id="ov-l"><input id="ov-llenar" type="checkbox">Llenar toda la pantalla, aunque se corten los bordes</label>
     <p id="ov-estado" role="alert"></p>

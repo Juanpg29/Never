@@ -124,6 +124,7 @@
     if (m.estilo && a !== apariencia) { apariencia = a; aplicar(sala, m.estilo, sobreBlanco); ajustar(); }
     if (m.soy) { irAlPapel(m.soy.papel, yo); papel = m.soy.papel; pedirSonido(papel === 'publico' && m.soy.sonido !== false); }
     if (m.identificar) identificar(m.identificar);
+    if (m.probar && papel === 'publico') reproductor.probar().then(codigo => vivo.pedir({ informe: { fase: 'prueba', fuente: '', codigo } }));
     if (m.estado) publico = m.estado;
     if (m.capas) { capas = m.capas; const p = JSON.stringify(capas.videos || []); if (!esVista && p !== preparados) { preparados = p; prepararVideos(foto, capas.videos || []); } }
     if (m.capas || m.soy) ponerCapas();

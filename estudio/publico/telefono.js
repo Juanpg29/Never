@@ -12,10 +12,12 @@ const pintar = () => {
   decir(hayEstudio ? 'Conectando… Todos los teléfonos deben estar en el mismo wifi.' : 'Esperando al estudio…');
 };
 const SONIDO = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+let cambiandoMic = false;
 // Cerrado hasta que el estudio lo elija: mientras tanto solo sale silencio.
-function ponerMic(t) { mic = t || null; if (mic) mic.enabled = oyen; }
+function ponerMic(t) { mic = t || null; if (mic) { mic.enabled = oyen; mic.onended = () => { if (!document.hidden && !reemplazado) reabrirMic(); }; } }
 async function reabrirMic() {
-  try { ponerMic((await navigator.mediaDevices.getUserMedia({ audio: SONIDO })).getAudioTracks()[0]); await pc?.getSenders()[1]?.replaceTrack(mic); } catch { /* sigue como cámara */ }
+  if (cambiandoMic) return; cambiandoMic = true; if (mic) { mic.onended = null; mic.stop(); }
+  try { ponerMic((await navigator.mediaDevices.getUserMedia({ audio: SONIDO })).getAudioTracks()[0]); await pc?.getSenders()[1]?.replaceTrack(mic); } catch { /* sigue como cámara */ } finally { cambiandoMic = false; }
 }
 async function abrir() {
   if (abriendo) return; abriendo = true;
@@ -52,7 +54,7 @@ async function llegar(d) {
   if (d.p) { puesto = d.p; try { localStorage.setItem('puesto', d.p); } catch { /* igual */ } }
   if (d.fuera) { linea.cerrar(); return terminar('El estudio quitó este teléfono. Para volver, abra otra vez el enlace.'); }
   if ('esta' in d) { hayEstudio = d.esta; aire = false; return void (hayEstudio ? pc?.connectionState === 'connected' ? linea.mandar({ sigo: turno }) : llamar() : pintar()); }
-  if ('aire' in d) { aire = d.aire; oyen = !!d.mic; if (mic) mic.enabled = oyen; return pintar(); }
+  if ('aire' in d) { aire = d.aire; oyen = !!d.mic; if (mic && !!d.limpio !== SONIDO.noiseSuppression) { SONIDO.noiseSuppression = !!d.limpio; reabrirMic(); } if (mic) mic.enabled = oyen; return pintar(); }
   if (d.repetir) return llamar();
   if (!pc || d.n !== turno) return;
   const p = pc;

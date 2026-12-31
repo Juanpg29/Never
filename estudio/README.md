@@ -15,6 +15,8 @@ En el celular sale una versión adaptada: girar cámara, foto en vez de pantalla
 
 ## Facebook Live
 
+Todo lo que se oye (micrófonos y pantalla compartida) pasa por la misma mezcla, que va a la grabación y a Facebook. Cada micrófono se pasa a mono y sin zumbido grave; «Quitar ruido de fondo» usa el filtro del navegador; «Probar sonido» graba cinco segundos y los pone.
+
 «Transmitir en Facebook» pide la clave de [Live Producer](https://www.facebook.com/live/producer). El equipo prepara el video (H.264, 720p, hasta 2,5 Mbps) y el sonido (AAC) y arma el RTMP (`rtmp.js`, `directo.js`); el Durable Object `Directo` solo lo reenvía cifrado a `live-api-s.facebook.com`, sin guardarlo. La clave no se guarda ni se registra. Que se envíe la señal no significa que el video sea público: eso se decide en Facebook.
 
 Donde el navegador no codifica AAC (Safari anterior a iOS 26) se usa `aac.js`, de [@mediabunny/aac-encoder](https://www.npmjs.com/package/@mediabunny/aac-encoder) (MPL-2.0, con código de FFmpeg bajo LGPL 2.1; textos en `licencias/`).

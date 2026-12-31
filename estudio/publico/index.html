@@ -35,16 +35,19 @@
   <aside>
     <section>
       <h2>Sonido</h2>
-      <fieldset id="canales"><legend>¿Qué micrófono se oye?</legend>
+      <fieldset id="canales"><legend>¿Qué se oye?</legend>
         <label id="canal1" class="canal"><input id="son1" type="checkbox"><span>Este equipo</span><meter id="nivel1" min="0" max="60" value="0" aria-label="Nivel"></meter></label>
         <label id="canal2" class="canal" hidden><input id="son2" type="checkbox"><span>Teléfono de la Cámara 2</span><meter id="nivel2" min="0" max="60" value="0" aria-label="Nivel"></meter></label>
         <label id="canal3" class="canal" hidden><input id="son3" type="checkbox"><span>Teléfono de la Cámara 3</span><meter id="nivel3" min="0" max="60" value="0" aria-label="Nivel"></meter></label>
+        <label id="canalP" class="canal" hidden><input id="sonP" type="checkbox"><span>Pantalla compartida</span><meter id="nivelP" min="0" max="60" value="0" aria-label="Nivel"></meter></label>
         <p id="eco" class="nota" hidden>Con varios a la vez puede oírse eco. Mejor deje solo el más cercano a quien habla.</p>
       </fieldset>
       <label class="marca"><input id="autovoz" type="checkbox">Subir la voz automáticamente</label>
+      <label class="marca"><input id="limpio" type="checkbox">Quitar ruido de fondo (solo para hablar, no para música)</label>
       <label>Micrófono de este equipo<select id="mic"></select></label>
       <canvas id="medidor" width="600" height="28" role="img" aria-label="Nivel del sonido que sale"></canvas>
       <div class="fila"><input id="volumen" type="range" min="0" max="200" value="100" aria-label="Volumen del sonido que sale"><output id="porciento">100 %</output><button id="silencio" aria-pressed="false">Silenciar</button></div>
+      <button id="oir">Probar sonido</button>
     </section>
     <section>
       <h2>Cámaras</h2>

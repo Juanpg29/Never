@@ -9,6 +9,7 @@ Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la igl
   - Si se cae el internet, la pantalla abierta desde esa misma computadora sigue funcionando con lo que ya cargó.
   - Hay tres capas que se ponen y se quitan por separado: el fondo (en movimiento, foto o video propio), la lámina y un mensaje encima de todo. Los videos se guardan en trozos.
   - Los videos tienen su pestaña: se suben (hasta 200 MB), se usan sin subir (el navegador guarda el archivo y solo lo ven las ventanas de ese equipo) o se enlazan de YouTube. Cada uno tiene recorte, volumen, qué hacer al terminar y si espera en pausa. Las pantallas los van bajando antes de que toquen y avisan al control si algo falla (`reproductor.js`, `informe`).
+  - El sonido de los videos pasa por una mesa en la pantalla (`reproductor.js`): los lleva a un nivel parejo, evita la distorsión y no corta en seco. Se arma solo cuando el navegador permite sonar; YouTube va aparte. «Probar sonido» da un toque en cada pantalla y dice cuál no pudo.
   - Cada pantalla tiene nombre y recuerda qué muestra: *público*, *escenario* o *pasillo* (anuncios que rotan solos, aparte del culto). Se cambia desde el control, sin tocar la pantalla; «Identificar» pone el nombre en cada una.
   - Los cantos, anuncios y fotos no salen en OBS; los versículos sí.
 - **Pantalla** (`/pantalla#sala`): a tamaño completo, para proyector o televisor.

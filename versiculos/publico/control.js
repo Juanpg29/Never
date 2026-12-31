@@ -151,8 +151,10 @@ function escuchar() {
     if (e.error !== 'network') apagar();
   };
   // Chrome corta la escucha cada cierto tiempo: se reanuda sola.
-  rec.onend = () => { if (escuchando) setTimeout(() => { if (escuchando) escuchar(); }, 300); };
-  rec.start();
+  // Enseguida, para no perder palabras; más despacio si se está cortando al empezar.
+  const empezo = Date.now(), mio = rec;
+  rec.onend = () => { if (escuchando && rec === mio) setTimeout(() => { if (escuchando && rec === mio) escuchar(); }, Date.now() - empezo > 3000 ? 30 : 1000); };
+  try { rec.start(); } catch { mio.onend(); }
 }
 const despierta = () => { if (escuchando) navigator.wakeLock?.request('screen').then(b => { bloqueo = b; }, () => {}); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); });

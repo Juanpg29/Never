@@ -36,7 +36,7 @@ test('por dónde va un video', () => {
 });
 test('ajustes de video: solo lo válido', () => {
   const v = revisarVideo({ volumen: 900, final: 'constructor', ini: 9, corte: 4, yt: '<script>', mini: '../x', llenar: 'si' });
-  assert.deepEqual(v, { dur: 0, ini: 9, corte: 0, volumen: 100, final: 'limpiar', llenar: false, pausado: false });
+  assert.deepEqual(v, { dur: 0, ini: 9, corte: 0, volumen: 100, final: 'limpiar', llenar: false, pausado: false, parejo: true });
   assert.equal(revisarVideo({ volumen: 0 }).volumen, 0);
 });
 test('en el pasillo un video dura lo suyo', () => {

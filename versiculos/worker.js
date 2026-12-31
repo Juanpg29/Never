@@ -5,7 +5,7 @@ import { ES_ID, fotosDe, revisarPrograma } from './publico/programa.js';
 import { ES_CLAVE, ES_SALA, salaDe } from './publico/sala.js';
 
 const ESTADO_MAXIMO = 60_000, VERSOS_MAXIMO = 500, LISTA_MAXIMO = 100, CUERPO_MAXIMO = 900_000, IMAGEN_MAXIMO = 1_500_000, CONEXIONES_MAXIMO = 60, COSAS_MAXIMO = 300, FOTOS_MAXIMO = 2400, PANTALLAS_MAXIMO = 80;
-const FASES = ['va', 'mudo', 'error', 'falta', 'fin', 'carga'];
+const FASES = ['va', 'mudo', 'error', 'falta', 'fin', 'carga', 'prueba'];
 const PAPELES = ['publico', 'escenario', 'anuncios'];
 const IMAGENES = ['image/jpeg', 'image/png', 'image/webp'];
 const ID = /^[A-Z1-3]{3}\.\d{1,3}\.\d{1,3}$/;
@@ -218,7 +218,7 @@ export class Sala extends DurableObject {
       const nombre = (await this.ctx.storage.get('pantallas'))?.[quien.id]?.nombre || 'Pantalla';
       return this.repartir({ informe: { fase, fuente, desde: n(desde), en: n(en), dur: n(dur), codigo: n(codigo), id: quien.id, nombre } }, this.ctx.getWebSockets('control'));
     }
-    const clase = typeof m?.estado?.visible === 'boolean' ? 'estado' : m?.capas && typeof m.capas === 'object' && !Array.isArray(m.capas) ? 'capas' : m?.pantalla ? 'pantalla' : m?.identificar ? 'identificar' : '';
+    const clase = typeof m?.estado?.visible === 'boolean' ? 'estado' : m?.capas && typeof m.capas === 'object' && !Array.isArray(m.capas) ? 'capas' : m?.pantalla ? 'pantalla' : m?.identificar ? 'identificar' : m?.probar ? 'probar' : '';
     if (!clase) return ws.close(1007, 'No válido');
     if (!await permiso(m.clave, this.ctx.id.name)) return ws.close(1008, 'Sin permiso');
     if (clase === 'estado' || clase === 'capas') {
@@ -227,6 +227,7 @@ export class Sala extends DurableObject {
     }
     const p = await this.ctx.storage.get('pantallas') || {}, suyas = id => this.ctx.getWebSockets('pantalla').filter(w => w.deserializeAttachment()?.id === id);
     if (clase === 'identificar') { for (const id of Object.keys(p)) this.repartir({ identificar: p[id].nombre }, suyas(id)); return; }
+    if (clase === 'probar') return this.repartir({ probar: true }, this.ctx.getWebSockets('pantalla').filter(w => { const d = w.deserializeAttachment(); return d?.id && (p[d.id]?.papel || d.tipo) === 'publico'; }));
     const { id, nombre, papel, sonido } = m.pantalla;
     if (!Object.hasOwn(p, String(id))) return;
     if (typeof nombre === 'string' && nombre.trim()) p[id].nombre = nombre.trim().slice(0, 30);

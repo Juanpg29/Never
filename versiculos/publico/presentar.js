@@ -141,6 +141,18 @@ function pintarPantallas() {
   pintarCapas();
 }
 $('identificar').onclick = () => { if (!vivo.pedir({ clave, identificar: true })) avisar('No hay conexión. Inténtelo de nuevo.'); };
+// Suena un toque en cada pantalla del público, y cada una contesta si pudo.
+const contestan = new Map(); let probadas = [], vencida = false;
+function pintarPrueba() {
+  const dice = { 1: 'sonó', 2: 'falta hacer un clic en ella', 3: 'suena por otra ventana del mismo equipo' };
+  $('prueba').textContent = probadas.map(x => `${x.nombre}: ${!x.sonido ? 'sonido apagado aquí' : dice[contestan.get(x.id)] || (vencida ? 'no contestó, recárguela' : '…')}.`).join(' ') + (vencida && [...contestan.values()].includes(1) ? ' Si no lo oyó, revise el volumen y la salida de sonido de esa computadora.' : '');
+}
+$('probar').onclick = () => {
+  probadas = lista.filter(x => x.id && x.papel === 'publico'); contestan.clear(); vencida = false;
+  if (!probadas.length) { $('prueba').textContent = 'No hay ninguna pantalla del público conectada.'; return; }
+  if (!vivo.pedir({ clave, probar: true })) { $('prueba').textContent = 'No hay conexión. Inténtelo de nuevo.'; return; }
+  $('probar').disabled = true; pintarPrueba(); setTimeout(() => { vencida = true; $('probar').disabled = false; pintarPrueba(); }, 2500);
+};
 // Subir fondos y videos
 async function subir(cuerpo, tipo) {
   for (let i = 0; ; i++) {
@@ -197,6 +209,7 @@ function anadirVideos(archivos, sinSubir, orden) {
         let que = {};
         if (local) { s.texto = 'Guardando…'; pintarVideos(true); try { await guardarLocal(v.local = nuevoId(), a); } catch { throw new Error('No hay espacio en este navegador para ese video.'); } aqui.add(v.local); }
         else que = await subirVideo(a, q => { s.pct = q; s.texto = `Subiendo ${Math.round(q * 100)} %`; pintarVideos(true); }, () => !s.cancelada);
+        subidas = subidas.filter(x => x !== s); // su tarjeta deja sitio a la del video
         r = await ponerVideo({ id, titulo: s.nombre, v, ...que }, orden);
         if (!r.hecho) { soltarFotos(que.fotos || []); if (local) borrarLocal(v.local); throw new Error(r.aviso); }
       } catch (e) { if (mini) soltarFotos([mini]); if (!s.cancelada) avisar(`«${s.nombre}»: ${e.message}`); }
@@ -251,7 +264,7 @@ $('ov-final').append(...Object.entries(FINALES).map(([value, textContent]) => cr
 const enTiempo = s => s ? reloj(s * 1000) : '';
 async function abrirOpciones(c) {
   editado = c; const v = c.v, ver = $('ov-ver'); $('ov').reset(); $('ov-estado').textContent = '';
-  $('ov-titulo').value = c.titulo; $('ov-ini').value = enTiempo(v.ini); $('ov-corte').value = enTiempo(v.corte); $('ov-final').value = v.final; $('ov-volumen').value = v.volumen; $('ov-n').textContent = v.volumen + ' %'; $('ov-pausado').checked = v.pausado; $('ov-llenar').checked = v.llenar; $('ov-l').hidden = !!v.yt;
+  $('ov-titulo').value = c.titulo; $('ov-ini').value = enTiempo(v.ini); $('ov-corte').value = enTiempo(v.corte); $('ov-final').value = v.final; $('ov-volumen').value = v.volumen; $('ov-n').textContent = v.volumen + ' %'; $('ov-pausado').checked = v.pausado; $('ov-llenar').checked = v.llenar; $('ov-l').hidden = $('ov-p').hidden = !!v.yt; $('ov-parejo').checked = v.parejo;
   ver.hidden = true; $('ov-foto').hidden = !portada(c); if (portada(c)) $('ov-foto').src = portada(c);
   for (const b of document.querySelectorAll('[data-momento]')) b.hidden = true;
   $('o-video').showModal(); if (v.yt) return;
@@ -268,10 +281,10 @@ $('ov').onsubmit = async e => {
   e.preventDefault(); const c = editado, ini = aSegundos($('ov-ini').value), corte = aSegundos($('ov-corte').value), mal = t => { $('ov-estado').textContent = t; };
   if (isNaN(ini) || isNaN(corte)) return mal('Escriba el tiempo así: 1:30');
   if (c.v.dur && ini >= c.v.dur) return mal(`El video dura ${reloj(c.v.dur * 1000)}.`); if (corte && corte <= ini) return mal('Debe terminar después de donde empieza.');
-  const v = { ...c.v, ini, corte: c.v.dur && corte >= c.v.dur ? 0 : corte, final: $('ov-final').value, volumen: +$('ov-volumen').value, pausado: $('ov-pausado').checked, llenar: $('ov-llenar').checked };
+  const v = { ...c.v, ini, corte: c.v.dur && corte >= c.v.dur ? 0 : corte, final: $('ov-final').value, volumen: +$('ov-volumen').value, pausado: $('ov-pausado').checked, llenar: $('ov-llenar').checked, parejo: $('ov-parejo').checked };
   const r = await cambiar({ poner: [{ ...c, titulo: $('ov-titulo').value.trim() || 'Video', v }] }); if (!r.hecho) return mal(r.aviso);
   // Si está en pantalla, lo que se cambia se nota sin volver a empezar.
-  if (enVideo()?.cosa === c.id) { const { volumen, final, llenar, corte: k } = r.programa.cosas[c.id].v; mover({ volumen, final, llenar, corte: k }); }
+  if (enVideo()?.cosa === c.id) { const { volumen, final, llenar, parejo, corte: k } = r.programa.cosas[c.id].v; mover({ volumen, final, llenar, parejo, corte: k }); }
   $('o-video').close();
 };
 
@@ -285,7 +298,7 @@ function saltar(s) { const l = estado.lamina, a = l.ini || 0, z = largo(l) ? a +
 $('r-inicio').onclick = () => saltar(0); $('r-atras').onclick = () => saltar(aqui2() - 10); $('r-delante').onclick = () => saltar(aqui2() + 10);
 $('r-pausa').onclick = () => { const l = estado.lamina; if (typeof l.pausa === 'number') return mover({ desde: desdePara(l.pausa), pausa: undefined, va: true }); if (acabo()) return saltar(0); mover({ pausa: Math.round(aqui2() * 100) / 100, va: true }); };
 $('r-barra').oninput = () => { arrastra = true; $('r-va').textContent = reloj($('r-barra').value * 1000); }; $('r-barra').onchange = () => { arrastra = false; saltar(+$('r-barra').value + (estado.lamina.ini || 0)); };
-$('r-nivel').onchange = () => mover({ volumen: +$('r-nivel').value });
+let ultimoNivel = 0; $('r-nivel').oninput = () => { if (Date.now() - ultimoNivel > 120) { ultimoNivel = Date.now(); mover({ volumen: +$('r-nivel').value }); } }; $('r-nivel').onchange = () => mover({ volumen: +$('r-nivel').value });
 const acabo = () => { const l = estado.lamina, L = largo(l); return L > 0 && l.final !== 'repetir' && typeof l.pausa !== 'number' && aqui2() >= (l.ini || 0) + L - .05; };
 function pintarReproductor() {
   const e = enVideo(); $('reproductor').hidden = !e; if (!e) return; const l = e.lamina, L = largo(l), p = Math.max(0, aqui2() - (l.ini || 0));
@@ -296,6 +309,7 @@ function pintarReproductor() {
 }
 /** Lo que cuenta cada pantalla de cómo le va con el video. */
 function informe(i) {
+  if (i.fase === 'prueba') { contestan.set(i.id, i.codigo); return pintarPrueba(); }
   const e = enVideo(); if (!e || i.fuente !== fuenteDe(e.lamina)) return; const l = e.lamina, c = programa.cosas[e.cosa];
   notas.set(i.id, { carga: `${i.nombre}: bajando el video, ${Math.round(i.en * 100)} %.`, mudo: `${i.nombre} está sin sonido: haga un clic en ella para que suene.`, falta: `${i.nombre} no tiene este archivo: está en otro equipo. Súbalo para verlo ahí.`,
     error: l.yt ? `${i.nombre}: YouTube no deja poner este video fuera de su página. Descárguelo o use otro.` : `${i.nombre} no puede reproducir este video. Guárdelo como MP4 (H.264) y súbalo de nuevo.` }[i.fase] || '');

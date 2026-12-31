@@ -7,18 +7,54 @@ export function crearReproductor({ v, marco, cartel, vista, ligera, ahora, foto,
   let l = null, puesta = '', desde, pausa, suena = false, callado = false, acabado = false, turno = 0, alInicio = false, y = null, direccion = '', suya = '';
   const avisa = (fase, mas) => l && !vista && informar({ fase, fuente: fuenteDe(l), desde: l.desde, ...mas });
   const mudo = () => vista || !suena || callado, volumen = () => l?.volumen ?? 100;
+  // ---- Sonido: con permiso para sonar, pasa por una mesa que empareja los videos, no distorsiona y no corta en seco. ----
+  let mesa = null, ctx = null;
+  function abrirMesa() {
+    if (vista || mesa) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* solo en iPhone nuevos */ }
+    ctx ||= new C({ latencyHint: 'playback' }); ctx.resume().catch(() => {});
+    ctx.onstatechange = () => { if (ctx.state === 'running') armar(); else if (!document.hidden) ctx.resume().catch(() => {}); }; if (ctx.state === 'running') armar();
+  }
+  function armar() {
+    if (mesa) return;
+    // Desde aquí el video ya no suena por su cuenta: por eso solo se arma cuando el sonido está permitido.
+    mesa = { mira: ctx.createAnalyser(), nivel: ctx.createGain(), mando: ctx.createGain(), tope: ctx.createDynamicsCompressor(), llave: ctx.createGain(), datos: new Float32Array(4096), db: 0, media: null, de: '' };
+    const t = mesa.tope; t.threshold.value = -6; t.knee.value = 3; t.ratio.value = 20; t.attack.value = .002; t.release.value = .15; mesa.mira.fftSize = 4096;
+    ctx.createMediaElementSource(v).connect(mesa.mira); mesa.mira.connect(mesa.nivel); mesa.nivel.connect(mesa.mando); mesa.mando.connect(t); t.connect(mesa.llave); mesa.llave.connect(ctx.destination);
+    sonido();
+  }
+  // Cada video tira hacia el mismo nivel, despacio y sin contar los silencios; lo aprendido vale para la próxima vez.
+  const TOPE_DB = 15, META = -19, clave = () => 'nivel:' + puesta;
+  function emparejar() {
+    if (!mesa || !l || y) return; const g = mesa.nivel.gain;
+    if (mesa.de !== puesta) { mesa.de = puesta; const s = parseFloat(localStorage.getItem(clave())); mesa.media = isFinite(s) ? s : null; mesa.db = mesa.media === null ? 0 : meta(); g.cancelScheduledValues(0); g.setValueAtTime(10 ** (mesa.db / 20), ctx.currentTime); mesa.n = 0; }
+    if (l.parejo === false) { if (mesa.db) { mesa.db = 0; g.setTargetAtTime(1, ctx.currentTime, .3); } return; }
+    if (v.paused || ctx.state !== 'running' || v.muted) return;
+    mesa.mira.getFloatTimeDomainData(mesa.datos); let e = 0; for (const x of mesa.datos) e += x * x; const p = e / mesa.datos.length, db = 10 * Math.log10(p || 1e-9);
+    if (db < -55 || mesa.media !== null && db < mesa.media - 20) return;
+    const k = Math.max(.01, 1 / ++mesa.n); mesa.media = mesa.media === null ? db : 10 * Math.log10(10 ** (mesa.media / 10) * (1 - k) + p * k);
+    const q = meta(); if (Math.abs(q - mesa.db) > .7) { mesa.db = q; g.setTargetAtTime(10 ** (q / 20), ctx.currentTime, .6); }
+    if (mesa.n % 50 === 0) try { localStorage.setItem(clave(), mesa.media.toFixed(1)); } catch { /* sin memoria */ }
+  }
+  const meta = () => Math.max(-TOPE_DB, Math.min(TOPE_DB, META - mesa.media));
+  setInterval(emparejar, 100);
+  let cierre = 0;
+  /** Baja en un instante y luego para; sin mesa, para y ya. */
+  function apagar(luego) { clearTimeout(cierre); if (!mesa || v.paused || y) return luego(); mesa.llave.gain.setTargetAtTime(0, ctx.currentTime, .05); cierre = setTimeout(luego, 220); }
+  const encender = () => { clearTimeout(cierre); mesa?.llave.gain.setTargetAtTime(1, ctx.currentTime, .03); };
   // ---- Los dos motores: el del navegador y el de YouTube ----
   const mandar = (func, ...args) => marco.firstChild?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), YT);
   const en = () => y ? y.en : v.currentTime, irA = s => { if (y) { y.en = s; mandar('seekTo', s, true); } else v.currentTime = s; };
-  const sonido = () => { v.muted = mudo(); v.volume = volumen() / 100; if (y) { mandar(mudo() ? 'mute' : 'unMute'); mandar('setVolume', volumen()); } };
-  const parar = () => y ? mandar('pauseVideo') : v.pause();
+  const sonido = () => { v.muted = mudo(); if (mesa) { v.volume = 1; mesa.mando.gain.setTargetAtTime((volumen() / 100) ** 1.5, ctx.currentTime, .05); } else v.volume = volumen() / 100; if (y) { mandar(mudo() ? 'mute' : 'unMute'); mandar('setVolume', volumen()); } };
+  const parar = () => y ? mandar('pauseVideo') : apagar(() => v.pause());
   function correr() {
+    encender();
     if (y) { y.quiere = Date.now(); return mandar('playVideo'); }
     v.play().catch(e => { if (e.name !== 'NotAllowedError' || callado) return; enmudecer(); v.play().catch(() => {}); });
   }
   // Sin un clic en esta ventana, el navegador no deja salir el sonido: mejor mudo que quieto, y se avisa.
   function enmudecer() { callado = true; sonido(); marco.style.pointerEvents = 'none'; avisa('mudo', { en: en() }); }
-  addEventListener('pointerdown', () => { if (!callado) return; callado = false; marco.style.pointerEvents = ''; sonido(); if (l && typeof l.pausa !== 'number' && !acabado) correr(); avisa('va', { en: en() }); });
+  addEventListener('click', () => { if (!callado) return; callado = false; marco.style.pointerEvents = ''; sonido(); if (l && typeof l.pausa !== 'number' && !acabado) correr(); avisa('va', { en: en() }); });
   addEventListener('message', e => {
     if (!y || e.origin !== YT || e.source !== marco.firstChild?.contentWindow) return;
     let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -61,6 +97,7 @@ export function crearReproductor({ v, marco, cartel, vista, ligera, ahora, foto,
     correr();
   }
   v.addEventListener('loadedmetadata', () => gobernar(true));
+  if (!vista) { abrirMesa(); addEventListener('click', abrirMesa); addEventListener('keydown', abrirMesa); document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx?.resume().catch(() => {}); }); }
   return {
     /** Baja lo que haga falta antes de enseñarlo; false si no se puede. */
     async preparar(x) {
@@ -79,7 +116,7 @@ export function crearReproductor({ v, marco, cartel, vista, ligera, ahora, foto,
       cartel.hidden = !soloCartel; v.hidden = soloCartel || !!x.yt; marco.hidden = soloCartel || !x.yt;
       v.style.objectFit = cartel.style.objectFit = x.llenar ? 'cover' : 'contain';
       if (soloCartel) { cartel.src = x.yt ? `https://i.ytimg.com/vi/${x.yt}/hqdefault.jpg` : foto(x.mini) || '/emblema.png'; puesta = f; return; }
-      if (!otro) return gobernar(false);
+      clearTimeout(cierre); if (!otro) return gobernar(false);
       puesta = f; acabado = false; ultimo = 0; desde = pausa = undefined; marco.replaceChildren(); y = null; if (!x.yt) callado = false;
       if (x.yt) {
         v.removeAttribute('src'); y = { en: 0, dur: 0, estado: -1, quiere: Date.now() };
@@ -89,7 +126,13 @@ export function crearReproductor({ v, marco, cartel, vista, ligera, ahora, foto,
         marco.append(m);
       } else { v.src = direccion; v.load(); }
     },
-    quitar() { turno++; l = null; y = null; puesta = ''; marco.replaceChildren(); v.pause(); v.removeAttribute('src'); v.hidden = marco.hidden = cartel.hidden = true; if (suya) { URL.revokeObjectURL(suya); suya = ''; } },
+    quitar() { turno++; l = null; y = null; puesta = ''; marco.replaceChildren(); apagar(() => { v.pause(); v.removeAttribute('src'); }); v.hidden = marco.hidden = cartel.hidden = true; if (suya) { URL.revokeObjectURL(suya); suya = ''; } },
+    /** Dos notas, para saber si aquí se oye: 1 sonó, 2 falta un clic, 3 suena por otra ventana o está apagado. */
+    async probar() {
+      if (!suena) return 3; abrirMesa(); await new Promise(f => setTimeout(f, 250)); if (ctx?.state !== 'running') return 2;
+      [523, 784].forEach((hz, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + .05 + i * .45; o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.25, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .9); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 1); });
+      return 1;
+    },
     sonar(s) { suena = s; if (!l) return; sonido(); if (!y && v.paused && !acabado && typeof l.pausa !== 'number' && v.readyState) correr(); },
   };
 }
