@@ -10,7 +10,7 @@ const NAVEGADOR = IOS ? 'Safari' : 'Google Chrome';
 const avisar = t => { $('aviso').textContent = t || ''; };
 
 // ---- Lo que se recuerda en esta computadora ----
-const NORMAL = { mic: '', cam1: '', cam2: 'no', son1: true, son2: false, son3: false, volumen: '100', banner: false, logo: true, cambio: '600', 't-nombre': 'ICM Rivieras de Cupey', 't-linea': 'Cupey, Puerto Rico', 't-entrada': 'En breve comenzamos', 't-texto': 'Bienvenidos', 't-despedida': 'Gracias por acompañarnos' };
+const NORMAL = { mic: '', cam1: '', cam2: 'no', autovoz: true, son1: true, son2: false, son3: false, volumen: '100', banner: false, logo: true, cambio: '600', 't-nombre': 'ICM Rivieras de Cupey', 't-linea': 'Cupey, Puerto Rico', 't-entrada': 'En breve comenzamos', 't-texto': 'Bienvenidos', 't-despedida': 'Gracias por acompañarnos' };
 let ajustes = { ...NORMAL };
 try { ajustes = { ...NORMAL, ...JSON.parse(localStorage.getItem('estudio')) }; } catch { /* sin memoria: se usa lo normal */ }
 const guardar = () => { try { localStorage.setItem('estudio', JSON.stringify(ajustes)); } catch { /* da igual */ } };
@@ -156,7 +156,9 @@ function prepararAudio() {
   audio = new AudioContext({ latencyHint: 'interactive' });
   ganancia = audio.createGain(); analizador = audio.createAnalyser(); mezcla = audio.createMediaStreamDestination();
   analizador.fftSize = 2048; muestras = new Float32Array(2048);
-  ganancia.connect(analizador); ganancia.connect(mezcla); ajustarVolumen();
+  // Tope final: por mucho que suba la voz, no se distorsiona.
+  const tope = audio.createDynamicsCompressor(); tope.threshold.value = -8; tope.knee.value = 4; tope.ratio.value = 20; tope.attack.value = .002; tope.release.value = .2;
+  ganancia.connect(tope); tope.connect(analizador); tope.connect(mezcla); ajustarVolumen();
   if (IOS) { const mudo = audio.createGain(); mudo.gain.value = 0; analizador.connect(mudo); mudo.connect(audio.destination); } // Safari puede no mover el sonido si nada llega a la salida
   audio.onstatechange = () => { if (audio.state !== 'running' && !document.hidden) audio.resume().catch(() => {}); };
   audio.resume().catch(() => {});
@@ -165,9 +167,19 @@ function prepararAudio() {
 // ---- Qué micrófonos se oyen: 1 es este equipo; 2 y 3, los otros teléfonos ----
 const canales = {};
 function abrirCanal(n) {
-  const k = canales[n] = { paso: audio.createGain(), mira: audio.createAnalyser(), datos: new Float32Array(1024), fuente: null, nivel: -60, mudoDesde: 0 };
-  k.mira.fftSize = 1024; k.mira.connect(k.paso); k.paso.connect(ganancia); k.paso.gain.value = ajustes['son' + n] ? 1 : 0;
+  const k = canales[n] = { sube: audio.createGain(), db: 0, env: -90, voz: -90, ruido: -90, paso: audio.createGain(), mira: audio.createAnalyser(), datos: new Float32Array(1024), fuente: null, nivel: -60, mudoDesde: 0 };
+  k.mira.fftSize = 1024; k.mira.connect(k.sube); k.sube.connect(k.paso); k.paso.connect(ganancia); k.paso.gain.value = ajustes['son' + n] ? 1 : 0;
   if (n > 1) enganchar(n);
+}
+/** Lleva cada voz a un nivel parejo. En las pausas no sube, para no levantar el ruido del salón. */
+function nivelar(k) {
+  let e = 0; for (const v of k.datos) e += v * v;
+  const rms = Math.max(-90, 10 * Math.log10(e / k.datos.length || 1e-9));
+  k.env = Math.max(rms, k.env - 1.5); k.ruido = Math.min(k.env, k.ruido < -89 ? k.env : k.ruido + .03);
+  if (k.env > -65 && (k.env > k.ruido + 8 || k.voz < -89)) k.voz = k.env > k.voz ? k.voz < -89 ? k.env : k.voz + (k.env - k.voz) * .2 : k.voz - .1;
+  const meta = !ajustes.autovoz || k.voz < -89 ? 0 : Math.max(-6, Math.min(32, -17 - k.voz));
+  if (Math.abs(meta - k.db) < .3) return;
+  k.sube.gain.setTargetAtTime(10 ** (meta / 20), audio.currentTime, meta < k.db ? .05 : .4); k.db = meta;
 }
 function enganchar(n) {
   const k = canales[n], s = remotas[n]?.imagen; if (!k) return;
@@ -195,8 +207,8 @@ let reabierto = false;
 function medirCanales() {
   for (const n of [1, 2, 3]) {
     const k = canales[n]; if (!k) continue;
-    k.mira.getFloatTimeDomainData(k.datos); let m = 0; for (const v of k.datos) m = Math.max(m, Math.abs(v));
-    k.nivel = Math.max(-60, 20 * Math.log10(m || 1e-6), k.nivel - 2); $('nivel' + n).value = k.nivel + 60;
+    k.mira.getFloatTimeDomainData(k.datos); nivelar(k); let m = 0; for (const v of k.datos) m = Math.max(m, Math.abs(v));
+    k.nivel = Math.max(-60, 20 * Math.log10(m || 1e-6), k.nivel - 2); $('nivel' + n).value = Math.min(60, k.nivel + 60 + k.db);
     if (n > 1) continue;
     if (m || !entradaMic || audio.state !== 'running' || document.hidden || conectando || !ajustes.son1) { k.mudoDesde = 0; if (m) reabierto = false; continue; }
     k.mudoDesde ||= performance.now();
