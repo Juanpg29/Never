@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escenario</title>
+<link rel="icon" href="/icono.svg">
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; background: #000; color: #fff; overflow: hidden; font-family: system-ui, 'Segoe UI', Arial, sans-serif }
+  body { display: grid; grid-template-rows: auto minmax(0, 62fr) minmax(0, 30fr); padding: 2vh 3vw; gap: 1.5vh }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 3vw; font: 700 6vh/1.1 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+  #que { color: #9aa3b2; font-size: 4vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #cuenta { color: #ffb14d }
+  .caja { min-height: 0; overflow: hidden; display: flex; align-items: center }
+  .caja p { width: 100%; white-space: pre-line; text-wrap: pretty; font-weight: 700; line-height: 1.22 }
+  #sigue { border-top: 2px solid #3a3f49; align-items: start; padding-top: 1.5vh; flex-direction: column } #sigue small { font: 700 3vh/1.2 system-ui, sans-serif; color: #9aa3b2; width: 100% }
+  #sigue div { flex: 1; min-height: 0; width: 100%; overflow: hidden } #sigue p { color: #ffd479; font-weight: 600 }
+  #inicio { position: fixed; inset: 0; border: 0; background: #000; color: #fff; font: 400 24px/1.5 system-ui, sans-serif; width: 100%; cursor: pointer }
+  .limpia #texto { color: #6d7582 } [hidden] { display: none !important }
+</style>
+<header><span id="que"></span><span id="cuenta" hidden></span><span id="hora"></span></header>
+<div class="caja" id="ahora"><p id="texto"></p></div>
+<div class="caja" id="sigue"><small>Sigue</small><div id="cajasigue"><p id="luego"></p></div></div>
+<button id="inicio">Pantalla de escenario lista.<br>Toque o haga clic para verla completa.</button>
+<script type="module">
+  import { conectar } from '/conexion.js';
+  import { encajar } from '/estilo.js';
+  import { reloj } from '/programa.js';
+  const $ = id => document.getElementById(id);
+  let e = { visible: false };
+  const listo = () => { $('inicio').hidden = true; sessionStorage.setItem('lista', '1'); };
+  if (sessionStorage.getItem('lista')) listo();
+  function pintar() {
+    if (e.visible) listo();
+    const l = e.lamina, texto = !e.visible ? 'Pantalla limpia' : l ? { foto: 'Foto', logo: 'Logo' }[l.tipo] || [l.titulo, l.texto].filter(Boolean).join('\n') : (e.versos || []).map(v => (e.versos.length > 1 ? (v.num ?? v.n) + ' ' : '') + v.texto).join(' ') || e.referencia;
+    document.body.classList.toggle('limpia', !e.visible || ['foto', 'logo'].includes(l?.tipo));
+    $('que').textContent = e.visible ? [e.referencia, l?.nombre].filter(Boolean).join(' · ') : '';
+    $('texto').textContent = texto; $('luego').textContent = e.sigue || ''; $('sigue').hidden = !e.sigue;
+    encajar($('texto'), $('ahora'), innerHeight * .13); encajar($('luego'), $('cajasigue'), innerHeight * .075); reloj2();
+  }
+  function reloj2() {
+    $('hora').textContent = new Date().toLocaleTimeString('es-PR', { hour: 'numeric', minute: '2-digit' });
+    const q = e.visible && e.lamina?.fin ? e.lamina.fin - vivo.ahora() : 0; $('cuenta').hidden = q <= 0; $('cuenta').textContent = reloj(q - 250);
+  }
+  const vivo = conectar(location.hash.slice(1), 'escenario', { alRecibir(m) { if (m.estado) { e = m.estado; pintar(); } } });
+  setInterval(reloj2, 200); addEventListener('resize', pintar);
+  const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
+  addEventListener('click', () => { listo(); document.documentElement.requestFullscreen?.().catch(() => {}); despierta(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); }); despierta();
+  addEventListener('keydown', k => { if (/^(Arrow(Right|Left|Up|Down)|Page(Up|Down))$/.test(k.key) && window.opener) { k.preventDefault(); window.opener.postMessage({ tecla: k.key }, location.origin); } });
+</script>
+</html>

@@ -10,16 +10,31 @@
 </head>
 <body>
 <header>
-  <img src="/emblema.png" alt="" width="40" height="40">
+  <button id="ver-programa" aria-expanded="false" aria-controls="programa">Programa</button>
+  <img src="/emblema.png" alt="" width="32" height="32">
   <h1>Presentar</h1>
-  <span id="cuenta" role="status">Conectando…</span>
   <a class="boton" href="/">Versículos por voz</a>
-  <button id="conectar">Conectar pantallas</button>
+  <button id="conectar"><i id="luz"></i><span id="cuenta" role="status">Conectando…</span></button>
 </header>
 <main>
+  <aside id="programa" aria-label="Programa y biblioteca">
+    <div class="titulo"><h2>Programa</h2><button id="anadir" class="fuerte">+ Añadir</button></div>
+    <p id="vacio" class="nota">Añada los cantos, versículos, anuncios y fotos del culto, en orden.</p>
+    <ol id="orden"></ol>
+    <div id="d-guardados">
+      <div class="titulo"><h2>Biblioteca <span id="total"></span></h2></div>
+      <input id="buscar" type="search" autocomplete="off" placeholder="Buscar" aria-label="Buscar en la biblioteca">
+      <ul id="guardados"></ul>
+      <p id="sin-guardados" class="nota"></p>
+    </div>
+  </aside>
+  <section id="centro" aria-label="Láminas">
+    <div id="laminas"></div>
+    <p id="nada" class="nota"></p>
+  </section>
   <section id="ahora" aria-label="En las pantallas">
     <div id="marco"><iframe id="monitor" title="Lo que se ve en las pantallas" tabindex="-1"></iframe></div>
-    <p id="sigue" class="nota" role="status"></p>
+    <p id="sigue" role="status"></p>
     <div id="mandos">
       <button data-ir="-1">Anterior</button>
       <button data-ir="1" class="fuerte">Siguiente</button>
@@ -31,21 +46,7 @@
       <div class="linea"><input id="cita" autocomplete="off" placeholder="Juan 3:16"><button>Mostrar</button></div>
     </form>
     <p id="aviso" role="alert" hidden></p>
-  </section>
-  <section id="elegida" aria-label="Láminas">
-    <div class="titulo"><h2 id="nombre">Láminas</h2><button id="editar" hidden>Editar</button></div>
-    <p id="nada" class="nota">Añada algo al programa y toque una lámina para mostrarla.</p>
-    <div id="laminas"></div>
-  </section>
-  <section id="programa">
-    <div class="titulo"><h2>Programa</h2><button id="anadir" class="fuerte">Añadir</button></div>
-    <p id="vacio" class="nota">Aquí va el orden del culto: cantos, versículos, anuncios, fotos y la cuenta regresiva.</p>
-    <ol id="orden"></ol>
-    <details id="d-guardados" hidden>
-      <summary>Guardados <span id="total"></span></summary>
-      <label for="buscar">Buscar</label><input id="buscar" type="search" autocomplete="off">
-      <ul id="guardados"></ul>
-    </details>
+    <label id="zoom">Tamaño de las láminas<input id="tamano" type="range" min="140" max="380" step="10" value="220"></label>
   </section>
 </main>
 
@@ -71,11 +72,20 @@
 
 <dialog id="pantallas" aria-labelledby="p-t">
   <h2 id="p-t">Conectar pantallas</h2>
-  <p><b>Proyector o televisor por cable (HDMI).</b> Use «Extender» en la computadora, no «Duplicar».</p>
-  <button id="abrir" class="fuerte">Abrir la pantalla</button>
-  <p class="nota">Si se abre en este monitor, arrástrela al otro y haga clic en ella para verla completa.</p>
-  <label for="e-pantalla"><b>Televisor con internet u otra computadora.</b> Abra este enlace en su navegador:</label>
+  <p>Puede usar todas las que necesite, y mezclar cables con internet.</p>
+  <h3>Pantallas del público</h3>
+  <p class="nota">Todas muestran lo mismo.</p>
+  <button id="abrir" class="fuerte">Abrir en un proyector o televisor por cable</button>
+  <label for="e-pantalla">Televisor con internet u otra computadora: abra este enlace en su navegador</label>
   <div class="linea"><input id="e-pantalla" readonly><button data-copiar="e-pantalla">Copiar</button></div>
+  <h3>Pantalla de escenario</h3>
+  <p class="nota">Para músicos y predicador: lo que está en pantalla, lo que sigue y la hora.</p>
+  <button id="abrir-escenario">Abrir en un monitor por cable</button>
+  <label for="e-escenario">O abra este enlace en una tableta, un televisor u otra computadora</label>
+  <div class="linea"><input id="e-escenario" readonly><button data-copiar="e-escenario">Copiar</button></div>
+  <p id="p-estado" role="status"></p>
+  <p class="nota">Por cable, use «Extender» en la computadora, no «Duplicar». Toque «Abrir» una vez por cada pantalla; si sale en este monitor, arrástrela al suyo. Luego haga clic en ella para verla completa.</p>
+  <h3>Control</h3>
   <p><b>Controlar desde un celular.</b> Apunte la cámara a este código. Es privado: quien lo tenga puede cambiar las pantallas.</p>
   <button id="ver-qr">Mostrar código</button>
   <div id="qr" hidden></div>

@@ -6,7 +6,7 @@ export function conectar(sala, tipo, { alRecibir, alCambiar = () => {} }) {
   const canal = window.BroadcastChannel && new BroadcastChannel('sala:' + sala);
   // Cada cosa lleva su hora: al volver la conexión, la sala no devuelve la pantalla a algo anterior.
   const nuevo = e => { if (e.hora && e.hora <= ultima) return false; ultima = e.hora || ultima; return true; };
-  if (canal && tipo === 'pantalla') canal.onmessage = ({ data }) => { if (nuevo(data.estado)) alRecibir(data); };
+  if (canal && tipo !== 'control') canal.onmessage = ({ data }) => { if (nuevo(data.estado)) alRecibir(data); };
   function abrir() {
     ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/api/${sala}/vivo?tipo=${tipo}`);
     visto = Date.now();
@@ -21,7 +21,7 @@ export function conectar(sala, tipo, { alRecibir, alCambiar = () => {} }) {
       // Lo último que se pidió aquí sin conexión manda sobre lo que recordaba la sala.
       if (dato.estado && pendiente) { pendiente = null; delete dato.estado; }
       if (dato.ahora) desfase = dato.ahora - Date.now();
-      if (tipo === 'pantalla' && dato.estado && !nuevo(dato.estado)) delete dato.estado;
+      if (tipo !== 'control' && dato.estado && !nuevo(dato.estado)) delete dato.estado;
       alRecibir(dato);
     };
     ws.onclose = () => { alCambiar(false); setTimeout(abrir, espera); espera = Math.min(espera * 2, 8000); };

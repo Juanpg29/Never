@@ -1,7 +1,7 @@
 import { abrirPantalla, abrirSala, cargar, crear, encoger } from './comun.js';
 import { leerVerso } from './biblia.js';
 import { conectar } from './conexion.js';
-import { completar, letrasPorParte, rutaImagen } from './estilo.js';
+import { OPCIONES, completar, letrasPorParte, rutaImagen } from './estilo.js';
 import { TIPOS, finDeCuenta, laminas, nuevoId, partirCanto } from './programa.js';
 import { crearProyector } from './proyector.js';
 import qrcode from './qr.js';
@@ -9,7 +9,7 @@ import qrcode from './qr.js';
 const $ = id => document.getElementById(id);
 const { clave, sala, pedir } = await abrirSala();
 let datos = { versos: {}, estilo: completar() }, programa = { cosas: {}, orden: [] }, biblia = null;
-let estado = { visible: false }, elegida = null, antesDeRapido = null;
+let dibujado = '', estado = { visible: false }, elegida = null, antesDeRapido = null;
 const avisar = t => { $('aviso').textContent = t || ''; $('aviso').hidden = !t; };
 
 // ---- Lo que se muestra ----
@@ -18,12 +18,12 @@ const nuevoProyector = alCambiar => crearProyector(id => leerVerso(datos.versos,
 const rapido = nuevoProyector(e => mostrar(e)); // el versículo escrito a mano, fuera del programa
 const vivo = conectar(sala, 'control', {
   alRecibir(m) {
-    if (m.datos) { datos = { versos: m.datos.versos, estilo: completar(m.datos.estilo) }; vista(); pintar(); }
-    if (m.programa) { programa = m.programa; pintar(); }
+    if (m.datos) { datos = { versos: m.datos.versos, estilo: completar(m.datos.estilo) }; olvidar(); vista(); pintar(); }
+    if (m.programa) { recibir(m.programa); pintar(); }
     if (m.estado) { estado = m.estado; anotar(); rapido.adoptar(estado); vista(); pintar(); }
-    if (m.pantallas !== undefined) $('cuenta').textContent = m.pantallas === 0 ? 'Sin pantallas abiertas' : m.pantallas === 1 ? '1 pantalla abierta' : m.pantallas + ' pantallas abiertas';
+    if (m.pantallas !== undefined) { $('luz').classList.toggle('si', m.pantallas + m.escenarios > 0); $('cuenta').textContent = m.pantallas === 0 ? 'Sin pantallas' : m.pantallas === 1 ? '1 pantalla' : m.pantallas + ' pantallas'; if (m.escenarios) $('cuenta').textContent += ' + escenario'; }
   },
-  alCambiar: c => { if (!c) $('cuenta').textContent = 'Reconectando…'; },
+  alCambiar: c => { if (!c) { $('cuenta').textContent = 'Reconectando…'; $('luz').classList.remove('si'); } },
 });
 const vista = () => $('monitor').contentWindow?.postMessage({ estilo: datos.estilo, estado, desfase: vivo.ahora() - Date.now() }, location.origin);
 addEventListener('message', e => {
@@ -33,9 +33,13 @@ addEventListener('message', e => {
 $('monitor').src = '/pantalla?vista#' + sala;
 new ResizeObserver(([e]) => { $('monitor').style.transform = `scale(${e.contentRect.width / 1280})`; }).observe($('marco'));
 
-function mostrar(e) { estado = e; anotar(); vivo.enviar({ clave, estado: e }); vista(); avisar(''); pintar(); }
+function mostrar(e) { estado = e; anotar(); estado = { ...e, sigue: loQueSigue().slice(0, 700) }; vivo.enviar({ clave, estado }); vista(); avisar(''); pintar(); }
 /** Todo lo que se puede mostrar de una cosa, ya en la forma en que va a las pantallas. */
-function estadosDe(c) {
+const hechos = new Map(); // las láminas ya partidas, mientras no cambie nada
+const olvidar = () => { hechos.clear(); dibujado = ''; };
+const recibir = p => { programa = p; olvidar(); };
+const estadosDe = c => { let l = hechos.get(c.id); if (!l) hechos.set(c.id, l = partir(c)); return l; };
+function partir(c) {
   if (c.tipo !== 'versiculo') return laminas(c).map((lamina, i, l) => ({ visible: true, referencia: c.titulo || TIPOS[c.tipo], lamina, cosa: c.id, indice: i, precarga: l[i + 1]?.foto }));
   const p = nuevoProyector(() => {}), r = p.decir(c.texto), l = [];
   for (let e = r.estado; e; e = e.pagina < e.paginas ? p.decir('siguiente').estado : null) l.push({ ...e, cosa: c.id, indice: l.length });
@@ -43,8 +47,8 @@ function estadosDe(c) {
   return l;
 }
 function ir(id, i) {
-  const c = programa.cosas[id], e = c && estadosDe(c)[i]; if (!e) return;
-  if (c.tipo === 'cuenta') e.lamina.fin = finDeCuenta(c, vivo.ahora());
+  const c = programa.cosas[id]; let e = c && estadosDe(c)[i]; if (!e) return;
+  if (c.tipo === 'cuenta') e = { ...e, lamina: { ...e.lamina, fin: finDeCuenta(c, vivo.ahora()) } };
   elegida = id; mostrar(e);
 }
 /** A dónde lleva «Siguiente» (1) o «Anterior» (-1): {id, i}, o null. */
@@ -89,37 +93,98 @@ addEventListener('keydown', e => {
 const nombreDe = c => c.titulo || (c.tipo === 'cuenta' ? c.texto || TIPOS.cuenta : TIPOS[c.tipo]);
 const textoDe = e => !e.lamina ? e.versos.map(v => v.texto).join(' ') : e.lamina.tipo === 'anuncio' ? [e.lamina.titulo, e.lamina.texto].filter(Boolean).join('\n') : e.lamina.tipo === 'foto' ? '' : e.lamina.texto;
 const primera = t => t.split('\n')[0];
+const COLOR = { canto: '#2f7de1', versiculo: '#c79a2e', anuncio: '#2f9e5f', fotos: '#9a5bd6', cuenta: '#d64545' };
+/** Cada parte del canto con su color, para encontrarla de un vistazo. */
+const colorDe = n => /^pre/i.test(n) ? '#7a45c0' : /^(coro|estribillo)/i.test(n) ? '#b3245f' : /^(estrofa|verso)/i.test(n) ? '#1f62bd' : /^puente/i.test(n) ? '#a34d0b' : n ? '#2b7549' : '';
+function mini(c, e) {
+  const t = textoDe(e), m = crear('div', { className: 'mini' });
+  if (e.lamina?.foto) { m.classList.add('foto'); m.style.backgroundImage = `url("${rutaImagen(sala, 'foto-' + e.lamina.foto, 1)}")`; return m; }
+  if (c.tipo === 'anuncio' && c.titulo) m.append(crear('b', { textContent: c.titulo }));
+  const s = crear('span', { textContent: c.tipo === 'anuncio' ? c.texto : c.tipo === 'cuenta' ? `${t}\n${c.hora ? 'hasta las ' + c.hora : c.minutos + ':00'}` : t });
+  // Aproxima la letra de la pantalla, que se ajusta allá al texto.
+  if (!e.lamina) { m.classList.add('verso'); s.style.setProperty('--letra', Math.min(10, 4.4 * Math.sqrt(340 / Math.max(40, t.length))) + 'cqw'); }
+  else if (c.tipo === 'canto') { const f = t.split('\n'); s.style.setProperty('--letra', Math.min(5.9, 5.9 * 34 / Math.max(...f.map(x => x.length)) * (f.length > 3 ? 1 : 1.5)) + 'cqw'); }
+  else if (c.tipo === 'anuncio') s.style.setProperty('--letra', '4.5cqw');
+  m.append(s); return m;
+}
+function dibujarLaminas() {
+  const { cosas, orden } = programa, cuales = elegida && !orden.includes(elegida) ? [elegida] : orden;
+  const huella = cuales.join() + '|' + !!biblia;
+  if (dibujado !== huella) {
+    dibujado = huella;
+    $('laminas').replaceChildren(...cuales.map(id => {
+      const c = cosas[id], lista = estadosDe(c);
+      const s = crear('section', { className: 'cosa', ariaLabel: nombreDe(c) },
+        crear('div', { className: 'titulo' }, crear('h2', { textContent: nombreDe(c) }), crear('button', { className: 'editar', textContent: 'Editar', ariaLabel: `Editar ${nombreDe(c)}`, onclick: () => abrirFicha(cosas[id]) })),
+        crear('div', { className: 'rejas' }, ...lista.map((e, i) => {
+          const parte = e.lamina ? e.lamina.nombre || '' : e.referencia.replace(/^.* /, '');
+          const pie = crear('div', { className: 'pie' }, crear('span', { textContent: i + 1 }), crear('span', { textContent: parte })), color = c.tipo === 'canto' && colorDe(parte);
+          if (color) pie.style.setProperty('--grupo', color);
+          const b = crear('button', { className: 'lamina', onclick: () => ir(id, i), ariaLabel: `Lámina ${i + 1}: ${primera(textoDe(e) || nombreDe(c))}` }, mini(c, e), pie);
+          b.dataset.i = i; return b;
+        })));
+      if (!lista.length) s.append(crear('p', { className: 'nota', textContent: c.tipo === 'versiculo' && !biblia ? 'Cargando la Biblia…' : 'Aún no tiene láminas. Toque «Editar».' }));
+      s.dataset.id = id; s.style.setProperty('--color', COLOR[c.tipo]); return s;
+    }));
+  }
+  for (const s of $('laminas').children) {
+    s.classList.toggle('elegida', s.dataset.id === elegida);
+    for (const b of s.querySelectorAll('.lamina')) b.setAttribute('aria-pressed', String(estado.visible && estado.cosa === s.dataset.id && estado.indice === +b.dataset.i));
+  }
+  $('nada').hidden = cuales.length > 0; $('nada').textContent = 'El programa está vacío. Toque «Añadir» para poner el primer canto.';
+}
+/** Mueve solo el centro, nunca la página. */
+function llevarA(e, arriba) {
+  if (!e) return; const c = $('centro'), r = e.getBoundingClientRect(), m = c.getBoundingClientRect(), tapa = 46;
+  if (arriba) c.scrollTop += r.top - m.top; else if (r.top < m.top + tapa) c.scrollTop += r.top - m.top - tapa - 8; else if (r.bottom > m.bottom) c.scrollTop += r.bottom - m.bottom + 12;
+}
+function elegir(id) {
+  elegida = id; $('programa').classList.remove('abierto'); $('ver-programa').setAttribute('aria-expanded', 'false');
+  pintar(); llevarA(document.querySelector('.cosa.elegida'), true);
+}
+/** Lo próximo, para la pantalla de escenario. */
+function loQueSigue() {
+  if (sigueRapido(1)) return '';
+  const s = destino(1), x = s && programa.cosas[s.id], e = x && estadosDe(x)[s.i];
+  return !e ? '' : e.lamina?.foto ? `Foto: ${nombreDe(x)}` : (e.lamina ? '' : e.referencia + '\n') + textoDe(e);
+}
+let arrastrada = null, activa = '';
+function fila(x, ...botones) {
+  const enVivo = estado.visible && estado.cosa === x.id;
+  const li = crear('li', { className: enVivo ? 'enpantalla' : '' }, crear('button', { onclick: () => elegir(x.id) }, nombreDe(x), crear('small', { textContent: enVivo ? 'En pantalla' : TIPOS[x.tipo] })), ...botones);
+  li.style.setProperty('--color', COLOR[x.tipo]); if (x.id === elegida) li.setAttribute('aria-current', 'true');
+  return li;
+}
 function pintar() {
   const { cosas, orden } = programa;
   if (elegida && !cosas[elegida]) elegida = null;
-  const c = cosas[elegida], lista = c ? estadosDe(c) : [];
-  $('nombre').textContent = c ? nombreDe(c) : 'Láminas'; $('editar').hidden = !c;
-  $('nada').hidden = lista.length > 0;
-  $('nada').textContent = c ? (c.tipo === 'versiculo' && !biblia ? 'Cargando la Biblia…' : 'Esto aún no tiene láminas. Toque «Editar».') : orden.length ? 'Elija algo del programa y toque una lámina para mostrarla.' : 'Añada algo al programa y toque una lámina para mostrarla.';
-  $('laminas').replaceChildren(...lista.map((e, i) => {
-    const parte = e.lamina ? e.lamina.nombre : e.referencia.replace(/^.* /, ''), t = textoDe(e);
-    const b = crear('button', { className: parte ? 'conparte' : '', onclick: () => ir(c.id, i), ariaLabel: `Lámina ${i + 1}: ${primera(t || nombreDe(c))}` }, crear('small', { textContent: parte || '' }), c.tipo === 'cuenta' ? `${t}\n${c.hora ? 'hasta las ' + c.hora : c.minutos + ' min'}` : t.length > 150 ? t.slice(0, 150) + '…' : t);
-    b.setAttribute('aria-pressed', String(estado.visible && estado.cosa === c.id && estado.indice === i));
-    if (e.lamina?.foto) b.style.backgroundImage = `url("${rutaImagen(sala, 'foto-' + e.lamina.foto, 1)}")`;
-    return b;
-  }));
+  document.documentElement.dataset.imagen = datos.estilo.fondo ? 'si' : 'no'; for (const k of Object.keys(OPCIONES)) document.documentElement.dataset[k.toLowerCase()] = datos.estilo[k];
+  if (datos.estilo.fondo) document.documentElement.style.setProperty('--imagen', `url("${rutaImagen(sala, 'fondo', datos.estilo.fondo)}")`);
+  dibujarLaminas();
+  const ahora = estado.visible && estado.cosa ? estado.cosa + estado.indice : '';
+  if (ahora !== activa) { activa = ahora; llevarA(document.querySelector('.lamina[aria-pressed=true]')); }
   $('vacio').hidden = orden.length > 0;
-  $('orden').replaceChildren(...orden.map((id, i) => {
-    const x = cosas[id], mover = d => { const n = [...orden]; [n[i], n[i + d]] = [n[i + d], n[i]]; cambiar({ orden: n }); }, enVivo = estado.visible && estado.cosa === id;
-    const li = crear('li', { className: enVivo ? 'enpantalla' : '' },
-      crear('button', { onclick: () => { elegida = id; pintar(); if (innerWidth < 960) $('elegida').scrollIntoView({ behavior: 'smooth' }); } }, nombreDe(x), crear('small', { textContent: enVivo ? 'En pantalla' : TIPOS[x.tipo] })),
+  if (!arrastrada) $('orden').replaceChildren(...orden.map((id, i) => {
+    const x = cosas[id], mover = d => { const n = [...orden]; [n[i], n[i + d]] = [n[i + d], n[i]]; cambiar({ orden: n }); };
+    const li = fila(x,
       crear('button', { textContent: '↑', ariaLabel: `Subir ${nombreDe(x)}`, disabled: i === 0, onclick: () => mover(-1) }),
       crear('button', { textContent: '↓', ariaLabel: `Bajar ${nombreDe(x)}`, disabled: i === orden.length - 1, onclick: () => mover(1) }),
-      crear('button', { textContent: 'Quitar', ariaLabel: `Quitar ${nombreDe(x)} del programa`, onclick: () => cambiar({ orden: orden.filter(y => y !== id) }) }));
-    if (id === elegida) li.setAttribute('aria-current', 'true');
+      crear('button', { textContent: '✕', title: 'Quitar del programa', ariaLabel: `Quitar ${nombreDe(x)} del programa`, onclick: () => cambiar({ orden: orden.filter(y => y !== id) }) }));
+    const mitad = e => { const r = li.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; }, limpia = () => li.classList.remove('encima', 'debajo');
+    li.draggable = true;
+    li.ondragstart = e => { arrastrada = id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', nombreDe(x)); };
+    li.ondragover = e => { if (!arrastrada) return; e.preventDefault(); limpia(); li.classList.add(mitad(e) ? 'debajo' : 'encima'); };
+    li.ondragleave = limpia; li.ondragend = () => { arrastrada = null; pintar(); };
+    li.ondrop = e => { e.preventDefault(); const a = arrastrada, d = mitad(e); arrastrada = null; limpia(); if (!a || a === id) return; const n = programa.orden.filter(y => y !== a); n.splice(n.indexOf(id) + (d ? 1 : 0), 0, a); cambiar({ orden: n }); };
     return li;
   }));
   const fuera = Object.values(cosas).filter(x => !orden.includes(x.id)).sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es')), liso = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), q = liso($('buscar').value);
-  $('d-guardados').hidden = !fuera.length; $('total').textContent = `(${fuera.length})`;
-  $('guardados').replaceChildren(...fuera.filter(x => liso(nombreDe(x) + ' ' + x.texto).includes(q)).map(x => crear('li', {},
-    crear('button', { onclick: () => { elegida = x.id; pintar(); } }, nombreDe(x), crear('small', { textContent: TIPOS[x.tipo] })),
-    crear('button', { textContent: 'Añadir', ariaLabel: `Añadir ${nombreDe(x)} al programa`, onclick: () => cambiar({ orden: [...programa.orden, x.id] }) }),
-    crear('button', { textContent: 'Borrar', ariaLabel: `Borrar ${nombreDe(x)}`, onclick: () => { if (confirm(`¿Borrar «${nombreDe(x)}» para siempre?`)) cambiar({ quitar: [x.id] }); } }))));
+  const hallados = fuera.filter(x => liso(nombreDe(x) + ' ' + x.texto).includes(q));
+  $('total').textContent = fuera.length ? `(${fuera.length})` : ''; $('buscar').hidden = !fuera.length;
+  $('sin-guardados').textContent = !fuera.length ? 'Lo que quite del programa queda aquí para otro culto.' : hallados.length ? '' : 'No hay nada con ese nombre.'; $('sin-guardados').hidden = hallados.length > 0;
+  $('guardados').replaceChildren(...hallados.map(x => fila(x,
+    crear('button', { textContent: '+', title: 'Añadir al programa', ariaLabel: `Añadir ${nombreDe(x)} al programa`, onclick: () => cambiar({ orden: [...programa.orden, x.id] }) }),
+    crear('button', { textContent: '✕', title: 'Borrar para siempre', ariaLabel: `Borrar ${nombreDe(x)}`, onclick: () => { if (confirm(`¿Borrar «${nombreDe(x)}» para siempre?`)) cambiar({ quitar: [x.id] }); } }))));
   if (sigueRapido(1)) $('sigue').textContent = `En pantalla: ${estado.referencia}`;
   else {
     const s = destino(1), x = s && cosas[s.id], e = x && estadosDe(x)[s.i];
@@ -131,7 +196,7 @@ function pintar() {
 $('buscar').oninput = pintar;
 async function cambiar(d) {
   const r = await pedir('programa', { method: 'POST', body: JSON.stringify(d) });
-  if (r.hecho) { programa = r.programa; pintar(); } else avisar(r.aviso);
+  if (r.hecho) { recibir(r.programa); pintar(); } else avisar(r.aviso);
   return r;
 }
 
@@ -155,7 +220,9 @@ function abrirFicha(c) {
   tipo(c?.tipo || 'canto'); pintarFotos(); contarLetra(); $('ficha').showModal();
 }
 $('anadir').onclick = () => abrirFicha();
-$('editar').onclick = () => abrirFicha(programa.cosas[elegida]);
+$('ver-programa').onclick = () => $('ver-programa').setAttribute('aria-expanded', String($('programa').classList.toggle('abierto')));
+const agrandar = () => { document.documentElement.style.setProperty('--tamano', $('tamano').value + 'px'); localStorage.setItem('tamano', $('tamano').value); };
+$('tamano').value = localStorage.getItem('tamano') || 220; $('tamano').oninput = agrandar; agrandar();
 for (const b of $('tipos').children) b.onclick = () => tipo(b.dataset.tipo);
 $('f-cerrar').onclick = () => $('ficha').close();
 $('f').onsubmit = async e => {
@@ -164,6 +231,11 @@ $('f').onsubmit = async e => {
   if (t === 'canto') { c.texto = v('f-letra'); if (!partirCanto(c.texto).length) return contar('Escriba la letra.'); c.titulo ||= primera(partirCanto(c.texto)[0].texto); }
   if (t === 'anuncio') { c.texto = v('f-texto'); if (!c.titulo && !c.texto) return contar('Escriba el anuncio.'); }
   if (t === 'cuenta') { c.titulo = ''; c.texto = v('f-mensaje'); }
+  if (t === 'versiculo' && !biblia) {
+    contar('Cargando la Biblia…'); $('f-guardar').disabled = true;
+    for (let i = 0; i < 150 && !biblia; i++) await new Promise(f => setTimeout(f, 200));
+    $('f-guardar').disabled = false; if (!$('ficha').open || ficha.id !== id) return;
+  }
   if (t === 'versiculo') { const r = nuevoProyector(() => {}).decir(v('f-cita')); if (!r.hecho || !r.estado.visible) return contar(r.aviso || 'No entendí la cita. Ejemplo: Juan 3:16'); c.titulo = c.texto = r.estado.cita; }
   const archivos = t === 'fotos' ? [...$('f-fotos').files] : [];
   if (t === 'fotos' && !archivos.length && !ficha.fotos.length) return contar('Elija al menos una foto.');
@@ -183,15 +255,22 @@ $('f').onsubmit = async e => {
     if (!r.hecho) return contar(r.aviso);
     // Corregir lo que está en pantalla se ve enseguida; la cuenta regresiva no vuelve a empezar.
     if (estado.visible && estado.cosa === id && t !== 'cuenta') { const n = estadosDe(c)[estado.indice]; if (n) mostrar(n); }
-    elegida = id; pintar(); $('ficha').close();
+    $('ficha').close(); elegir(id);
   } finally { $('f-guardar').disabled = false; }
 };
 
 // ---- Pantallas ----
 $('e-pantalla').value = `${location.origin}/pantalla#${sala}`;
-$('conectar').onclick = () => { $('qr').hidden = true; $('ver-qr').hidden = false; $('pantallas').showModal(); };
+$('e-escenario').value = `${location.origin}/escenario#${sala}`;
+$('conectar').onclick = () => { $('p-estado').textContent = ''; $('qr').hidden = true; $('ver-qr').hidden = false; $('pantallas').showModal(); };
 $('p-cerrar').onclick = () => $('pantallas').close();
-$('abrir').onclick = async () => { if (await abrirPantalla(sala)) $('pantallas').close(); else { $('pantallas').close(); avisar('El navegador bloqueó la ventana. Permita las ventanas emergentes de esta página y vuelva a tocar «Abrir la pantalla».'); } };
+let ventanas = []; // las abiertas desde aquí: cada una va a un monitor distinto
+const abrir = ruta => async () => {
+  ventanas = ventanas.filter(v => !v.closed);
+  const v = await abrirPantalla(sala, { ruta, nombre: ruta + nuevoId(), cual: ventanas.length });
+  if (v) { ventanas.push(v); $('p-estado').textContent = `Abierta. Ya son ${ventanas.length === 1 ? '1 ventana' : ventanas.length + ' ventanas'} desde esta computadora.`; } else { $('pantallas').close(); avisar('El navegador bloqueó la ventana. Permita las ventanas emergentes de esta página y vuelva a intentarlo.'); }
+};
+$('abrir').onclick = abrir('pantalla'); $('abrir-escenario').onclick = abrir('escenario');
 $('ver-qr').onclick = () => {
   const q = qrcode(0, 'M'); q.addData(`${location.origin}/presentar#${clave}`); q.make();
   const n = q.getModuleCount(), l = crear('canvas', { width: n + 8, height: n + 8 }), c = l.getContext('2d');
@@ -207,6 +286,6 @@ for (const b of document.querySelectorAll('[data-copiar]')) b.onclick = async ()
 const despierta = () => navigator.wakeLock?.request('screen').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); }); despierta();
 pintar();
-cargar(async () => { const d = await pedir('datos'); if (!d.versos) return false; datos = { versos: d.versos, estilo: completar(d.estilo) }; vista(); pintar(); return true; });
-cargar(async () => { const p = await pedir('programa'); if (!p.cosas) return false; programa = p; elegida ||= estado.cosa || p.orden[0] || null; anotar(); pintar(); return true; });
-cargar(async () => { const r = await fetch('/rv1909.json?v=2'); if (!r.ok) return false; biblia = await r.json(); rapido.adoptar(estado); pintar(); return true; });
+cargar(async () => { const d = await pedir('datos'); if (!d.versos) return false; datos = { versos: d.versos, estilo: completar(d.estilo) }; olvidar(); vista(); pintar(); return true; });
+cargar(async () => { const p = await pedir('programa'); if (!p.cosas) return false; recibir(p); elegida ||= estado.cosa || p.orden[0] || null; anotar(); pintar(); return true; });
+cargar(async () => { const r = await fetch('/rv1909.json?v=2'); if (!r.ok) return false; biblia = await r.json(); olvidar(); rapido.adoptar(estado); pintar(); return true; });

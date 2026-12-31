@@ -5,10 +5,13 @@ Diga «Juan tres dieciséis» y el versículo aparece en las pantallas de la igl
 - **Control** (`/`): micrófono, citas escritas, lista del culto, versículos guardados, apariencia y enlaces. La primera visita crea una clave privada, que queda en ese navegador. El enlace de control la lleva a otro equipo; quien lo tenga puede cambiar las pantallas. Si se pierde, los datos guardados no se recuperan. «Cambiar todos los enlaces» crea una clave nueva, copia los datos y borra la sala anterior.
 - **Presentar** (`/presentar`): el programa del culto para las pantallas: cantos, versículos, anuncios, fotos y cuenta regresiva. Se toca una lámina y sale; «Siguiente» (o un control de presentaciones) recorre el programa. Sirve también en el celular, con el código de «Conectar pantallas». Usa la misma sala y las mismas pantallas que el control por voz, y lo último que se manda desde cualquiera de los dos es lo que se ve.
   - En un canto, una línea en blanco separa las láminas y escribir solo «Coro» lo repite.
-  - Lo que se quita del programa queda en «Guardados», para otro culto.
+  - Lo que se quita del programa queda en «Biblioteca», para otro culto.
   - Si se cae el internet, la pantalla abierta desde esa misma computadora sigue funcionando con lo que ya cargó.
   - Los cantos, anuncios y fotos no salen en OBS; los versículos sí.
 - **Pantalla** (`/pantalla#sala`): a tamaño completo, para proyector o televisor.
+- **Escenario** (`/escenario#sala`): para músicos y predicador: lo que está en pantalla, lo que sigue, la hora y la cuenta regresiva.
+
+  Se pueden abrir varias pantallas de cada tipo a la vez, por cable o por internet.
 - **OBS** (`/obs#sala`): fuente *Navegador* de 1920 × 1080, con fondo transparente, encima de la cámara. Desde el control se elige qué se ve:
   - *Entrada*: el logo en movimiento, en bucle, con un mensaje. Es para antes de empezar.
   - *Banner*: el nombre de la iglesia abajo, con líneas que van rotando. Se aparta mientras hay un versículo.

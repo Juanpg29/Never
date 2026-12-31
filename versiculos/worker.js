@@ -158,7 +158,7 @@ export class Sala extends DurableObject {
 
   async fetch(req) {
     if (this.ctx.getWebSockets().length >= CONEXIONES_MAXIMO) return json({ aviso: 'Demasiadas pantallas.' }, 429);
-    const tipo = new URL(req.url).searchParams.get('tipo') === 'control' ? 'control' : 'pantalla';
+    const pide = new URL(req.url).searchParams.get('tipo'), tipo = ['control', 'escenario'].includes(pide) ? pide : 'pantalla';
     const { 0: cliente, 1: servidor } = new WebSocketPair();
     this.ctx.acceptWebSocket(servidor, [tipo]);
     const { estilo, directo } = await this.leer();
@@ -168,8 +168,8 @@ export class Sala extends DurableObject {
   }
 
   contar(menos) {
-    const pantallas = this.ctx.getWebSockets('pantalla').filter(w => w !== menos && w.readyState === 1).length;
-    this.repartir({ pantallas }, this.ctx.getWebSockets('control'), menos);
+    const cuantas = t => this.ctx.getWebSockets(t).filter(w => w !== menos && w.readyState === 1).length;
+    this.repartir({ pantallas: cuantas('pantalla'), escenarios: cuantas('escenario') }, this.ctx.getWebSockets('control'), menos);
   }
   repartir(dato, grupo, menos) {
     const s = JSON.stringify(dato);

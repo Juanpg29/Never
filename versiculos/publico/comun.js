@@ -29,14 +29,14 @@ export async function encoger(archivo, ancho, alto, tipo) {
   return new Promise(f => lienzo.toBlob(f, tipo, .82));
 }
 export const cargar = async tarea => { while (!await tarea().catch(() => false)) await new Promise(f => setTimeout(f, 3000)); };
-/** Abre la ventana del proyector, en la segunda pantalla si el navegador deja saber cuál es. */
-export async function abrirPantalla(sala) {
+/** Abre la ventana del proyector; `cual` es 0 para el segundo monitor, 1 para el tercero…, si el navegador deja saberlo. */
+export async function abrirPantalla(sala, { ruta = 'pantalla', nombre = 'pantalla', cual = 0 } = {}) {
   let lugar = 'popup,width=1000,height=600';
   try {
     if (window.getScreenDetails && screen.isExtended) {
-      const s = (await window.getScreenDetails()).screens.find(s => !s.isPrimary);
+      const otras = (await window.getScreenDetails()).screens.filter(s => !s.isPrimary), s = otras[cual % otras.length];
       if (s) lugar = `popup,fullscreen,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}`;
     }
   } catch { /* sin permiso: se arrastra a mano */ }
-  return window.open('/pantalla#' + sala, 'pantalla', lugar);
+  return window.open(`/${ruta}#${sala}`, nombre, lugar);
 }
