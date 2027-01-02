@@ -9,6 +9,7 @@ export async function abrirSala() {
   let clave = ES_CLAVE.test(enlace) ? enlace : localStorage.getItem('clave');
   if (!ES_CLAVE.test(clave || '')) clave = nuevaClave();
   localStorage.setItem('clave', clave);
+  navigator.storage?.persist?.().catch(() => {}); // que el navegador no borre la clave para hacer sitio
   history.replaceState(null, '', location.pathname);
   addEventListener('hashchange', () => location.reload());
   const sala = await salaDe(clave);

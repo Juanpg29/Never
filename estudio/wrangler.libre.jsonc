@@ -1,0 +1,6 @@
+{
+  "name": "estudio-en-vivo", "main": "worker.js", "compatibility_date": "2026-12-01", "workers_dev": true, "preview_urls": false,
+  "build": { "command": "node construir.js libre", "watch_dir": ["publico", "marcas"] },
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }, { "name": "DIRECTO", "class_name": "Directo" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }, { "tag": "v2", "new_sqlite_classes": ["Directo"] }]
+}

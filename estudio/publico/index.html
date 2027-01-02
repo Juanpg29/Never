@@ -33,6 +33,15 @@
     <button id="anadir">Añadir teléfonos</button>
   </section>
   <aside>
+    <section id="mi-marca" hidden>
+      <h2>Su marca</h2>
+      <label>Su logo (mejor un PNG sin fondo)<input id="m-logo" type="file" accept="image/*"></label><button id="q-logo" hidden>Quitar logo</button>
+      <div class="dos"><label>Color principal<input id="color1" type="color"></label><label>Color de detalle<input id="color2" type="color"></label></div>
+      <label>Foto de fondo<input id="m-fondo" type="file" accept="image/*"></label><button id="q-fondo" hidden>Quitar fondo</button>
+      <label>Foto o video de entrada<input id="m-entrada" type="file" accept="image/*,video/*"></label><button id="q-entrada" hidden>Quitar entrada</button>
+      <div class="dos"><label>Lugar del logo<select id="lugar"><option value="abajo-derecha">Abajo, derecha</option><option value="abajo-izquierda">Abajo, izquierda</option><option value="arriba-derecha">Arriba, derecha</option><option value="arriba-izquierda">Arriba, izquierda</option></select></label><label>Tamaño del logo<input id="tamano" type="range" min="50" max="220" value="100"></label></div>
+      <p class="nota">Todo se guarda en este equipo y no se sube a ningún sitio.</p>
+    </section>
     <section>
       <h2>Sonido</h2>
       <fieldset id="canales"><legend>¿Qué se oye?</legend>
@@ -76,7 +85,7 @@
   <h2 id="cara-t">Transmitir en Facebook</h2>
   <ol>
     <li>Abra <a href="https://www.facebook.com/live/producer" target="_blank" rel="noopener">Facebook Live Producer</a>. En un celular, pida la versión de computadora.</li>
-    <li>Elija la página de la iglesia y «Software de streaming», y copie la <b>clave de transmisión</b>.</li>
+    <li>Elija su página y «Software de streaming», y copie la <b>clave de transmisión</b>.</li>
     <li>Péguela aquí y toque «Enviar señal».</li>
     <li>Cuando Facebook muestre la imagen, toque allí «Transmitir en vivo».</li>
   </ol>

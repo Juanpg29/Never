@@ -10,6 +10,10 @@ En el celular sale una versión adaptada: girar cámara, foto en vez de pantalla
 
 **iPhone:** Safari pide los videos por partes (`worker.js` responde rangos), solo abre una cámara a la vez y algunas versiones graban sin imagen; por eso al conectar se graban 2 segundos de prueba y se avisa si salen mal.
 
+**Dos versiones, un solo código:** `marcas/iglesia` lleva el logo, el fondo y los textos de la iglesia; `marcas/libre` sale sin marca y cada persona pone su logo, colores, fondo y entrada, que se quedan en su navegador (`guardado.js`). Para probar o publicar la libre, añada `-c wrangler.libre.jsonc`. No pruebe las dos a la vez: comparten `archivos.js`.
+
+**Grabación a salvo:** en el celular, lo grabado se va guardando en el equipo; si la página se cierra de golpe, aparece al volver.
+
 - Probar aquí: `../versiculos/node_modules/.bin/wrangler dev`
 - Publicar: `../versiculos/node_modules/.bin/wrangler deploy`
 

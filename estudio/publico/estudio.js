@@ -1,6 +1,8 @@
 import qrcode from '/qr.js';
 import { ICE, azar, sala } from '/enlace.js';
 import { limpiarClave, transmitir } from '/directo.js';
+import MARCA from '/marca.js';
+import { borrarTrozos, conservar, leerMarca, leerTrozos, ponerMarca, ponerTrozo } from '/guardado.js';
 const $ = id => document.getElementById(id);
 const crear = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h); return e; };
 const W = 1920, H = 1080, LETRA = "system-ui, 'Segoe UI', sans-serif";
@@ -11,24 +13,24 @@ const NAVEGADOR = IOS ? 'Safari' : 'Google Chrome';
 const avisar = t => { $('aviso').textContent = t || ''; };
 
 // ---- Lo que se recuerda en esta computadora ----
-const NORMAL = { mic: '', cam1: '', cam2: 'no', autovoz: true, limpio: false, sonP: true, son1: true, son2: false, son3: false, volumen: '100', banner: false, logo: true, cambio: '600', 't-nombre': 'ICM Rivieras de Cupey', 't-linea': 'Cupey, Puerto Rico', 't-entrada': 'En breve comenzamos', 't-texto': 'Bienvenidos', 't-despedida': 'Gracias por acompañarnos' };
+const NORMAL = { mic: '', cam1: '', cam2: 'no', autovoz: true, limpio: false, sonP: true, son1: true, son2: false, son3: false, volumen: '100', banner: false, logo: true, cambio: '600', color1: '#16243d', color2: '#2f8bff', lugar: 'abajo-derecha', tamano: '100', ...MARCA.textos };
 let ajustes = { ...NORMAL };
 try { ajustes = { ...NORMAL, ...JSON.parse(localStorage.getItem('estudio')) }; } catch { /* sin memoria: se usa lo normal */ }
 const guardar = () => { try { localStorage.setItem('estudio', JSON.stringify(ajustes)); } catch { /* da igual */ } };
 for (const [k, v] of Object.entries(ajustes)) {
-  const c = $(k); if (!c || c.tagName === 'SELECT' && k !== 'cambio') continue;
+  const c = $(k); if (!c || c.tagName === 'SELECT' && k !== 'cambio' && k !== 'lugar') continue;
   if (c.type === 'checkbox') c.checked = v; else c.value = v;
   c.addEventListener('input', () => { ajustes[k] = c.type === 'checkbox' ? c.checked : c.value; guardar(); });
 }
 
 // ---- Imágenes ----
 const cargar = src => { const i = new Image(); i.src = src; return i; };
-const imagenLogo = cargar('/logo-blanco.png'), imagenFondo = cargar('/fondo.svg');
+const imagenLogo = MARCA.libre ? new Image() : cargar('/logo-blanco.png'), imagenFondo = MARCA.libre ? new Image() : cargar('/fondo.svg'), imagenEntrada = new Image();
 const fondo = crear('canvas', { width: W, height: H });
-imagenFondo.onload = () => fondo.getContext('2d').drawImage(imagenFondo, 0, 0, W, H);
+imagenFondo.onload = pintarFondo;
 const nuevoVideo = () => crear('video', { muted: true, playsInline: true, autoplay: true });
-const entrada = Object.assign(nuevoVideo(), { loop: true, src: '/entrada.mp4' });
-entrada.play().catch(() => {});
+const entrada = Object.assign(nuevoVideo(), { loop: true });
+if (!MARCA.libre) { entrada.src = '/entrada.mp4'; entrada.play().catch(() => {}); }
 const fuentes = { cam1: nuevoVideo(), cam2: nuevoVideo(), cam3: nuevoVideo(), pantalla: nuevoVideo() };
 // En iPhone un video que no está en la página puede quedarse congelado.
 for (const v of [entrada, ...Object.values(fuentes)]) { v.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:.01;pointer-events:none'; document.body.append(v); }
@@ -48,12 +50,28 @@ function partir(c, texto, ancho) {
     return filas;
   });
 }
-/** Texto centrado, con la letra más grande que cabe. */
-function escribir(c, texto, y, alto, maximo, peso = 500) {
+/** El color de la marca con otra luz: n de -1 (negro) a 1 (blanco). */
+const tono = (color, n) => '#' + [1, 3, 5].map(i => { const v = parseInt(color.slice(i, i + 2), 16); return Math.round(n < 0 ? v * (1 + n) : v + (255 - v) * n).toString(16).padStart(2, '0'); }).join('');
+const claro = color => .299 * parseInt(color.slice(1, 3), 16) + .587 * parseInt(color.slice(3, 5), 16) + .114 * parseInt(color.slice(5, 7), 16) > 150;
+function pintarFondo() {
+  const g = fondo.getContext('2d');
+  if (imagenFondo.naturalWidth) return MARCA.libre ? cubrir(g, imagenFondo, imagenFondo.naturalWidth, imagenFondo.naturalHeight) : g.drawImage(imagenFondo, 0, 0, W, H);
+  const d = g.createRadialGradient(W / 2, H * .4, 100, W / 2, H / 2, 1200); d.addColorStop(0, tono(ajustes.color1, .12)); d.addColorStop(1, tono(ajustes.color1, claro(ajustes.color1) ? -.08 : -.45));
+  g.fillStyle = d; g.fillRect(0, 0, W, H);
+}
+/** Logo en el centro; sin logo, el nombre. */
+function centro(c) {
+  const w = imagenLogo.naturalWidth, h = imagenLogo.naturalHeight;
+  if (!w) return MARCA.libre && ajustes['t-nombre'] ? escribir(c, ajustes['t-nombre'], 260, 420, 150, 700) : undefined;
+  const k = Math.min(1000 / w, 540 / h); c.drawImage(imagenLogo, (W - w * k) / 2, MARCA.libre ? 200 + (540 - h * k) / 2 : 200, w * k, h * k);
+}
+/** Texto centrado, con la letra más grande que cabe. Sobre una foto lleva sombra, para que se lea. */
+function escribir(c, texto, y, alto, maximo, peso = 500, foto = MARCA.libre && !!imagenFondo.naturalWidth) {
   let t = maximo, filas;
   for (;; t -= 4) { c.font = `${peso} ${t}px ${LETRA}`; filas = partir(c, texto, W * .84); if (t <= 24 || filas.length * t * 1.25 <= alto && filas.every(f => c.measureText(f).width <= W * .84)) break; }
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  filas.forEach((f, i) => c.fillText(f, W / 2, y + alto / 2 + (i - (filas.length - 1) / 2) * t * 1.25));
+  c.save(); c.fillStyle = MARCA.libre && !foto && claro(ajustes.color1) ? '#101828' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (foto) { c.shadowColor = 'rgb(0 0 0 / .85)'; c.shadowBlur = 18; }
+  filas.forEach((f, i) => c.fillText(f, W / 2, y + alto / 2 + (i - (filas.length - 1) / 2) * t * 1.25)); c.restore();
 }
 function camara(c, cual, nombre) {
   const v = fuentes[cual];
@@ -62,8 +80,11 @@ function camara(c, cual, nombre) {
 }
 const ESCENAS = {
   entrada: { nombre: 'Entrada', dibujar(c) {
-    if (entrada.readyState > 1) c.drawImage(entrada, 0, 0, W, H); else c.drawImage(fondo, 0, 0);
-    escribir(c, ajustes['t-entrada'], 890, 120, 48);
+    const v = entrada.readyState > 1, i = !v && imagenEntrada.naturalWidth > 0;
+    if (v) MARCA.libre ? cubrir(c, entrada, entrada.videoWidth, entrada.videoHeight) : c.drawImage(entrada, 0, 0, W, H);
+    else if (i) cubrir(c, imagenEntrada, imagenEntrada.naturalWidth, imagenEntrada.naturalHeight);
+    else { c.drawImage(fondo, 0, 0); if (MARCA.libre) centro(c); }
+    escribir(c, ajustes['t-entrada'], MARCA.libre ? 850 : 890, MARCA.libre ? 150 : 120, MARCA.libre ? 64 : 48, 500, MARCA.libre && (v || i || !!imagenFondo.naturalWidth));
   } },
   cam1: { nombre: 'Cámara 1', capas: true, dibujar: c => camara(c, 'cam1', 'Cámara 1') },
   cam2: { nombre: 'Cámara 2', capas: true, dibujar: c => camara(c, 'cam2', 'Cámara 2') },
@@ -74,12 +95,12 @@ const ESCENAS = {
     if (foto) cubrir(c, foto, foto.width, foto.height, 0, 0, W, H, true);
     else if (viva(p)) cubrir(c, p, p.videoWidth, p.videoHeight, 0, 0, W, H, true);
     else return escribir(c, MOVIL ? 'Elija una foto más abajo' : 'Pulse «Compartir una pantalla»', 440, 200, 64);
-    if (viva(v)) { c.fillStyle = '#fff'; c.fillRect(W - 504, 40, 464, 264); cubrir(c, v, v.videoWidth, v.videoHeight, W - 500, 44, 456, 256); }
+    const y = MARCA.libre && ajustes.lugar === 'arriba-derecha' ? 600 : 40; // la cámara pequeña no tapa el logo
+    if (viva(v)) { c.fillStyle = '#fff'; c.fillRect(W - 504, y, 464, 264); cubrir(c, v, v.videoWidth, v.videoHeight, W - 500, y + 4, 456, 256); }
   } },
   texto: { nombre: 'Texto', logo: true, dibujar(c) { c.drawImage(fondo, 0, 0); escribir(c, ajustes['t-texto'], 100, 760, 150); } },
   despedida: { nombre: 'Despedida', dibujar(c) {
-    c.drawImage(fondo, 0, 0);
-    if (imagenLogo.naturalWidth) { const a = 1000, h = a * imagenLogo.naturalHeight / imagenLogo.naturalWidth; c.drawImage(imagenLogo, (W - a) / 2, 200, a, h); }
+    c.drawImage(fondo, 0, 0); centro(c);
     escribir(c, ajustes['t-despedida'], 760, 160, 64);
   } },
 };
@@ -92,6 +113,19 @@ const c = $('lienzo').getContext('2d', { alpha: false });
 c.setTransform($('lienzo').width / W, 0, 0, $('lienzo').height / H, 0, 0);
 const aparte = crear('canvas', { width: W, height: H }), ca = aparte.getContext('2d', { alpha: false });
 
+/** Dónde va el logo de la esquina. Con el banner puesto, los de abajo se acomodan dentro de él. */
+function esquina() {
+  const w = imagenLogo.naturalWidth, h = imagenLogo.naturalHeight, arriba = ajustes.lugar.startsWith('arriba'), izq = ajustes.lugar.endsWith('izquierda');
+  const caben = (alto, ancho) => Math.min(alto / h, ancho / w), s = arriba ? 0 : subida, n = ajustes.tamano / 100, k = caben(130 * n, 460 * n) * (1 - s) + caben(96, 380) * s, a = w * k, b = h * k;
+  return { x: izq ? 57 : W - 57 - a, y: arriba ? 46 : (H - 46 - b) * (1 - s) + (1003 - b / 2) * s, a, b, izq, arriba };
+}
+function bannerLibre(k) {
+  if (k <= 0) return;
+  const fuera = (1 - k) * 200, e = imagenLogo.naturalWidth && ajustes.logo ? esquina() : null, lado = e && !e.arriba ? e.a + 40 : 0, x = 57 + (e?.izq ? lado : 0), ancho = W - 114 - lado, t = claro(ajustes.color1) ? '#101828' : '#fff', dos = !!ajustes['t-linea'];
+  c.save(); c.translate(0, fuera); c.fillStyle = ajustes.color1; c.fillRect(0, 930, W, 150); c.fillStyle = ajustes.color2; c.fillRect(0, 922, W, 8);
+  c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = t; c.font = `700 48px ${LETRA}`; c.fillText(ajustes['t-nombre'], x, dos ? 982 : 1005, ancho);
+  c.globalAlpha = .8; c.font = `400 31px ${LETRA}`; c.fillText(ajustes['t-linea'], x, 1036, ancho); c.restore();
+}
 function banner(k) {
   if (k <= 0) return;
   c.save(); c.translate(0, (1 - k) * 200);
@@ -114,12 +148,51 @@ function dibujar() {
   const e = ESCENAS[actual], paso = dura ? .07 : 1, hacia = (v, meta) => v < meta ? Math.min(meta, v + paso) : Math.max(meta, v - paso);
   subida = hacia(subida, e.capas && ajustes.banner ? 1 : 0);
   brilloLogo = hacia(brilloLogo, (e.capas || e.logo) && ajustes.logo ? 1 : 0);
-  banner(1 - (1 - subida) ** 3);
-  if (brilloLogo && imagenLogo.naturalWidth) {
+  (MARCA.libre ? bannerLibre : banner)(1 - (1 - subida) ** 3);
+  if (MARCA.libre) {
+    if (brilloLogo && imagenLogo.naturalWidth) { const q = esquina(); c.save(); c.globalAlpha = brilloLogo; c.drawImage(imagenLogo, q.x, q.y, q.a, q.b); c.restore(); }
+  } else if (brilloLogo && imagenLogo.naturalWidth) {
     const h = 118 - 26 * subida, a = h * imagenLogo.naturalWidth / imagenLogo.naturalHeight;
     c.save(); c.globalAlpha = brilloLogo; c.shadowColor = 'rgb(4 15 38 / .85)'; c.shadowBlur = subida < 1 ? 14 : 0;
     c.drawImage(imagenLogo, W - 57 - a, H - 43 + 25 * subida - h, a, h); c.restore();
   }
+}
+
+// ---- La marca de cada quien (versión sin logo) ----
+if (MARCA.libre) {
+  $('mi-marca').hidden = false; document.querySelector('h1').textContent = 'Estudio en vivo'; pintarFondo();
+  for (const k of ['color1', 'color2']) $(k).addEventListener('input', () => { pintarFondo(); conservar(); });
+  const urls = {}, url = (k, b) => { URL.revokeObjectURL(urls[k]); return urls[k] = b ? URL.createObjectURL(b) : ''; };
+  const poner = (i, src) => new Promise((si, no) => { i.onload = si; i.onerror = no; if (src) i.src = src; else { i.removeAttribute('src'); si(); } });
+  const usar = {
+    logo: async b => { await poner(imagenLogo, url('logo', b)); },
+    fondo: async b => { await poner(imagenFondo, url('fondo', b)); pintarFondo(); },
+    async entrada(b) {
+      const u = url('entrada', b), video = b?.type.startsWith('video/');
+      entrada.pause(); entrada.removeAttribute('src'); entrada.load(); await poner(imagenEntrada, video ? '' : u);
+      if (!video) return;
+      await new Promise((si, no) => { entrada.onloadeddata = () => entrada.videoWidth ? si() : no(); entrada.onerror = no; setTimeout(no, 15000); entrada.src = u; entrada.play().catch(() => {}); });
+    },
+  };
+  /** Las fotos se achican antes de guardarse; el logo conserva su transparencia. */
+  async function preparar(k, f) {
+    if (f.type.startsWith('video/')) { if (f.size > 150e6) throw new Error('Ese video pesa más de 150 MB. Use uno más corto.'); return f; }
+    const i = new Image(), u = URL.createObjectURL(f);
+    try { await poner(i, u); const [w, h] = [i.naturalWidth || 1000, i.naturalHeight || 1000], m = k === 'logo' ? Math.min(f.type === 'image/svg+xml' ? 9 : 1, 1400 / Math.max(w, h)) : Math.min(1, 1920 / Math.max(w, h)), z = crear('canvas', { width: Math.max(1, Math.round(w * m)), height: Math.max(1, Math.round(h * m)) }); z.getContext('2d').drawImage(i, 0, 0, z.width, z.height); return await new Promise((si, no) => z.toBlob(b => b ? si(b) : no(), k === 'logo' ? 'image/png' : 'image/jpeg', .9)); }
+    finally { URL.revokeObjectURL(u); }
+  }
+  for (const k of ['logo', 'fondo', 'entrada']) {
+    const campo = $('m-' + k), quitar = $('q-' + k); let puesto;
+    const cambiar = async b => { await usar[k](b); puesto = b; quitar.hidden = !b; };
+    leerMarca(k).then(b => b && cambiar(b).catch(() => {}));
+    campo.onchange = async () => {
+      const f = campo.files[0]; campo.value = ''; if (!f) return;
+      try { await cambiar(await preparar(k, f)); } catch (e) { await cambiar(puesto).catch(() => {}); return avisar(e?.message || 'No se pudo abrir ese archivo. Pruebe con otro.'); }
+      try { await ponerMarca(k, puesto); conservar(); avisar('Guardado en este equipo.'); } catch { avisar('Se ve, pero no cupo en este equipo: tendrá que ponerlo otra vez al volver.'); }
+    };
+    quitar.onclick = async () => { await cambiar(undefined); await ponerMarca(k).catch(() => {}); avisar(''); };
+  }
+  $('banner').addEventListener('change', () => { if ($('banner').checked && !ajustes['t-nombre']) avisar('Escriba su nombre en «Textos» para que salga en el banner.'); });
 }
 
 // ---- Escenas ----
@@ -132,7 +205,7 @@ const botones = Object.entries(ESCENAS).map(([id, e]) => {
 });
 $('escenas').append(...botones.map(x => x.b));
 function poner(id) {
-  if (id !== actual) { previa = actual; actual = id; desde = performance.now(); if (id === 'entrada') entrada.currentTime = 0; }
+  if (id !== actual) { previa = actual; actual = id; desde = performance.now(); if (id === 'entrada' && entrada.src) entrada.currentTime = 0; }
   for (const x of botones) x.b.setAttribute('aria-pressed', String(x.id === id));
   avisarAire();
 }
@@ -473,11 +546,16 @@ let grabadora = null, empezo = 0, porGuardar = false;
 function entregar(f) {
   URL.revokeObjectURL($('ver').src); const url = $('ver').src = URL.createObjectURL(f); porGuardar = true; $('hecha').hidden = false;
   $('guardar').onclick = async () => {
-    if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); porGuardar = false; return avisar('Video guardado o compartido.'); } catch (e) { if (e.name === 'AbortError') return; } }
+    if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); porGuardar = false; borrarTrozos(); return avisar('Video guardado o compartido.'); } catch (e) { if (e.name === 'AbortError') return; } }
     crear('a', { href: url, download: f.name }).click(); porGuardar = false; avisar('Guardado en las descargas del celular.');
   };
-  $('cerrar').onclick = () => { if (porGuardar && !confirm('El video no se ha guardado. ¿Cerrarlo y perderlo?')) return; porGuardar = false; $('ver').pause(); $('hecha').hidden = true; };
+  $('cerrar').onclick = () => { if (porGuardar && !confirm('El video no se ha guardado. ¿Cerrarlo y perderlo?')) return; porGuardar = false; borrarTrozos(); $('ver').pause(); $('hecha').hidden = true; };
 }
+// Si el teléfono se apagó o se cerró la página mientras grababa, lo grabado sigue aquí.
+leerTrozos().then(t => {
+  if (!t.length || grabadora || porGuardar) return;
+  entregar(new File(t.map(x => new Blob([x.datos])), t[0].nombre, { type: t[0].tipo })); avisar('Aquí está la última grabación. Si ya la guardó, toque «Cerrar».');
+});
 const FORMATOS = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', ...(IOS ? ['video/mp4'] : []), 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 const reloj = ms => { const s = Math.floor(ms / 1000), d = n => String(n).padStart(2, '0'); return `${d(Math.floor(s / 3600))}:${d(Math.floor(s / 60) % 60)}:${d(s % 60)}`; };
 const tipoGrabacion = () => window.MediaRecorder && FORMATOS.find(f => MediaRecorder.isTypeSupported(f));
@@ -488,7 +566,7 @@ const tieneImagen = blob => new Promise(listo => {
   const plazo = setTimeout(() => fin(null), 6000);
   v.onloadedmetadata = () => fin(v.videoWidth > 0); v.onerror = () => fin(false); v.src = url;
 });
-// Algunas versiones de Safari graban sin imagen: se prueba 2 segundos al conectar y no al final de un culto.
+// Algunas versiones de Safari graban sin imagen: se prueba 2 segundos al conectar y no al final de todo.
 const SIN_IMAGEN = 'Este iPhone no graba bien la imagen. Actualice iOS, o use otro teléfono como principal y este como cámara.';
 async function probarGrabacion() {
   const tipo = tipoGrabacion(); if (!tipo || grabadora) return;
@@ -507,18 +585,22 @@ $('grabar').onclick = async () => {
   $('hecha').hidden = true; $('ver').pause();
   if (!tipo) return avisar('Este navegador no puede grabar. Abra la página en ' + NAVEGADOR + (IOS ? ' y tenga el iPhone actualizado.' : '.'));
   const ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm', f = new Date(), d = n => String(n).padStart(2, '0');
-  const nombre = `culto-${f.getFullYear()}-${d(f.getMonth() + 1)}-${d(f.getDate())}-${d(f.getHours())}${d(f.getMinutes())}.${ext}`;
-  let archivo = null, partes = [], cola = Promise.resolve(), fallo = null;
+  const nombre = `${MARCA.archivo}-${f.getFullYear()}-${d(f.getMonth() + 1)}-${d(f.getDate())}-${d(f.getHours())}${d(f.getMinutes())}.${ext}`;
+  let archivo = null, partes = [], cola = Promise.resolve(), fallo = null, copia = true;
   $('grabar').disabled = true;
   try {
-    // Se escribe al disco mientras graba, para no llenar la memoria en un culto largo.
+    // Se escribe al disco mientras graba, para no llenar la memoria si dura mucho.
     if (window.showSaveFilePicker && !MOVIL) archivo = await (await showSaveFilePicker({ suggestedName: nombre, types: [{ accept: { [tipo.split(';')[0]]: ['.' + ext] } }] })).createWritable();
-    await prepararAudio();
+    await prepararAudio(); await borrarTrozos(); conservar();
     const video = $('lienzo').captureStream(30);
     const g = new MediaRecorder(new MediaStream([...video.getVideoTracks(), ...mezcla.stream.getAudioTracks()]), { mimeType: tipo, videoBitsPerSecond: MOVIL ? 4e6 : 8e6, audioBitsPerSecond: 192e3 });
     g.ondataavailable = e => {
       if (!e.data.size) return;
-      if (!archivo) return partes.push(e.data);
+      if (!archivo) {
+        partes.push(e.data);
+        cola = cola.then(async () => { if (copia) await ponerTrozo(nombre, tipo.split(';')[0], await e.data.arrayBuffer()); }).catch(() => { copia = false; });
+        return;
+      }
       cola = cola.then(() => archivo.write(e.data)).catch(x => { fallo ||= x; if (g.state !== 'inactive') g.stop(); });
     };
     g.onerror = e => { fallo ||= e.error || e; if (g.state !== 'inactive') g.stop(); };
