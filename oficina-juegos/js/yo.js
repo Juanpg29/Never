@@ -12,12 +12,12 @@ export class Yo {
   gesto(i, dur, fn, alTocar, baja = false) { this.g = { i, dur, fn, t: 0, alTocar, baja }; }
   /** pide una mano para este cuadro */
   mano(i, meta, w = 1) { this.m[i].pide = { meta, w }; }
-  paso(dt, { pos, yaw, pitch, vel, suelo = () => 0 }) {
+  paso(dt, { pos, yaw, pitch, vel, suelo = () => 0, inclina = 0, mira = null }) {
     const c = this.c; if (!c) return; this.ag = (this.ag || 0) + ((this.g?.baja && this.g.t < this.g.dur * .8 ? 1 : 0) - (this.ag || 0)) * (1 - Math.exp(-5 * dt)); this.t += dt; const g = this.g; if (g) { g.t += dt; const k = g.t / g.dur; if (k >= 1) this.g = null; else { const r = g.fn(k, yaw); if (r) this.mano(g.i, agarre(g.i, r.p.toArray(), r.d, r.n, QI, CERO, r.c ?? .3), Math.min(sua(k * 4.5), sua((1 - k) * 4))); if (k > .24 && g.alTocar) { g.alTocar(); g.alTocar = null; } } }
     const metas = [null, null]; this.m.forEach((m, i) => { const p = m.pide; m.pide = null; const obj = p ? p.w : 0; m.w += (obj - m.w) * (1 - Math.exp(-(p ? 16 : 9) * dt)); if (p) m.meta = p.meta; if (m.w < .012 || !m.meta) { m.w = p ? m.w : 0; if (!p) { m.meta = null; return; } }
       // mano en reposo, para salir y volver sin saltos
       const s = i ? 1 : -1, D = c.md, qp = c.R[2], r = V((Math.abs(D.hom[i].x) + .02) * s, D.hom[i].y - .505 * D.brazo, -.05).applyQuaternion(qp).add(c.P[2]), q0 = this.reposo(i, qp); const k = sua(m.w), cur = p ? null : m.rel; if (p) m.rel = p.meta.p.clone().sub(c.P[2]); const pm = cur ? cur.clone().add(c.P[2]) : m.meta.p; metas[i] = { p: r.lerp(pm, k), q: q0.slerp(m.meta.q, k), flex: m.meta.flex.map((x, j) => x * k + (j === 15 ? .5 : .32) * (1 - k)) }; });
-    const s = Math.sin(yaw), k = Math.cos(yaw); this.p = this.p || V(); this.p.set(pos.x + s * .10, 0, pos.z + k * .10); c.posar({ pos: this.p, yaw, pitch, vel, cap: this.cap, armado: 0, aire: 0, agachado: !!(this.g?.baja && this.g.t < this.g.dur * .8), suelo, agarre: () => metas }, dt);
+    const s = Math.sin(yaw), k = Math.cos(yaw); this.p = this.p || V(); this.p.set(pos.x + s * .10, 0, pos.z + k * .10); c.posar({ pos: this.p, yaw, pitch, vel, cap: this.cap, armado: 0, aire: 0, agachado: !!(this.g?.baja && this.g.t < this.g.dur * .8), suelo, inclina, miraY: mira, agarre: () => metas }, dt);
   }
   reposo(i, qp) { const s = i ? 1 : -1, f = V(.05 * -s, -1, -.25).applyQuaternion(qp), a = agarre(i, [0, 0, 0], f.toArray(), V(-s, 0, .1).applyQuaternion(qp).toArray(), QI, CERO, .3); return a.q; }
 }

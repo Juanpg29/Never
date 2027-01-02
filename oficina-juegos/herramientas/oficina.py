@@ -9,10 +9,10 @@ H = 3.25; COL = []; PTS = {}; SALA = None; ACU = {}; rnd = random.Random(4)
 MET = '#1b1c1f#.42#.85'; CRO = '#b9bcc0#.22#1'; PLN = '#141518#.45#0'; PLG = '#8d9095#.5#0'; BLA = '#dcdad4#.5#0'
 def malla(v, f, mat, suave=False, uv=None, uvs=1.):
     """v: vértices, f: caras. uv caja en metros"""
-    a = ACU.setdefault(SALA, dict(v=[], f=[], m=[], s=[], uv=[], n=0)); v = np.asarray(v, float); a['v'].append(v); t = 2.0 if mat.startswith(('roble', 'nogal')) else 2.4 if mat.startswith('porcelanato') else 1.6 if mat.startswith('piedra') else 1.0 if mat.startswith(('tela', 'cuero', 'alfombra', 'fieltro')) else 2.5
+    a = ACU.setdefault(SALA, dict(v=[], f=[], m=[], s=[], uv=[], n=0)); v = np.asarray(v, float); a['v'].append(v); m0 = mat if isinstance(mat, str) else mat[0]; t = 2.0 if m0.startswith(('roble', 'nogal')) else 2.4 if m0.startswith('porcelanato') else 1.6 if m0.startswith('piedra') else 1.0 if m0.startswith(('tela', 'cuero', 'alfombra', 'fieltro')) else 1.3 if m0.startswith('roca') else 2.5
     t *= uvs
     for i, q in enumerate(f):
-        p = v[list(q)]; n = np.cross(p[1] - p[0], p[2] - p[0]) if len(q) == 3 else np.cross(p[2] - p[0], p[3] - p[1]); k = np.argmax(np.abs(n)); a['f'].append([j + a['n'] for j in q]); a['m'].append(mat); a['s'].append(suave)
+        p = v[list(q)]; n = np.cross(p[1] - p[0], p[2] - p[0]) if len(q) == 3 else np.cross(p[2] - p[0], p[3] - p[1]); k = np.argmax(np.abs(n)); a['f'].append([j + a['n'] for j in q]); a['m'].append(mat if isinstance(mat, str) else mat[i]); a['s'].append(suave)
         a['uv'].append(uv[i] if uv is not None else [((x[0] if k != 0 else x[2]) / t, (x[2] if k == 1 else x[1]) / t) for x in p] if not VETA[0] else [((x[2] if k != 2 else x[1]) / t, (x[0] if k != 0 else x[1]) / t) for x in p])
     a['n'] += len(v)
 VETA = [0]
@@ -58,7 +58,7 @@ def silla(tela='tela#26292e#.9#0', brazos=True):
         for j in range(n): f.append([ix(0, i, j), ix(0, i + 1, j), ix(0, i + 1, j + 1), ix(0, i, j + 1)]); f.append([ix(1, i, j), ix(1, i, j + 1), ix(1, i + 1, j + 1), ix(1, i + 1, j)])
     for i in range(m): f += [[ix(0, i, 0), ix(1, i, 0), ix(1, i + 1, 0), ix(0, i + 1, 0)], [ix(0, i, n), ix(0, i + 1, n), ix(1, i + 1, n), ix(1, i, n)]]
     for j in range(n): f += [[ix(0, m, j), ix(1, m, j), ix(1, m, j + 1), ix(0, m, j + 1)], [ix(0, 0, j), ix(0, 0, j + 1), ix(1, 0, j + 1), ix(1, 0, j)]]
-    malla(tr(v), f, tela, True)
+    malla(tr(v), f, tela, True); tubo([Vector(v[ix(0, i, 0)]) * .5 + Vector(v[ix(1, i, 0)]) * .5 for i in range(m + 1)] + [Vector(v[ix(0, m, j)]) * .5 + Vector(v[ix(1, m, j)]) * .5 for j in range(1, n + 1)] + [Vector(v[ix(0, i, n)]) * .5 + Vector(v[ix(1, i, n)]) * .5 for i in range(m - 1, -1, -1)] + [Vector(v[ix(0, 0, j)]) * .5 + Vector(v[ix(1, 0, j)]) * .5 for j in range(n - 1, 0, -1)], .011, PLN, 5)
     if brazos:
         for s in (-1, 1): cil((s * .20, .40, .04), (s * .285, .43, .06), .014, MET, n=8); cil((s * .285, .42, .06), (s * .285, .63, .05), .015, MET, n=8); caja(s * .285, .645, .0, .07, .028, .25, PLN, .012)
 def monitor(w=.60, k='codigo', dx=0, ry=0):
@@ -74,7 +74,7 @@ def libros(x, y, z, n, alto=.24, prof=.17, inclina=True):
     c = ['#7a2f22', '#26434f', '#c2a878', '#31392f', '#8f8a7e', '#1f2024', '#a8672e', '#53402f', '#d5cfc2', '#40525e']; q = x
     for i in range(n): g = rnd.uniform(.018, .045); a = alto * rnd.uniform(.78, 1.05); caja(q + g / 2, y + a / 2, z + rnd.uniform(-.01, .01), g - .001, a, prof * rnd.uniform(.85, 1), rnd.choice(c) + '#.7#0', .002, 1); q += g
     return q
-def mesa(w=1.6, d=.78, mat='roble', caj=True):
+def mesa(w=1.6, d=.78, mat='roblem', caj=True):
     VETA[0] = 0; caja(0, .745, 0, w, .036, d, mat, .006); 
     for s in (-1, 1):
         x = s * (w / 2 - .09); caja(x, .362, 0, .045, .724, .05, MET, .004) if False else None
@@ -98,18 +98,18 @@ def planta(x, z, e=1., n=15, tipo=0, mace='#cfc8bb#.7#0'):
             uv = [];
             for j in range(m): u0, u1 = j / m, (j + 1) / m; uv += [[(0, u0), (.5, u0), (.5, u1), (0, u1)], [(.5, u0), (1, u0), (1, u1), (.5, u1)]]
             malla(tr(v), f, 'hoja', True, uv)
-def sofa(w=2.0, tela='tela#6e6455#.9#0', patas=True):
-    caja(0, .20, .04, w, .20, .88, tela, .05, 3); n = 2 if w < 2.1 else 3; g = (w - .40) / n
-    for i in range(n): cojin((i - (n - 1) / 2) * g, .375, -.03, g * 1.01, .20, .72, tela, .24, 9); cojin((i - (n - 1) / 2) * g, .62, .33, g * 1.0, .50, .24, tela, .34, 9, rx=-.17)
-    caja(0, .47, .42, w - .06, .62, .15, tela, .06, 3)
-    for s in (-1, 1): caja(s * (w / 2 - .09), .36, .02, .19, .50, .90, tela, .075, 4)
-    for s in (-1, 1): [cil((s * (w / 2 - .12), .0, z), (s * (w / 2 - .12), .11, z), .018, 'nogal', .024, 10) for z in (-.33, .40)]
+def sofa(w=2.0, tela='tela#6e6455#.9#0', patas=True, cordon=None):
+    c = cordon or tela; caja(0, .20, .04, w, .20, .88, tela, .05, 3); n = 2 if w < 2.1 else 3; g = (w - .40) / n
+    for i in range(n): x = (i - (n - 1) / 2) * g; asiento((x, .385, -.05), (g * .995, .19, .74), tela, cordon=c, hunde=.05); asiento((x, .645, .30), (g * .985, .20, .50), tela, rx=-math.pi / 2 - .17 + math.pi, cordon=c, hunde=-.06, n=(12, 3, 10))
+    caja(0, .47, .42, w - .06, .62, .15, tela, .06, 3); tubo([(-w / 2 + .09, .775, .485), (w / 2 - .09, .775, .485)], .006, c, 5, False)
+    for s in (-1, 1): caja(s * (w / 2 - .09), .36, .02, .19, .50, .90, tela, .075, 4); tubo([(s * (w / 2 - .09) + .070 * math.cos(t), .36 + .225 * (1 if k < 6 else -1) * (1 if math.sin(t) >= 0 else 1), -.425) for k, t in enumerate(np.linspace(0, math.pi, 6))], .005, c, 5, False)
+    for s in (-1, 1): [cil((s * (w / 2 - .12), .0, z), (s * (w / 2 - .12), .11, z), .018, 'nogalm', .024, 10) for z in (-.33, .40)]
     choca(-w / 2, w / 2, -.44, .50, .5)
-def butaca(tela):
-    caja(0, .22, .02, .80, .18, .78, tela, .06, 3); cojin(0, .38, -.04, .58, .20, .66, tela, .26, 9); cojin(0, .68, .30, .60, .62, .24, tela, .36, 9, rx=-.2); caja(0, .52, .38, .72, .66, .13, tela, .06, 3)
-    for s in (-1, 1): caja(s * .355, .40, .0, .15, .42, .76, tela, .065, 4); [cil((s * .30, 0, z), (s * .30, .14, z), .015, 'nogal', .022, 10) for z in (-.28, .32)]
+def butaca(tela, cordon=None):
+    c = cordon or tela; caja(0, .22, .02, .80, .18, .78, tela, .06, 3); asiento((0, .39, -.05), (.57, .19, .68), tela, cordon=c, hunde=.05); asiento((0, .68, .27), (.57, .21, .60), tela, rx=-math.pi / 2 - .2 + math.pi, cordon=c, hunde=-.05); caja(0, .52, .38, .72, .66, .13, tela, .06, 3)
+    for s in (-1, 1): caja(s * .355, .40, .0, .15, .42, .76, tela, .065, 4); [cil((s * .30, 0, z), (s * .30, .14, z), .015, 'nogalm', .022, 10) for z in (-.28, .32)]
     choca(-.42, .42, -.40, .46, .5)
-def estante(w=1.8, h=2.1, d=.34, mat='nogal'):
+def estante(w=1.8, h=2.1, d=.34, mat='nogalm'):
     for s in (-1, 1): caja(s * (w / 2 - .018), h / 2, 0, .036, h, d, mat, .003, 1)
     n = 5; caja(0, h / 2, d / 2 - .01, w - .04, h - .02, .014, mat)
     for i in range(n + 1): caja(0, .06 + i * (h - .08) / n, 0, w - .05, .03, d - .02, mat, .003, 1)
@@ -120,10 +120,11 @@ def estante(w=1.8, h=2.1, d=.34, mat='nogal'):
             else: torno([(.001, y), (.05, y), (.07, y + .06), (.045, y + .15), (.028, y + .17), (.034, y + .20), (.028, y + .20)], rnd.choice(['#b9a184#.6#0', '#39505a#.4#0', '#d8d2c6#.5#0', '#8b4a2b#.6#0']), 18, x + .09, 0); x += .24
     choca(-w / 2, w / 2, -d / 2, d / 2, h)
 def cuadro(x, y, z, w, h, i, yaw=0):
-    with en(x, z, yaw): caja(0, y, 0, w + .06, h + .06, .035, 'nogal', .004, 1); cara([(w / 2, y - h / 2, -.0185), (-w / 2, y - h / 2, -.0185), (-w / 2, y + h / 2, -.0185), (w / 2, y + h / 2, -.0185)], f'cuadro{i}', ((0, 0), (1, 0), (1, 1), (0, 1)))
+    with en(x, z, yaw): caja(0, y, 0, w + .06, h + .06, .035, 'nogalm', .004, 1); cara([(w / 2, y - h / 2, -.0185), (-w / 2, y - h / 2, -.0185), (-w / 2, y + h / 2, -.0185), (w / 2, y + h / 2, -.0185)], f'cuadro{i}', ((0, 0), (1, 0), (1, 1), (0, 1)))
 def tele(w, y, k, marco=.018):
     h = w * .5625; caja(0, y, 0, w + marco * 2, h + marco * 2, .045, PLN, .006); cara([(w / 2, y - h / 2, -.0235), (-w / 2, y - h / 2, -.0235), (-w / 2, y + h / 2, -.0235), (w / 2, y + h / 2, -.0235)], 'pantalla_' + k, ((0, 1), (1, 1), (1, 0), (0, 0))); punto('tele_' + k, 0, -.024, 0, y, w=w, h=h)
 
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'detalle.py')).read(), 'detalle.py', 'exec'))
 # ---------- arquitectura
 def muro(x0, z0, x1, z1, y0=0, y1=H, mat='yeso', g=.14, zoc=True, choque=True):
     w, d = abs(x1 - x0) + (g if x0 == x1 else 0), abs(z1 - z0) + (g if z0 == z1 else 0); caja((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, w, y1 - y0, d, mat)
@@ -133,7 +134,7 @@ def ventanal(x0, x1, z, s):
     muro(x0, z, x1, z, 0, .42); muro(x0, z, x1, z, 2.78, H, zoc=False); n = round((x1 - x0) / 2); q = (x1 - x0) / n
     for i in range(n + 1): caja(x0 + i * q, 1.6, z, .07, 2.36, .10, MET, .004, 1)
     for y in (.445, 2.755): caja((x0 + x1) / 2, y, z, x1 - x0, .06, .12, MET, .004, 1)
-    caja((x0 + x1) / 2, .435, z - s * .13, x1 - x0, .035, .20, 'roble', .005); cara([(x0, .46, z), (x1, .46, z), (x1, 2.74, z), (x0, 2.74, z)], 'vidrio')
+    caja((x0 + x1) / 2, .435, z - s * .13, x1 - x0, .035, .20, 'roblem', .005); cara([(x0, .46, z), (x1, .46, z), (x1, 2.74, z), (x0, 2.74, z)], 'vidrio')
 def cristal(x0, x1, z, pu):
     """pared de vidrio al pasillo con hueco de puerta centrado en pu"""
     a, b = pu - .85, pu + .85; caja((x0 + x1) / 2, H - .12, z, x1 - x0, .24, .10, MET, .004, 1)
@@ -159,18 +160,24 @@ def estudio(i, x0, x1, s):
         ps = [(-m * .36, -6.1), (m * .30, -6.1), (-m * .52, -10.2), (0, -10.6), (m * .50, -10.2)]
         for k, (u, z) in enumerate(ps):
             with en(u, z, math.pi):
-                mesa(1.65, .80, 'roble' if i % 2 == 0 else 'nogal'); 
+                mesa(1.65, .80, 'roblem' if i % 2 == 0 else 'nogalm'); 
                 with en(0, 0, 0): monitor(.60, ['codigo', 'anima', 'github', 'prueba', 'arte'][k], -.44, .42); monitor(.60, ['codigo', 'anima', 'github', 'prueba', 'arte'][k], .50, -.40) if k in (0, 1, 4) else lampara(.62, -.18)
                 teclado(0, .20); taza(-.68, .22, rnd.choice(['#c9c4ba#.35#0', ACENTO[i] + '#.35#0', '#2b3036#.35#0'])); caja(.62, .768, .22, .21, .008, .29, '#e6e2d8#.8#0', .001, 1, ry=.2); caja(.60, .776, .24, .21, .008, .29, '#cfc9bb#.8#0', .001, 1, ry=-.12)
+                caja(0, .7655, .16, .92, .005, .40, 'fieltro' + ['#3a3330', '#2c2f34', '#2b3648', '#2f403b', '#33402e'][i] + '#.95#0', .002, 1); auriculares(.70, .763, -.20, ['#1b1c1f#.5#0', '#d8d5cc#.4#0', ACENTO[i] + '#.4#0'][k % 3]) if k % 2 == 0 else suculenta(-.70, .763, -.18, 1.1); lapicero(-.72, .763, -.02) if k in (1, 2, 4) else botella(-.74, .763, .02, ['#2f5a6b#.25#.4', ACENTO[i] + '#.3#.4'][k % 2]); papelera(.95, .12); torre(.62, .05, ['#ff8a5a', '#ff9a3a', '#6ab4ff', '#6affc8', '#a8ff7a'][i])
                 with en(0, .80, 0): silla(['tela#2b2f36#.9#0', 'tela#5a4a3a#.9#0', 'tela#2f3b46#.9#0', 'tela#3a4a40#.9#0', 'tela#444038#.9#0'][i]); punto('puesto', 0, 0, 0, k=k)
                 punto('visita', .0, -.95, math.pi, k=k)
         # tablero de estado (pared izquierda) y puesto de juego (pared derecha)
         with en(-m + .10, -6.1, -math.pi / 2): tele(3.0, 1.72, 'tablero'); punto('pizarra', 0, -1.5, math.pi)
         with en(m - .10, -5.3, math.pi / 2):
-            tele(2.3, 1.50, 'juego'); caja(0, .26, -.20, 2.2, .34, .38, 'nogal', .008); choca(-1.1, 1.1, -.4, 0, .45); caja(-.5, .46, -.2, .30, .06, .22, PLN, .01); caja(.4, .455, -.2, .16, .04, .11, '#d8d8d8#.4#0', .018, 3)
+            tele(2.3, 1.50, 'juego'); caja(0, .26, -.20, 2.2, .34, .38, 'nogalm', .008); choca(-1.1, 1.1, -.4, 0, .45); caja(-.5, .46, -.2, .30, .06, .22, PLN, .01); caja(.4, .455, -.2, .16, .04, .11, '#d8d8d8#.4#0', .018, 3)
         with en(m - .10 - 2.45, -5.3, -math.pi / 2): sofa(1.9, ['tela#6b5a48#.9#0', 'tela#7a4a34#.9#0', 'tela#44546a#.9#0', 'tela#4c645c#.9#0', 'tela#56684a#.9#0'][i]); punto('jugar', 0, -.95, math.pi)
-        caja(m - 1.6, .008, -5.3, 2.4, .016, 2.9, 'alfombra' + ['#7d5b50', '#8a6a52', '#5a6b80', '#5d7a72', '#6d7f5a'][i] + '#.95#0', .004, 1)
-        with en(-m + .29, -11.9, -math.pi / 2): estante(1.9, 2.1, .34, 'nogal' if i % 2 else 'roble')
+        tejido(m - 1.6, -5.3, 2.4, 2.9, 0, lambda a, b, n, q: 1 if min(a, n - 1 - a, b, q - 1 - b) == 2 else (2 if (a // 2 + b // 2) % 4 == 0 and min(a, n - 1 - a, b, q - 1 - b) > 3 else 0), [['#7d5b50', '#8a6a52', '#5a6b80', '#5d7a72', '#6d7f5a'][i], '#cbbfa8', ['#6a473d', '#775840', '#4a5a6e', '#4d6a62', '#5c6e4a'][i]], .10, h=.016); almohada((m - 2.50, .60, -4.62), (.40, .15, .40), 'tela' + ACENTO[i] + '#.9#0', rx=.2, rz=1.15, cordon='tela#cbbfa8#.9#0'); almohada((m - 2.50, .60, -5.95), (.38, .15, .38), 'tela#cbbfa8#.9#0', rx=-.2, rz=1.15)
+        with en(-m + .29, -11.9, -math.pi / 2): estante(1.9, 2.1, .34, 'nogalm' if i % 2 else 'roblem')
+        with en(-m + .0788, -5.9, -math.pi / 2): listones(-2.5, 2.5, .10, H - .01, 0, 'roblem' if i % 2 == 0 else 'nogalm')
+        with en(-m + .42, -9.25, -math.pi / 2): pedestal(i, ACENTO[i])
+        with en(-m + .10, -9.25, -math.pi / 2): corcho()
+        conducto(-m + .08, m - .08, 2.93, -7.4); aparejo = [(m - 2.0, -5.3)]
+        for a, b in aparejo: cil((a, 2.15, b), (a, H, b), .004, MET, n=6); torno([(.03, 2.16), (.05, 2.15), (.17, 2.03), (.165, 2.03), (.045, 2.14)], ['#26282c#.4#.3', ACENTO[i] + '#.4#.1'][1], 26, a, b); torno([(.001, 2.045), (.10, 2.04)], 'emi#ffd9a0#5', 20, a, b)
         planta(m - .5, -13.2, 1.25, 16); planta(-m + .5, -13.3, 1.0, 22, 1); planta(-m + .55, -2.7, 1.1, 14)
         with en(m - .1, -10.2, math.pi / 2): cuadro(0, 1.75, 0, 1.15, 1.15, i)
         caja(m - .072, H / 2, -8, .012, H, 11.9, acc); caja(-m + .072, H / 2, -8, .012, H, 11.9, 'yeso')
@@ -179,60 +186,79 @@ def pasillo():
     for s in (-1, 1): caja(s * 24, H - .12, 0, .10, .24, 4, MET); caja(s * 24, .04, 0, .1, .08, 4, MET); choca(s * 24 - .06, s * 24 + .06, -2, 2); [caja(s * 24, 1.6, z, .09, 3, .06, MET) for z in (-1.97, -.66, .66, 1.97)]; cara([(s * 24, .08, -2), (s * 24, .08, 2), (s * 24, H - .24, 2), (s * 24, H - .24, -2)], 'vidrio')
     for x in (-8, 8): planta(x, -1.62, 1.05, 14); 
     planta(-23.4, 1.5, 1.2, 15); planta(23.4, -1.5, 1.2, 22, 1); planta(-12.1, 1.55, 1.0, 20, 1); planta(12.1, 1.55, 1.0, 14)
+    for z in (.55, .85, 1.15, 1.45, 1.75): [caja(0, H - .07, s * z, 47.9, .14, .035, 'roblem') for s in (-1, 1)]
+    for x in (-4.5, 4.5, -12.0, 12.0):
+        with en(x, -1.68, math.pi): banco(1.5)
     with en(-22.6, -1.55, math.pi):  # café
-        caja(0, .45, 0, 2.2, .90, .62, 'nogal', .006, choque=True); caja(0, .915, 0, 2.26, .03, .68, 'porcelanato#ffffff#.2#0', .006); caja(-.55, 1.12, .05, .30, .38, .36, '#1a1b1e#.3#.6', .02, 3); cil((-.55, 1.0, -.16), (-.55, 1.04, -.16), .03, CRO, n=12); torno([(.001, .932), (.045, .932), (.05, 1.02), (.045, 1.02), (.04, .94), (.001, .938)], BLA, 14, -.05, -.05); torno([(.001, .932), (.045, .932), (.05, 1.02), (.045, 1.02), (.04, .94), (.001, .938)], BLA, 14, .1, .08); torno([(.001, .932), (.16, .935), (.20, 1.0), (.19, 1.0), (.14, .945), (.001, .942)], 'roble', 22, .65, 0); [torno([(.001, .95), (.036, .965), (.044, .99), (.036, 1.02), (.001, 1.03)], c, 14, .65 + dx, dz) for c, dx, dz in (('#a8301c#.4#0', -.06, .02), ('#c98a1e#.45#0', .05, .05), ('#7e9a2c#.45#0', .02, -.07))]; punto('cafe', -.3, -.75, math.pi)
+        caja(0, .45, 0, 2.2, .90, .62, 'nogalm', .006, choque=True); caja(0, .915, 0, 2.26, .03, .68, 'porcelanato#ffffff#.2#0', .006); caja(-.55, 1.12, .05, .30, .38, .36, '#1a1b1e#.3#.6', .02, 3); cil((-.55, 1.0, -.16), (-.55, 1.04, -.16), .03, CRO, n=12); torno([(.001, .932), (.045, .932), (.05, 1.02), (.045, 1.02), (.04, .94), (.001, .938)], BLA, 14, -.05, -.05); torno([(.001, .932), (.045, .932), (.05, 1.02), (.045, 1.02), (.04, .94), (.001, .938)], BLA, 14, .1, .08); torno([(.001, .932), (.16, .935), (.20, 1.0), (.19, 1.0), (.14, .945), (.001, .942)], 'roblem', 22, .65, 0); [torno([(.001, .95), (.036, .965), (.044, .99), (.036, 1.02), (.001, 1.03)], c, 14, .65 + dx, dz) for c, dx, dz in (('#a8301c#.4#0', -.06, .02), ('#c98a1e#.45#0', .05, .05), ('#7e9a2c#.45#0', .02, -.07))]; punto('cafe', -.3, -.75, math.pi)
     for x in (-17.5, 17.5):
         with en(x, 1.60, 0 if x > 0 else 0):
             pass
 def mio():
     global SALA; SALA = 'mio'; x0, x1 = -12, 2; suelo(x0, x1, 2, 14, 'nogal'); ventanal(x0, x1, 14, 1); cristal(x0, x1, 2, -5); techo(x0, x1, 2, 14, [(-8.5, 6, 2.2), (-1.5, 6, 2.2), (-8.5, 11, 2.2), (-1.5, 11, 2.2)], emi='emi#ffdcb0#2.4'); PTS.setdefault(SALA, {}).update(caja=[x0, x1, 2, 14], puerta=[-5, 2])
-    for x in np.arange(x0 + 1, x1, 1.0): caja(x, H - .055, 8, .07, .11, 11.8, 'nogal', .004, 1)
+    for x in np.arange(x0 + 1, x1, 1.0): caja(x, H - .055, 8, .07, .11, 11.8, 'nogalm', .004, 1)
     caja(x0 + .078, H / 2, 8, .012, H, 11.9, 'nogal', 0); caja(x1 - .078, H / 2, 8, .012, H, 11.9, 'yeso#6e5a48#.85#0')
     # chimenea en la pared izquierda (oeste)
     with en(x0 + .07, 8, -math.pi / 2):   # frente local -z hacia la sala
-        for s in (-1, 1): caja(s * .98, .62, -.30, .56, 1.24, .60, 'piedra')
-        caja(0, 1.53, -.30, 2.52, .58, .60, 'piedra'); caja(0, 2.54, -.25, 2.1, 1.44, .50, 'piedra'); caja(0, 1.30, -.34, 2.9, .11, .80, 'nogal', .012); caja(0, .06, -.62, 2.9, .12, 1.25, 'piedra#8c8780#.8#0', .012); caja(0, .66, -.05, 1.42, 1.10, .08, '#15110e#.95#0'); caja(0, .125, -.32, 1.40, .01, .56, '#1d1713#.95#0')
-        for s in (-1, 1): cil((s * .42, .16, -.18), (s * .42, .16, -.55), .014, MET, n=8); cil((s * .42, .16, -.55), (s * .42, .34, -.57), .014, MET, n=8)
-        for a, b, r in (((-.52, .22, -.26), (.50, .23, -.30), .062), ((-.48, .23, -.44), (.52, .21, -.42), .055), ((-.36, .33, -.40), (.40, .35, -.28), .050), ((-.12, .24, -.22), (.18, .44, -.38), .040)): cil(a, b, r, '#2a1a10#.95#0', r * .9, 12)
+        for a, b in ((-1.26, -.70), (.70, 1.26)): muro_piedra(a, b, .12, 1.24, -.60, 0)
+        muro_piedra(-1.26, 1.26, 1.36, 1.82, -.60, 0); muro_piedra(-1.05, 1.05, 1.82, H, -.50, 0); viga(0, 1.30, -.36, 2.86, .13, .78, 'nogalm', .009, 34); caja(0, 1.20, -.30, 1.42, .09, .54, '#26211d#.95#0')
+        caja(0, .045, -.62, 2.88, .09, 1.23, '#4d463e#.95#0'); xs = [-1.45, -.84, -.20, .38, .93, 1.45]; [bloque_piedra((a + b) / 2, .065, z, b - a - .012, .11, d_, ROCA[(k * 2 + q) % 6], 3, .004, .14) for k, (a, b) in enumerate(zip(xs, xs[1:])) for q, (z, d_) in enumerate(((-.96, .56), (-.335, .66)))]
+        caja(0, .66, -.03, 1.42, 1.10, .05, '#15110e#.95#0'); caja(0, .125, -.32, 1.40, .01, .56, '#1d1713#.95#0')
+        for s in (-1, 1): cil((s * .42, .16, -.18), (s * .42, .16, -.55), .014, MET, n=8); cil((s * .42, .16, -.55), (s * .42, .34, -.57), .014, MET, n=8); esfera((s * .42, .355, -.57), .024, ORO, n=12, m=7)
+        for a, b, r in (((-.52, .22, -.26), (.50, .23, -.30), .066), ((-.48, .23, -.44), (.52, .21, -.42), .058), ((-.36, .33, -.40), (.40, .35, -.28), .052), ((-.12, .24, -.22), (.18, .44, -.38), .042)): tronco(a, b, r, '#2a1b12#.95#0', '#6b4a2c#.9#0')
+        for _ in range(26): esfera((rnd.uniform(-.42, .42), .145, rnd.uniform(-.48, -.20)), rnd.uniform(.012, .028), rnd.choice(['emi#ff6a20#5', 'emi#ff4a10#4', '#1a1412#.95#0', '#3a302a#.95#0']), (1.3, .7, 1), 6, 4)
+        [aplique(s * .84, 2.28, -.515) for s in (-1, 1)]; cesta(1.62, -.34)
         choca(-1.28, 1.28, -.62, 0, 3); punto('fuego', 0, -.36, 0, .28); cuadro(0, 2.35, -.52, 1.25, .85, 5); cil((-1.28, .12, -.95), (-1.28, .78, -.95), .012, MET, n=8); [cil((-1.28 + d, .16, -.95 + e), (-1.28 + d * .6, .80, -.95 + e * .6), .007, MET, n=6) for d, e in ((.07, 0), (-.05, .05), (0, -.07))]
         torno([(.001, 1.36), (.05, 1.36), (.075, 1.44), (.04, 1.55), (.05, 1.60), (.045, 1.60)], '#d8d2c6#.5#0', 20, -1.05, -.40); torno([(.001, 1.36), (.045, 1.36), (.045, 1.50), (.001, 1.50)], '#e8dfcc#.6#0', 16, 1.0, -.40); torno([(.001, 1.36), (.035, 1.36), (.035, 1.46), (.001, 1.46)], '#e8dfcc#.6#0', 16, 1.12, -.48)
     # salón junto al fuego
-    caja(-9.0, .010, 8, 4.0, .02, 3.6, 'alfombra#a08a70#.95#0', .005, 1); caja(-9.0, .012, 8, 3.7, .02, 3.3, 'alfombra#7a3a2c#.95#0', .005, 1)
-    with en(-7.35, 8, math.pi / 2): sofa(2.4, 'cuero#7a4526#.45#0'); cojin(-.75, .58, .14, .42, .40, .15, 'tela#c9b48e#.9#0', .38, 8, rx=-.35, rz=.1); cojin(.78, .58, .14, .42, .40, .15, 'tela#5d3126#.9#0', .38, 8, rx=-.35, rz=-.15); punto('sofa', .3, -.05, 0)
-    with en(-9.3, 5.95, math.pi - .35): butaca('tela#5e6652#.9#0')
-    with en(-8.95, 8): caja(0, .36, 0, .62, .05, 1.15, 'nogal', .012); [cil((a, 0, b), (a * .9, .34, b * .92), .016, MET, n=8) for a in (-.24, .24) for b in (-.48, .48)]; choca(-.31, .31, -.58, .58, .4); caja(.05, .40, .2, .22, .028, .30, '#26434f#.6#0', .003, 1, ry=.3); caja(.04, .424, .2, .20, .02, .27, '#c2a878#.6#0', .003, 1, ry=.05); torno([(.001, .386), (.09, .388), (.13, .44), (.12, .44), (.08, .398), (.001, .395)], '#39505a#.35#0', 22, -.05, -.25)
+    tejido(-9.0, 8, 4.0, 3.6, 0, kilim, ['#6b5844', '#303a40', '#5c2d24', '#94704a', '#b5a486'], .08, '#d3c6a8#.95#0')
+    with en(-7.35, 8, math.pi / 2):
+        sofa(2.4, 'cuero#7a4526#.45#0', cordon='cuero#5a3018#.5#0'); [almohada((a, .60, .09), (.44, .17, .44), t, rx=-math.pi / 2 - .30 + math.pi, rz=b, cordon=c) for a, b, t, c in ((-.83, .12, 'tela#c9b48e#.9#0', 'tela#8a7350#.9#0'), (-.50, -.10, 'tela#5d3126#.9#0', None), (.84, -.1, 'tela#2f4048#.9#0', 'tela#c9b48e#.9#0'))]
+        manta([solido(0, .47, .42, 2.34, .62, .17), solido(.2, .66, .29, 1.8, .52, .22), solido(.2, .375, -.05, 2.0, .22, .76), solido(0, .01, 0, 4, .02, 4)], .12, .74, 1.75, .97, .25, 'tela#cfc3a8#.95#0'); punto('sofa', .3, -.05, 0)
+    with en(-9.3, 5.95, math.pi - .35): butaca('tela#5e6652#.9#0', 'tela#454c3b#.9#0'); almohada((.02, .58, .07), (.38, .15, .38), 'tela#b8863f#.9#0', rx=-math.pi / 2 - .32 + math.pi, rz=.2)
+    with en(-8.95, 8): caja(0, .36, 0, .62, .05, 1.15, 'nogalm', .012); [cil((a, 0, b), (a * .9, .34, b * .92), .016, MET, n=8) for a in (-.24, .24) for b in (-.48, .48)]; choca(-.31, .31, -.58, .58, .4); caja(.05, .40, .2, .22, .028, .30, '#26434f#.6#0', .003, 1, ry=.3); caja(.04, .424, .2, .20, .02, .27, '#c2a878#.6#0', .003, 1, ry=.05); torno([(.001, .386), (.09, .388), (.13, .44), (.12, .44), (.08, .398), (.001, .395)], '#39505a#.35#0', 22, -.05, -.25)
+    lampara_pie(-11.3, 3.75); [torno([(.001, .385), (r, .385), (r, .385 + h), (.001, .387 + h)], '#e9dfc8#.6#0', 18, -9.1 + a, 8.35 + b) for a, b, r, h in ((0, 0, .032, .09), (.07, .05, .026, .06))]
+    # asiento en la ventana
+    with en(-7.0, 13.46):
+        aparador(4.6, .36, .58, 'nogalm', 5); [asiento((-1.53 + k * 1.53, .415, -.01), (1.51, .10, .57), 'tela#b7a88c#.9#0', cordon='tela#7a6a4e#.9#0', hunde=.15, n=(14, 2, 8)) for k in range(3)]
+        [almohada((a, .62, .16), (.42, .16, .42), t, rx=math.pi / 2 - .22, rz=b) for a, b, t in ((-2.0, .1, 'tela#5d3126#.9#0'), (-1.62, -.12, 'tela#c9b48e#.9#0'), (1.95, -.1, 'tela#2f4048#.9#0'), (1.55, .14, 'tela#b8863f#.9#0'))]
+        with en(.55, -.02, .25, .47): libros(-.1, .0, 0, 0); caja(0, .015, 0, .17, .028, .24, '#7a2f22#.7#0', .003, 1); caja(.01, .042, .005, .16, .024, .22, '#26434f#.7#0', .003, 1, ry=.25)
+    # música bajo la pantalla
+    with en(x1 - .32, 8.6, math.pi / 2):
+        aparador(1.75); tocadiscos(.05, .62, 0); parlante(-.68, .62, .02); parlante(.72, .62, .02); suculenta(-.42, .62, .02, 1.2); [caja(-.36 + k * .012, .78, .13 - k * .004, .31, .31, .005, c + '#.6#0', 0, rx=-.12) for k, c in enumerate(('#a8532a', '#26434f'))]
+    with en(x1 - .10, 5.7, math.pi / 2):   # taquera
+        caja(0, 1.15, 0, .50, .07, .05, 'nogalm', .008); caja(0, 1.95, 0, .50, .05, .05, 'nogalm', .008); [cil((a, .52, -.045), (a, 1.98, -.045), .0135, 'nogalm', .006, 8) or cil((a, 1.98, -.045), (a, 1.995, -.045), .006, '#e6e0d0#.5#0', n=8) for a in (-.18, -.06, .06, .18)]
     # escritorio propio: mira a la puerta, ventana detrás
     with en(-2.2, 11.2, 0):
-        caja(0, .745, 0, 2.3, .055, 1.0, 'nogal', .012); caja(-.95, .36, 0, .34, .72, .86, 'nogal', .008); caja(.95, .36, 0, .34, .72, .86, 'nogal', .008); caja(0, .45, -.40, 1.6, .52, .03, 'nogal', .004); choca(-1.15, 1.15, -.5, .5, .78)
+        caja(0, .745, 0, 2.3, .055, 1.0, 'nogalm', .012); caja(-.95, .36, 0, .34, .72, .86, 'nogalm', .008); caja(.95, .36, 0, .34, .72, .86, 'nogalm', .008); caja(0, .45, -.40, 1.6, .52, .03, 'nogalm', .004); choca(-1.15, 1.15, -.5, .5, .78)
         with en(0, .1, 0): monitor(.78, 'jefe', .55, -.38)
-        teclado(-.02, .22); lampara(-.95, -.25); taza(-.55, .1, '#7a2f22#.35#0'); caja(-.45, .785, -.22, .24, .03, .32, '#1f2024#.6#0', .004, 1, ry=.15); cil((-.2, .775, -.33), (.28, .775, -.33), .001, PLN, n=4); caja(.02, .80, -.36, .34, .07, .05, 'nogal', .008); cara([(.17, .775, -.386), (-.13, .775, -.386), (-.13, .825, -.386), (.17, .825, -.386)][::1], 'placa', ((0, 0), (1, 0), (1, 1), (0, 1)))
+        teclado(-.02, .22); lampara(-.95, -.25); taza(-.55, .1, '#7a2f22#.35#0'); caja(-.45, .785, -.22, .24, .03, .32, '#1f2024#.6#0', .004, 1, ry=.15); cil((-.2, .775, -.33), (.28, .775, -.33), .001, PLN, n=4); caja(.02, .80, -.36, .34, .07, .05, 'nogalm', .008); cara([(.17, .775, -.386), (-.13, .775, -.386), (-.13, .825, -.386), (.17, .825, -.386)][::1], 'placa', ((0, 0), (1, 0), (1, 1), (0, 1)))
         with en(0, .95, 0): silla('cuero#3a2418#.4#0'); punto('mipuesto', 0, 0, 0)
+    with en(-2.2, 11.2, 0): caja(0, .776, .17, .80, .005, .42, 'cuero#3a2418#.5#0', .002, 1); lapicero(-.72, .773, -.02); suculenta(.95, .773, .22, 1.3); auriculares(.98, .773, -.30, '#3a2418#.5#0'); papelera(1.35, .25)
     for a in (-2.85, -1.45):
         with en(a, 9.6, math.pi + (a + 2.15) * .3): silla('tela#6b5a48#.9#0', False); choca(-.25, .25, -.25, .25, .5)
-    with en(x1 - .29, 11.4, math.pi / 2): estante(2.6, 2.35, .36, 'nogal')
+    with en(x1 - .29, 11.4, math.pi / 2): estante(2.6, 2.35, .36, 'nogalm')
     # mesa de billar
     with en(-1.9, 5.7, 0):
-        w, d = 2.54, 1.40; caja(0, .70, 0, w + .0, .16, d, 'nogal', .02); caja(0, .792, 0, w - .22, .02, d - .22, 'fieltro#1c5a3c#.95#0')
-        for s in (-1, 1): caja(0, .815, s * (d / 2 - .055), w, .07, .11, 'nogal', .018); caja(0, .812, s * (d / 2 - .13), w - .34, .045, .05, 'fieltro#17492f#.95#0', .012); caja(s * (w / 2 - .055), .815, 0, .11, .07, d, 'nogal', .018); caja(s * (w / 2 - .13), .812, 0, .05, .045, d - .34, 'fieltro#17492f#.95#0', .012)
-        for a in (-1, 0, 1): [torno([(.001, .832), (.058, .832), (.058, .853), (.050, .853)], '#050505#.9#0', 18, a * (w / 2 - .12), b * (d / 2 - .115)) for b in (-1, 1)]
-        for a in (-1, 1): [torno([(.001, 0), (.045, 0), (.05, .03), (.035, .10), (.055, .30), (.075, .60), (.08, .64)], 'nogal', 16, a * (w / 2 - .2), b * (d / 2 - .2)) for b in (-1, 1)]
-        cs = ['#e8e4d8', '#c9a21e', '#1c3f8c', '#a8201a', '#4a2468', '#c85a14', '#14572e', '#5c1616', '#101010', '#c9a21e', '#1c3f8c']; q = [(-.62, 0)] + [(.45 + .053 * f, (j - f / 2) * .059) for f in range(4) for j in range(f + 1)]
-        for c, (a, b) in zip(cs, q): torno([(.001, .802)] + [(.0285 * math.sin(t), .8305 - .0285 * math.cos(t)) for t in np.linspace(.2, 2.95, 9)] + [(.001, .859)], c + '#.08#0', 16, a, b)
-        cil((-1.1, .845, -.30), (.25, .84, -.42), .010, 'roble', .006, 10); choca(-w / 2, w / 2, -d / 2, d / 2, .85); caja(0, 2.05, 0, 1.5, .10, .28, MET, .02); cara([(-.7, 1.998, -.1), (.7, 1.998, -.1), (.7, 1.998, .1), (-.7, 1.998, .1)], 'emi#ffe2b8#7'); [cil((a, 2.1, 0), (a, H, 0), .006, MET, n=6) for a in (-.5, .5)]
+        mesa_billar(); punto('billar', 0, 0, 0)
+        choca(-1.27, 1.27, -.7, .7, .85); caja(0, 2.05, 0, 1.5, .10, .28, MET, .02); cara([(-.7, 1.998, -.1), (.7, 1.998, -.1), (.7, 1.998, .1), (-.7, 1.998, .1)], 'emi#ffe2b8#7'); [cil((a, 2.1, 0), (a, H, 0), .006, MET, n=6) for a in (-.5, .5)]
     # rincón de Lana y Prada
     for k, (z, c) in enumerate(((12.6, '#5b4636'), (11.2, '#6f6250'))):
         with en(-11.0, z, -math.pi / 2):
-            cojin(0, .10, 0, 1.15, .17, .85, f'tela{c}#.95#0', .30, 12, hundido=.45); [cil((.52 * math.cos(a), .13, .38 * math.sin(a)), (.52 * math.cos(a + .27), .13, .38 * math.sin(a + .27)), .085, f'tela{c}#.95#0', n=10) for a in np.arange(0, 6.28, .2618)]; punto('cama', 0, 0, 0, k=k)
+            cama_perro(f'tela{c}#.95#0', ['tela#cdbd9e#.95#0', 'tela#a89878#.95#0'][k]); hueso(.30, .15, -.12, .6) if k else esfera((.30, .185, -.10), .034, '#b6d13a#.9#0'); punto('cama', 0, 0, 0, k=k)
     for k, z in enumerate((9.95, 9.55)):
         with en(-11.55, z): torno([(.001, .003), (.125, .003), (.135, .02), (.112, .075), (.104, .075), (.095, .03), (.001, .024)], ['#8a2f22#.35#0', '#c08a3a#.35#0'][k], 26); punto('plato', 0, 0, math.pi / 2, k=k)
-    with en(-11.62, 10.35): torno([(.001, 0), (.15, 0), (.16, .46), (.165, .47), (.165, .50), (.001, .515)], '#d9d3c6#.4#0', 26); cil((-.04, .52, 0), (.04, .52, 0), .012, 'roble', n=8); choca(-.16, .16, -.16, .16, .5); punto('comida', 0, 0, 0)
+    with en(-11.62, 10.35): torno([(.001, 0), (.15, 0), (.16, .46), (.165, .47), (.165, .50), (.001, .515)], '#d9d3c6#.4#0', 26); cil((-.04, .52, 0), (.04, .52, 0), .012, 'roblem', n=8); choca(-.16, .16, -.16, .16, .5); punto('comida', 0, 0, 0)
     planta(-11.4, 13.4, 1.2, 15); planta(1.4, 13.4, 1.25, 16); planta(-11.4, 2.7, 1.1, 20, 1); planta(1.35, 2.7, 1.0, 13)
     with en(x1 - .10, 5.7, math.pi / 2): cuadro(-.95, 1.75, 0, 1.0, 1.0, 3); cuadro(.95, 1.75, 0, 1.0, 1.0, 1)
     with en(x1 - .1, 8.6, math.pi / 2): tele(1.7, 1.75, 'resumen')
     punto('entrada', -5, 3.4, math.pi)
 def reunion():
-    global SALA; SALA = 'reunion'; x0, x1 = 2, 12; cx = 7; suelo(x0, x1, 2, 14, 'porcelanato'); ventanal(x0, x1, 14, 1); cristal(x0, x1, 2, cx); techo(x0, x1, 2, 14, [(cx - 1.1, z, 5.6) for z in (8,)] + [(cx + 1.1, 8, 5.6)], 'z'); PTS.setdefault(SALA, {}).update(caja=[x0, x1, 2, 14], puerta=[cx, 2]); caja(x0 + .078, H / 2, 8, .012, H, 11.9, 'yeso#40505a#.85#0'); caja(x1 - .078, H / 2, 8, .012, H, 11.9, 'roble')
-    caja(cx, .01, 8, 4.4, .02, 7.6, 'alfombra#6f747a#.95#0', .004, 1); VETA[0] = 1; caja(cx, .735, 8, 1.7, .06, 5.8, 'nogal', .02); VETA[0] = 0; [caja(cx, .355, z, .9, .70, .14, MET, .01) for z in (6.2, 9.8)]; choca(cx - .85, cx + .85, 5.1, 10.9, .78)
+    global SALA; SALA = 'reunion'; x0, x1 = 2, 12; cx = 7; suelo(x0, x1, 2, 14, 'porcelanato'); ventanal(x0, x1, 14, 1); cristal(x0, x1, 2, cx); techo(x0, x1, 2, 14, [(cx - 1.1, z, 5.6) for z in (8,)] + [(cx + 1.1, 8, 5.6)], 'z'); PTS.setdefault(SALA, {}).update(caja=[x0, x1, 2, 14], puerta=[cx, 2]); caja(x0 + .078, H / 2, 8, .012, H, 11.9, 'yeso#40505a#.85#0'); caja(x1 - .078, H / 2, 8, .012, H, 11.9, 'roblem')
+    tejido(cx, 8, 4.4, 7.6, 0, lambda a, b, n, q: (1 if min(a, n - 1 - a, b, q - 1 - b) in (1, 3) else 2 if (a * 3 + b) % 7 == 0 else 0), ['#5f666d', '#a89c86', '#545b63'], .20);
+    with en(x1 - .0848, 8, math.pi / 2): listones(-5.95, 5.95, .10, H - .01, 0, 'roblem')
+    with en(cx, 13.58, 0): aparador(3.4, .66, .42, 'roblem', 5); suculenta(-1.4, .66, 0, 1.8); torno([(.001, .66), (.16, .665), (.20, .73), (.19, .73), (.14, .675), (.001, .67)], ORO, 26, 1.1, 0); libros(-.3, .66, 0, 5); [botella(a, .66, .02, '#8fb0b4#.1#.1') for a in (.55, .66)]
+    torno([(.001, .765), (.085, .765), (.09, .78), (.05, .80), (.001, .802)], '#1b1c1f#.4#0', 28, cx, 6.9); VETA[0] = 1; caja(cx, .735, 8, 1.7, .06, 5.8, 'nogalm', .02); VETA[0] = 0; [caja(cx, .355, z, .9, .70, .14, MET, .01) for z in (6.2, 9.8)]; choca(cx - .85, cx + .85, 5.1, 10.9, .78)
     k = 0
     for s in (-1, 1):
         for i in range(6): 
@@ -264,7 +290,7 @@ def a_blender():
     return mats
 def normales(ob):
     bpy.context.view_layer.objects.active = ob; [o.select_set(o == ob) for o in bpy.context.scene.objects]; bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38), keep_sharp_edges=False)
-LADO = dict(mio=2048, reunion=1536, pasillo=1536)
+LADO = dict(mio=3072, reunion=2048, pasillo=2048)
 if MODO == 'geo':
     construir(); a_blender()
     for ob in list(bpy.context.scene.objects):
@@ -274,8 +300,8 @@ if MODO == 'geo':
     bpy.ops.wm.save_as_mainfile(filepath=TMP + '/oficina.blend'); json.dump(dict(col=COL, pts=PTS, alto=H), open(P + '/recursos/oficina/oficina.json', 'w'), separators=(',', ':'))
     bpy.ops.export_scene.gltf(filepath=P + '/recursos/oficina/oficina.glb', export_format='GLB', export_yup=False, export_animations=False, export_materials='PLACEHOLDER' if False else 'EXPORT', export_image_format='NONE')
 if MODO == 'luz':
-    sala = sys.argv[3]; ms = int(sys.argv[4]) if len(sys.argv) > 4 else 48; lado = int(sys.argv[5]) if len(sys.argv) > 5 else LADO.get(sala, 1536); bpy.ops.wm.open_mainfile(filepath=TMP + '/oficina.blend'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = ms; cy.max_bounces = 6; cy.diffuse_bounces = 5; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 6; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get('HILOS', '4'))
-    hx = lambda s: tuple((int(s[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)) + (1,); BASE = dict(roble=(.42, .27, .15, 1), nogal=(.15, .08, .045, 1), porcelanato=(.62, .59, .55, 1), yeso=(.70, .68, .64, 1), piedra=(.36, .32, .27, 1), hoja=(.08, .16, .05, 1))
+    sala = sys.argv[3]; ms = int(sys.argv[4]) if len(sys.argv) > 4 else 48; lado = int(sys.argv[5]) if len(sys.argv) > 5 else LADO.get(sala, 2048); bpy.ops.wm.open_mainfile(filepath=TMP + '/oficina.blend'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = ms; cy.max_bounces = 6; cy.diffuse_bounces = 5; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 6; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get('HILOS', '4'))
+    hx = lambda s: tuple((int(s[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)) + (1,); BASE = dict(roblem=(.44, .29, .16, 1), nogalm=(.17, .09, .05, 1), roble=(.42, .27, .15, 1), nogal=(.15, .08, .045, 1), porcelanato=(.62, .59, .55, 1), yeso=(.70, .68, .64, 1), piedra=(.36, .32, .27, 1), hoja=(.08, .16, .05, 1))
     for m in bpy.data.materials:
         m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); k = m.name.split('.')[0] if '#' not in m.name else m.name; p = k.split('#'); col = '#' + (p[1] if len(p) > 1 else 'ffffff')
         if p[0] == 'emi': s = t.nodes.new('ShaderNodeEmission'); s.inputs[0].default_value = hx(col); s.inputs[1].default_value = float(p[2]) * 3.2

@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { lim, mez, acercar, mat, ruido, fbm, semilla } from './base.js';
 import { Cara, EXPRESIONES } from './facs.js';
 import * as capas from './capas.js';
+import * as anatomia from './anatomia.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAIZ = new URL('../../recursos/humanos/', import.meta.url).href;
 // Quién es quién. El jugador y los rivales usan su propia ficha
 export const PERSONA = { Tú: 'tu', Taro: 'taro', Iria: 'iria', Bruno: 'bruno', Noa: 'noa', Anselmo: 'anselmo', Edna: 'edna' }, RIVALES = ['rival1', 'rival2'];
@@ -30,9 +31,10 @@ async function cargarBase() {
 function comun() { // expresiones dispersas: solo se guardan los vértices que se mueven
   const n = COM.n, uv = COM.uv = COM.t('uv'), reg = COM.t('reg'); COM.reg = Uint8Array.from({ length: n }, (_, i) => reg[i * 4]); COM.niveles = [0, 1, 2, 3].map((l) => COM.t('i' + l)); COM.mor = COM.expr.map((e, k) => { const d = COM.t('e_' + e), esc = COM.mx[k] / 32767, ix = [], v = []; for (let i = 0; i < n; i++) { const a = d[i * 4], b = d[i * 4 + 1], c = d[i * 4 + 2]; if (Math.abs(a) + Math.abs(b) + Math.abs(c) > 90) { ix.push(i); v.push(a * esc, b * esc, c * esc); } } return { ix: Uint16Array.from(ix), v: Float32Array.from(v) }; });
 }
+const CON_ANATOMIA = new Set(['bruno', 'noa', 'anselmo', 'edna', 'marta']);
 export function cargarHumano(id) {
   return (MOD[id] ||= {}).p ||= (async () => {
-    const [c, ...m] = await Promise.all([caja(id + '.bin'), ...MAPAS.map((k) => tex(id, k, 'media'))]), d = { id, c, P: Array.from({ length: 46 }, (_, i) => V(c.P[i * 3], c.P[i * 3 + 1], c.P[i * 3 + 2])), mapas: Object.fromEntries(MAPAS.map((k, i) => [k, m[i]])), usos: new Set() }; armar(d); MOD[id].d = d; return d;
+    const [c, ...m] = await Promise.all([caja(id + '.bin'), ...MAPAS.map((k) => tex(id, k, 'media'))]), d = { id, c, P: Array.from({ length: 46 }, (_, i) => V(c.P[i * 3], c.P[i * 3 + 1], c.P[i * 3 + 2])), mapas: Object.fromEntries(MAPAS.map((k, i) => [k, m[i]])), usos: new Set() }; armar(d); if (CON_ANATOMIA.has(id)) d.anat = await anatomia.cargarAnatomia(`${RAIZ}${id}_anat.bin`, d.ropa.position.count); MOD[id].d = d; return d;
   })().catch((e) => { console.warn('Humano', id, e.message); MOD[id].p = null; return null; });
 }
 // Persona nueva a partir de las de la fábrica: ropa y cuerpo de una, cabeza de otra (o mezcla de dos caras), y colores propios
@@ -221,11 +223,11 @@ export class Humano {
     this.u = Object.fromEntries(['uSudor', 'uAgua', 'uBarro', 'uBarroAlto', 'uPolvo', 'uRubor', 'uMarca', 'uSuelo', 'uBoca'].map((k) => [k, { value: 0 }])); this.u.uSol = { value: 1 }; this.u.uDet = { value: 1 }; this.u.uInercia = { value: V() };
     const p = d.piel, n = p.n; this.pos = Int16Array.from(p.pos); this.nor = Int8Array.from(p.nor); this.aux = Uint8Array.from(p.aux); this.xyz = Float32Array.from(d.base); this.N = new Float32Array(n * 3); this.A = new Float32Array(n); const din = (a, k, nn) => { const b = BA(a, k, nn); b.setUsage(THREE.DynamicDrawUsage); return b; };
     this.at = { position: din(this.pos, 4, true), normal: din(this.nor, 4, true), uv: BA(p.uv, 2, true), aux: din(this.aux, 4), skinIndex: BA(p.si, 4), skinWeight: BA(p.sw, 4, true) }; this.pielG = d.pielI.map((I) => geo(this.at, I));
-    this.mp = matPiel(d, this.u); this.mr = matRopa(d, this.u); this.mh = matPelo(d, this.u); const bind = new THREE.Matrix4().makeScale(d.c.E, d.c.E, d.c.E), malla = (g, m, nombre, som = true) => { const o = new THREE.SkinnedMesh(g, m); o.bind(esq, bind); o.castShadow = som; o.receiveShadow = true; o.frustumCulled = false; o.name = nombre; escena.add(o); return o; };
+    this.mp = anatomia.pielDebajo(matPiel(d, this.u), d); this.ua = anatomia.uniformes(d); this.mr = anatomia.enMaterial(matRopa(d, this.u), this.ua); this.mh = matPelo(d, this.u); const bind = new THREE.Matrix4().makeScale(d.c.E, d.c.E, d.c.E), malla = (g, m, nombre, som = true) => { const o = new THREE.SkinnedMesh(g, m); o.bind(esq, bind); o.castShadow = som; o.receiveShadow = true; o.frustumCulled = false; o.name = nombre; escena.add(o); return o; };
     // Las pestañas se mueven con el párpado: el pelo cercano necesita su propia copia de posiciones
     this.pp = Int16Array.from(d.pesta.p0); this.peloA = { ...d.pelo, position: din(this.pp, 4, true) }; this.peloG = d.peloG.map((g) => { const q = geo(this.peloA, g.index.array); q.setDrawRange(0, g.drawRange.count); return q; });
-    if (propio) { const fant = () => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.piel = malla(geo(this.at, d.manosI), this.mp, 'piel'); this.ropa = malla(geo(d.ropa, d.ropaCue), this.mr, 'ropa'); this.sombra = [malla(geo(this.at, d.pielI[1]), fant(), 'sombraCara'), malla(geo(d.ropa, d.ropaCab), fant(), 'sombraCasco')]; this.mallas = [this.piel, this.ropa, ...this.sombra]; }
-    else { this.piel = malla(this.pielG[2], this.mp, 'piel'); this.ropa = malla(d.ropaG[2], this.mr, 'ropa'); this.pelo = malla(this.peloG[2], this.mh, 'pelo'); this.mallas = [this.piel, this.ropa, this.pelo]; this.o = globos(escena); this.hueco = this.o.libres.shift() ?? -1; if (this.hueco >= 0) { for (const i of [0, 1]) this.o.setColorAt(this.hueco * 2 + i, d.iris); this.o.instanceColor.needsUpdate = true; this.o.count = this.o.instanceMatrix.count; } }
+    if (propio) { const fant = () => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.piel = malla(geo(this.at, d.manosI), this.mp, 'piel'); this.ropa = malla(geo(d.ropa, d.ropaCue), this.mr, 'ropa'); this.sombra = [malla(geo(this.at, d.pielI[1]), fant(), 'sombraCara'), malla(geo(d.ropa, d.ropaCab), fant(), 'sombraCasco')]; this.mallas = [this.piel, this.ropa, ...this.sombra]; if (d.anat) this.ropa.customDepthMaterial = anatomia.sombra(this.ua); }
+    else { this.piel = malla(this.pielG[2], this.mp, 'piel'); this.ropa = malla(d.ropaG[2], this.mr, 'ropa'); this.pelo = malla(this.peloG[2], this.mh, 'pelo'); this.mallas = [this.piel, this.ropa, this.pelo]; if (d.anat) this.ropa.customDepthMaterial = anatomia.sombra(this.ua); this.o = globos(escena); this.hueco = this.o.libres.shift() ?? -1; if (this.hueco >= 0) { for (const i of [0, 1]) this.o.setColorAt(this.hueco * 2 + i, d.iris); this.o.instanceColor.needsUpdate = true; this.o.count = this.o.instanceMatrix.count; } }
     if (BANDA[equipo]) this.mr.userData.uniformes.uBanda.value.set(...BANDA[equipo], 1);
     this.piel.receiveShadow = false; this.cara = new Cara({ base: 'neutra' }); this.act = new Float32Array(53); this.act[0] = -1; this.reloj = Math.random() * 0.03; this.pc = V(); this.vc = V(); this.iner = V(); this.fu = V(); this.dist = 9; this.cabYaw = 0; this.cabPitch = 0;
   }
@@ -253,6 +255,8 @@ export class Humano {
     for (const q of ['position', 'normal', 'aux']) { const t = this.at[q]; t.clearUpdateRanges(); t.addUpdateRange(0, n * 4); t.needsUpdate = true; }
     if (this.nivel === 0) { const { L, de, p0 } = this.d.pesta, p = this.pp; for (let i = 0; i < L.length; i++) { const o = L[i] * 4, v = de[i] * 3; for (let j = 0; j < 3; j++) p[o + j] = p0[o + j] + (x[v + j] - b[v + j]) * k; } this.peloA.position.needsUpdate = true; } estado.morfos = performance.now() - t0;
   }
+  /** los músculos siguen a los huesos */
+  musculos(P, R) { if (this.ropa.visible) anatomia.angulos(P, R, this.ua); }
   // Capas dinámicas según entorno y esfuerzo
   entorno(e, suelo, dt) { const c = capas.paso(this.capas, e, dt), u = this.u; this.ponCapas(c, suelo); return c; }
   ponCapas(c, suelo) { const u = this.u; u.uSudor.value = c.sudor; u.uAgua.value = c.agua; u.uBarro.value = c.barro; u.uBarroAlto.value = c.barroAlto; u.uPolvo.value = c.polvo; u.uRubor.value = c.rubor; u.uMarca.value = c.marca; u.uSuelo.value = suelo; }
